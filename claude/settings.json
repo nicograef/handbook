@@ -147,7 +147,7 @@
     "defaultMode": "auto"
   },
   "model": "opus",
-  "availableModels": ["claude-opus-5-5", "claude-sonnet-5-5"],
+  "availableModels": ["claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5-2"],
   "enforceAvailableModels": true,
   "disableClaudeAiConnectors": true,
   "enableArtifact": false,
