@@ -8,7 +8,7 @@
 #   1. Puts journalctl and curl stubs first on PATH: journalctl prints a fixture
 #      file, curl logs its arguments and pings nothing.
 #   2. Points every path report-health reads at a temp dir through its env overrides.
-#   3. Asserts the hourly form's ping or /fail, exit code and log, without and with drop-ins.
+#   3. Asserts the ping form's ping or /fail, exit code and log, without and with drop-ins.
 #   4. Asserts --check-only's lines, its silence on the URL and its exit codes.
 
 set -euo pipefail
@@ -91,7 +91,7 @@ dropin() { # dropin <name> <body>; an executable drop-in, mode 755
   chmod 755 "$CHECKS_DIR/$1"
 }
 
-# 1. Without the drop-in directory, the hourly form behaves as before drop-ins existed.
+# 1. Without the drop-in directory, the ping form behaves as before drop-ins existed.
 run
 expect_ping "healthy, no directory"
 
@@ -220,8 +220,8 @@ else
   fail "hung drop-in: rc $rc after ${elapsed}s: $(cat "$OUT")"
 fi
 run
-expect_fail_ping "hung drop-in, hourly" "timed out"
-expect_log "hung drop-in, hourly" "UNHEALTHY: hung: timed out after 1s"
+expect_fail_ping "hung drop-in, ping" "timed out"
+expect_log "hung drop-in, ping" "UNHEALTHY: hung: timed out after 1s"
 rm "$CHECKS_DIR/hung"
 
 # The odd sleep length marks the drop-in's child, so a survivor of the KILL shows in pgrep.

@@ -380,7 +380,7 @@ done
 section "health ping"
 [[ -x /usr/local/bin/report-health ]] && v=ok || v=FAIL
 verdict "$v" "report-health script" "expected /usr/local/bin/report-health executable, $([[ $v == ok ]] && echo found || echo 'read none')"
-cron_line="0 * * * * root /usr/local/bin/report-health"
+cron_line="0 6 * * * root /usr/local/bin/report-health"
 grep -qsxF "$cron_line" /etc/cron.d/report-health && v=ok || v=FAIL
 verdict "$v" "report-health cron" "expected '$cron_line' in /etc/cron.d/report-health, $([[ $v == ok ]] && echo found || echo 'read none')"
 state="$(systemctl is-active cron 2>/dev/null)"
@@ -388,7 +388,7 @@ state="$(systemctl is-active cron 2>/dev/null)"
 verdict "$v" "cron" "expected active, read ${state:-unknown}"
 defaults=/etc/default/report-health
 if [[ ! -f "$defaults" ]]; then
-  verdict note "health ping URL" "no $defaults: the hourly check runs, nothing pings"
+  verdict note "health ping URL" "no $defaults: the daily check runs, nothing pings"
 else
   mode="$(stat -c '%a %U' "$defaults")"
   if [[ "$mode" != "600 root" ]]; then

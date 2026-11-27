@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# report-health.sh – hourly dead-man health ping for an unattended server
+# report-health.sh – daily dead-man health ping for an unattended server
 #
 # Usage (installed as /usr/local/bin/report-health, run by cron):
 #   report-health
@@ -31,7 +31,7 @@ DEFAULTS_FILE="${DEFAULTS_FILE:-/etc/default/report-health}"
 REBOOT_REQUIRED_FILE="${REBOOT_REQUIRED_FILE:-/var/run/reboot-required}"
 REBOOT_GRACE_DAYS="${REBOOT_GRACE_DAYS:-14}"  # a pending reboot fails the check only once its marker is older
 UNATTENDED_UPGRADES_LOG="${UNATTENDED_UPGRADES_LOG:-/var/log/unattended-upgrades/unattended-upgrades.log}"
-OOM_WINDOW="${OOM_WINDOW:-65 minutes ago}"  # slightly over the hourly cron interval, so no kill falls between runs
+OOM_WINDOW="${OOM_WINDOW:-25 hours ago}"  # slightly over the daily cron interval, so no kill falls between runs
 CHECKS_DIR="${CHECKS_DIR:-/etc/report-health.d}"
 CHECK_TIMEOUT="${CHECK_TIMEOUT:-30}"  # seconds per drop-in
 CHECK_KILL_AFTER="${CHECK_KILL_AFTER:-5}"  # seconds from a timed-out drop-in's TERM to its KILL
@@ -39,7 +39,7 @@ CHECK_KILL_AFTER="${CHECK_KILL_AFTER:-5}"  # seconds from a timed-out drop-in's 
 
 log() { printf '\n\033[1;34m▸ %s\033[0m\n' "$1"; }
 
-mode=hourly
+mode=ping
 if [[ $# -eq 1 && "$1" == --check-only ]]; then
   mode=check
 elif [[ $# -gt 0 ]]; then
@@ -48,7 +48,7 @@ elif [[ $# -gt 0 ]]; then
 fi
 
 HEALTH_PING_URL="${HEALTH_PING_URL:-}"
-if [[ "$mode" == hourly && -f "$DEFAULTS_FILE" ]]; then
+if [[ "$mode" == ping && -f "$DEFAULTS_FILE" ]]; then
   # shellcheck source=/dev/null
   . "$DEFAULTS_FILE"
 fi

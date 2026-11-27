@@ -21,7 +21,7 @@ Heartbeat URLs are secrets and per-server configuration, so they never enter the
 | Heartbeat | Every | Grace | URL lives in | Pinged by |
 | --------- | ----- | ----- | ------------ | --------- |
 | Backup | 1 day | 3 h | `BACKUP_PING_URL` in `/opt/<project>/.env` | [backup-postgres.sh](../templates/backup-postgres.sh) |
-| Health | 1 hour | 30 min | `HEALTH_PING_URL` in `/etc/default/report-health` | [scripts/report-health.sh](../scripts/report-health.sh) |
+| Health | 1 day | 3 h | `HEALTH_PING_URL` in `/etc/default/report-health` | [scripts/report-health.sh](../scripts/report-health.sh) |
 | TLS expiry | 1 day | 3 h | the deploy user's crontab | the cron line in [TLS-expiry heartbeat](#tls-expiry-heartbeat) |
 
 ## Create a heartbeat
@@ -122,7 +122,7 @@ cd /opt/<project>
 scripts/backup-postgres.sh
 # health checks: one line per check, no ping
 sudo report-health --check-only && echo "health checks pass"
-# health: runs the hourly check, see the report-health.sh header
+# health: runs the daily check, see the report-health.sh header
 sudo grep -q '^HEALTH_PING_URL=.' /etc/default/report-health && sudo report-health && echo "health ping sent"
 # TLS expiry: runs the crontab command as cron would
 crontab -l | grep -- '-checkend' | cut -d' ' -f6- | sh && echo "tls ping sent"
@@ -138,8 +138,8 @@ To prove alerting end to end, withhold the health ping for one cycle, then resto
 
 ```bash
 sudo mv /etc/default/report-health /etc/default/report-health.off
-# wait for the Health heartbeat's alert email, at most 90 minutes
+# wait for the Health heartbeat's alert email, at most 27 hours
 sudo mv /etc/default/report-health.off /etc/default/report-health
 ```
 
-Expected: the alert email arrives, and the next hourly ping resolves the incident.
+Expected: the alert email arrives, and the next daily ping resolves the incident.

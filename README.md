@@ -82,7 +82,7 @@ A web app on a fresh server chains Fresh server, Deploy (which schedules the bac
 | [templates/prod-init.sh](templates/prod-init.sh)                         | Production deploy and update: pin and downgrade guard, backup, health poll                                                        |
 | [templates/backup-postgres.sh](templates/backup-postgres.sh)             | Verified, retained PostgreSQL backups for a Compose stack (cron)                                                                  |
 | [scripts/host-audit.sh](scripts/host-audit.sh)                           | Read-only audit of the state `setup-server.sh` leaves: one ok/FAIL/note line per check                                            |
-| [scripts/report-health.sh](scripts/report-health.sh)                     | Hourly dead-man health ping: built-in and drop-in checks, `--check-only` prints one line per check                                |
+| [scripts/report-health.sh](scripts/report-health.sh)                     | Daily dead-man health ping: built-in and drop-in checks, `--check-only` prints one line per check                                |
 | [scripts/netcup.sh](scripts/netcup.sh)                                   | netcup server API from the laptop: login, servers, firewall policies, snapshots                                                   |
 | [templates/netcup-firewall-web.json](templates/netcup-firewall-web.json) | netcup firewall policy for a web server: inbound SSH, HTTP, HTTPS, HTTP/3, NTP and DNS64 replies                                  |
 | [templates/netcup-firewall-ssh.json](templates/netcup-firewall-ssh.json) | netcup firewall policy for an SSH-only host: inbound SSH, NTP and DNS64 replies                                                   |

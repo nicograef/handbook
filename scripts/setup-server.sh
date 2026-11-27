@@ -29,7 +29,7 @@
 #   5. fail2ban
 #   6. Docker + Compose, container-log rotation (IPv6 networking auto-enabled on IPv6-only hosts),
 #      unless INSTALL_DOCKER=false
-#   7. Unattended upgrades (stock distro origins) + hourly health ping
+#   7. Unattended upgrades (stock distro origins) + daily health ping
 
 set -euo pipefail
 
@@ -95,7 +95,7 @@ SSH_PUBLIC_KEY="${SSH_PUBLIC_KEY:-}"              # paste your pubkey here or ex
 EXTRA_UFW_PORTS="${EXTRA_UFW_PORTS-80/tcp 443/tcp}"   # space-separated; empty opens only SSH
 PASSWORDLESS_SUDO="${PASSWORDLESS_SUDO:-false}"  # "true" grants NOPASSWD sudo (convenience over prompts)
 USER_PASSWORD_HASH="${USER_PASSWORD_HASH:-}"     # `mkpasswd -m yescrypt` output; required unless PASSWORDLESS_SUDO=true or the user has a password
-HEALTH_PING_URL="${HEALTH_PING_URL:-}"           # optional: hourly dead-man health-ping URL (e.g. a Better Stack heartbeat)
+HEALTH_PING_URL="${HEALTH_PING_URL:-}"           # optional: daily dead-man health-ping URL (e.g. a Better Stack heartbeat)
 SWAP_SIZE_GB="${SWAP_SIZE_GB:-auto}"             # swapfile size in GB; "auto" = RAM capped at 8; "0" skips swap
 SYSTEM_LOCALE="${SYSTEM_LOCALE:-en_US.UTF-8}"     # the system's LANG, for cron, services and sessions that send none
 EXTRA_LOCALES="${EXTRA_LOCALES:-en_GB.UTF-8}"     # space-separated; the other LANG/LC_* your SSH client sends
@@ -492,7 +492,7 @@ APT::Periodic::Update-Package-Lists "1";
 APT::Periodic::Unattended-Upgrade "1";
 EOF
 
-log "Installing hourly health ping"
+log "Installing daily health ping"
 if [[ "$DRY_RUN" == "true" ]]; then
   dry "install the verified report-health.sh as /usr/local/bin/report-health (executable)"
 else
@@ -512,8 +512,8 @@ else
 fi
 
 write_file /etc/cron.d/report-health <<'EOF'
-# Hourly dead-man health ping (see /usr/local/bin/report-health).
-0 * * * * root /usr/local/bin/report-health
+# Daily dead-man health ping (see /usr/local/bin/report-health).
+0 6 * * * root /usr/local/bin/report-health
 EOF
 run chmod 644 /etc/cron.d/report-health
 
@@ -544,9 +544,9 @@ else
 fi
 echo "  Upgrades: unattended (distro stock origins, no auto-reboot)"
 if [[ -n "$HEALTH_PING_URL" || -f /etc/default/report-health ]]; then
-  echo "  Health:   hourly ping (URL in /etc/default/report-health)"
+  echo "  Health:   daily ping (URL in /etc/default/report-health)"
 else
-  echo "  Health:   hourly check installed (no ping URL — set /etc/default/report-health to enable)"
+  echo "  Health:   daily check installed (no ping URL — set /etc/default/report-health to enable)"
 fi
 echo ""
 # The route lookup returns the source of real outbound traffic, so docker0's 172.17.0.1 never wins.
