@@ -58,10 +58,11 @@ Run every step on the server as `<username>`, logged in with `ssh <username>@<ho
 
 6. **Confirm the Compose file and the edge image** name your project and domain. Expected: each comment's result.
    Fix a mismatch in git on your machine; a Caddyfile fix needs a new release. The server edits no tracked file.
+   Plain `docker run` keeps the check from creating the project volumes, which `prod-init.sh` reads as an earlier install.
 
    ```bash
    docker compose config | head -1                  # name: <project>
-   docker compose run --rm --no-deps reverse-proxy grep -c '<domain>' /etc/caddy/Caddyfile   # 3 or more
+   docker run --rm "$(docker compose config --images | grep -- '-edge:')" grep -c '<domain>' /etc/caddy/Caddyfile   # 3 or more
    ```
 
 7. **Deploy the release.** The [prod-init.sh](../templates/prod-init.sh) header lists every check and step it runs. Expected: the last lines read `Deployed v<X.Y.Z> — https://<domain>`, exit 0.
