@@ -147,6 +147,9 @@
     "defaultMode": "auto"
   },
   "model": "opus",
+  "env": {
+    "CLAUDE_CODE_MAX_WEB_SEARCHES_PER_SESSION": "100000"
+  },
   "availableModels": ["claude-opus-5-5", "claude-sonnet-5-5", "claude-fable-5-2"],
   "enforceAvailableModels": true,
   "disableClaudeAiConnectors": true,
