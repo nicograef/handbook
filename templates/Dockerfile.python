@@ -4,7 +4,7 @@
 # The app answers GET /api/health on port 8080; the production Compose files poll its healthcheck.
 # One stage suffices: the base image already carries the interpreter and the resolver.
 
-# Both versions exact: `latest` or `python3.12` alone would move under a frozen lockfile.
+# Both versions exact: `latest` or `python3.15` alone would move under a frozen lockfile.
 # The uv version repeats the [tool.uv] required-version floor in pyproject.toml, the version CI runs;
 # the Python version repeats .python-version.
 FROM ghcr.io/astral-sh/uv:<uv-version>-python<project-python-version>-trixie-slim

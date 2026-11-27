@@ -33,8 +33,8 @@ set -euo pipefail
 PREFIX="${PREFIX:-test-dockerfiles}"
 HEALTH_TIMEOUT="${HEALTH_TIMEOUT:-90}" # seconds per image
 # The tested values of the templates' version placeholders, as guides/new-project.md fills them.
-UV_VERSION="${UV_VERSION:-0.13.0}"
-PYTHON_VERSION="${PYTHON_VERSION:-3.12}"
+UV_VERSION="${UV_VERSION:-0.13.10}"
+PYTHON_VERSION="${PYTHON_VERSION:-3.15}"
 GO_MINOR="${GO_MINOR:-1.27}"
 NODE_MAJOR="${NODE_MAJOR:-26}"
 
