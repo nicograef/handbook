@@ -465,6 +465,13 @@ check_contracts() {
   got="$(awk '/npm install -g|uv tool install/ {on = 1} on {cont = sub(/\\$/, ""); print; if (!cont) on = 0}' guides/neovim.md \
     | sed -E 's/npm install -g|uv tool install|&&|--[a-z-]+=[^ ]*//g' | words)"
   [[ "$want" == "$got" ]] || log "guides/neovim.md installs '$got'; setup-dev-machine.sh installs '$want'"
+
+  # 9. netcup answers 422 "Unsafe HTML content" to a policy text holding an apostrophe.
+  while IFS= read -r hit; do
+    log "${hit%%:*}: netcup rejects an apostrophe in a policy text: ${hit#*:}"
+  done < <(for file in templates/netcup-firewall-*.json; do
+    jq -r --arg f "$file" '[.description // empty, (.rules[]?.description // empty)][] | select(contains("'"'"'")) | "\($f):\(.)"' "$file"
+  done)
 }
 
 # words prints its input's words sorted, one line, space-separated.
