@@ -186,7 +186,7 @@ user_id() {
 server_id() {
   if [[ "$1" =~ ^[0-9]+$ ]]; then echo "$1"; return; fi
   local ids
-  ids="$(api GET "/servers?limit=1000" \
+  ids="$(api GET "/servers?limit=200" \
     | jq -r --arg n "$1" '.[] | select(.name == $n or .nickname == $n or .hostname == $n) | .id')"
   [[ -n "$ids" && "$(wc -l <<<"$ids")" -eq 1 ]] || error "no single server matches '$1': ${ids:-none}"
   echo "$ids"
@@ -203,7 +203,7 @@ server_mac() {
 
 # policy_ids <name>: ids of the user policies named exactly <name>.
 policy_ids() {
-  api GET "/users/$NETCUP_USER_ID/firewall-policies?limit=1000" \
+  api GET "/users/$NETCUP_USER_ID/firewall-policies?limit=200" \
     | jq -r --arg n "$1" '.[] | select(.name == $n) | .id'
 }
 
@@ -276,7 +276,7 @@ case "$command" in
   login)           [[ $# -eq 0 ]] || usage; cmd_login ;;
   token)           [[ $# -eq 0 ]] || usage; access_token; echo "$ACCESS_TOKEN" ;;
   claims)          [[ $# -eq 0 ]] || usage; jwt_claims ;;
-  servers)         [[ $# -eq 0 ]] || usage; api GET "/servers?limit=1000" | jq . ;;
+  servers)         [[ $# -eq 0 ]] || usage; api GET "/servers?limit=200" | jq . ;;
   server)          [[ $# -eq 1 ]] || usage; id="$(server_id "$1")"; api GET "/servers/$id" | jq . ;;
   firewall-get)    [[ $# -eq 1 ]] || usage; cmd_firewall_get "$1" ;;
   policy-apply)    [[ $# -eq 1 ]] || usage; cmd_policy_apply "$1" ;;

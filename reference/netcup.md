@@ -14,6 +14,7 @@ Steps: [provision-server.md](../guides/provision-server.md#provision-over-ssh), 
 | Status | netcup switched the SOAP webservice off on 2026-05-01 |
 | IP filter | SCP, REST API settings: the IPs or CIDRs allowed to call; empty allows all |
 | Rate limits | None documented |
+| Page size | List endpoints reject `limit` above 200 with 422 (2026-11-27) |
 | `serverId` | An integer from `GET /servers`; the `v22…` server name is not the id |
 | `userId` | Every `/users/{userId}/` path needs the SCP userId, an internal id, not the customer number; `GET /tasks?limit=1` names it as `executingUser.id` |
 
