@@ -9,9 +9,8 @@ Steps: [provision-server.md](../guides/provision-server.md#provision-over-ssh), 
 | Item | Value |
 | --- | --- |
 | Base | `https://www.servercontrolpanel.de/scp-core` |
-| Spec | `GET /scp-core/api/v1/openapi`, public OpenAPI 3; version 2026.1201.135841 on 2026-12-02 |
+| Spec | `GET /scp-core/api/v1/openapi`, public OpenAPI 3 |
 | Health | `GET /scp-core/api/ping`, no token |
-| Status | netcup switched the SOAP webservice off on 2026-05-01 |
 | IP filter | SCP, REST API settings: the IPs or CIDRs allowed to call; empty allows all |
 | Rate limits | Failover IP routing only: 10 requests per 5 minutes, 20 per 60 minutes, then HTTP 429 |
 | Page size | List endpoints reject `limit` above 200 with 422 (2026-11-27) |

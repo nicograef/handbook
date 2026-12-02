@@ -36,7 +36,7 @@ Run every step on the server as `<username>`, logged in with `ssh <username>@<ho
      git@github.com:<owner>/<project>.git /opt/<project> && cd /opt/<project>
    ```
 
-4. **Log in to the registry** with a classic personal access token scoped to `read:packages` only. GitHub Packages accepts no other token type ([Container registry docs](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry), checked 2026-09-29).
+4. **Log in to the registry** with a classic personal access token scoped to `read:packages` only. GitHub Packages accepts no other token type ([Container registry docs](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)).
    Expected: `Login Succeeded`; Docker keeps the token in `~/.docker/config.json`.
 
    ```bash
