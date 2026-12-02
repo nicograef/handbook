@@ -456,8 +456,8 @@ fix_nvimbin() {
   as_user ln -sfn "$NVIM_DIR/bin/nvim" "$NVIM_LINK"
 }
 
-# Debian stable's and Ubuntu LTS's neovim lag the release vim.pack needs; on Ubuntu /usr/bin also shadows /snap/bin.
-check_aptnvim() { if installed neovim; then flag WRONG "apt neovim predates vim.pack"; fi; }
+# The script manages the tarball nvim; Debian stable's and Ubuntu LTS's neovim lag the release vim.pack needs.
+check_aptnvim() { if installed neovim; then flag WRONG "apt neovim duplicates the managed tarball nvim"; fi; }
 fix_aptnvim() { apt-get remove -y neovim; }
 
 check_docker() {
