@@ -121,7 +121,7 @@
       "Bash(git checkout --:*)",
       "Bash(git restore .:*)",
       "Bash(git clean -fd:*)",
-      "Bash(git branch -D:*)",
+      "Bash(git branch -D main:*)",
       "Bash(git gc --prune=now:*)",
       "Bash(git update-ref:*)",
       "Bash(git rebase --update-refs:*)",
