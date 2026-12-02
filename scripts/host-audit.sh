@@ -439,7 +439,7 @@ home="$(getent passwd "$USERNAME" | cut -d: -f6)"
 if [[ -z "$home" ]]; then
   verdict FAIL "home of $USERNAME" "expected a passwd entry, read none"
 elif ! is_root && [[ "$(id -un)" != "$USERNAME" ]]; then
-  verdict note "home of $USERNAME" "needs root or $USERNAME: the home is 0750 and its secrets 0600"
+  verdict note "home of $USERNAME" "needs root or $USERNAME: the home is closed to other users and its secrets are 0600"
 else
   for rel in .config/gh/hosts.yml .claude/.credentials.json .local/bin/nvim .local/lib/node_modules; do
     residue "$rel" "$(present "$home/$rel")" "$home/$rel"
