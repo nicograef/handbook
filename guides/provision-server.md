@@ -18,7 +18,7 @@ also use placeholders not in that block:
 
 ## Provision over SSH
 
-Netcup supports only SSH-key injection at image install, so the script runs as root over SSH.
+The script runs as root over SSH.
 
 1. **Install the image with root key access.** In the netcup image dialog, pick your SSH key.
    Leave **Create additional user** off, so the key goes to root.
@@ -92,7 +92,7 @@ It upgrades every package, so run it in a maintenance window.
 
 ## Verify
 
-[`scripts/host-audit.sh`](../scripts/host-audit.sh) reads every setting the steps above apply, and changes nothing.
+[`scripts/host-audit.sh`](../scripts/host-audit.sh) reads every setting `setup-server.sh` applies, and changes nothing.
 It expects the Configuration recorded in `/etc/handbook-host.env`, and FAILs without that file.
 Keep the output: each [maintenance pass](maintenance.md#verify) compares against it.
 

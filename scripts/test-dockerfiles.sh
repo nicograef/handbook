@@ -21,8 +21,8 @@
 #   4. Copies the stack's dockerignore template beside the Dockerfile, and
 #      builds the image with the stub as context.
 #   5. Runs each image and waits until `docker inspect` reports it healthy.
-#      The edge image must also answer with the SPA fallback, cache headers
-#      and manifest type the Caddyfile sets.
+#      The edge image must also answer with the SPA fallback and cache headers
+#      the Caddyfile sets, and the manifest type of the base image.
 #   6. Removes every container and image it created; exits 1 on any failure.
 #
 # Needs only Docker. It pulls base images and resolves lockfiles over the

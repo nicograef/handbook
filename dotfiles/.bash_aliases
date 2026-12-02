@@ -103,7 +103,7 @@ fi
 # fzf (>= 0.48 for --bash) adds Ctrl-R, Ctrl-T and **, set up at the first prompt.
 # The stock .bashrc re-sources bash-completion after this file, which resets ** on cat, ls and rm.
 if command -v fzf >/dev/null; then
-  # Later calls return at once: VS Code and bash-preexec eval a copy of PROMPT_COMMAND that still names it.
+  # Later calls return at once: VS Code evals a copy of PROMPT_COMMAND that still names it.
   unset _fzf_done
   _fzf_init() {
     [ -n "${_fzf_done-}" ] && return

@@ -59,8 +59,7 @@ A data file keeps the activities it was created with, so the settings go in befo
    Expected: `systemctl is-enabled sysstat` prints `enabled`, and `/etc/sysstat/sysstat` still holds `HISTORY=28`.
    On a host with sysstat installed already, follow [Enable an installed sysstat](#enable-an-installed-sysstat) instead.
 
-4. **Start collecting.** The install enables the units but leaves them stopped until the next boot.
-   `sysstat.service` pulls in the collect, summary and rotate timers.
+4. **Start collecting.** The install starts the collect and summary timers but leaves `sysstat.service` stopped until the next boot.
 
    ```bash
    sudo systemctl daemon-reload

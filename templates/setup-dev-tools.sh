@@ -3,7 +3,7 @@
 #
 # Called by devcontainer.json postCreateCommand, or run manually.
 #
-# Each `# >>> stack: NAME` section hard-requires its runtime, so a leftover Go section fails the
+# The go and frontend `# >>> stack: NAME` sections hard-require their runtime, so a leftover Go section fails the
 # postCreateCommand of a frontend-only repo.
 set -euo pipefail
 
@@ -85,7 +85,7 @@ echo "  pnpm:           $(pnpm --version)"
 # >>> stack: python
 # ── Python / uv ─────────────────────────────────────────────────────────────
 
-# The official installer, because no devcontainer feature ships uv and pip
+# The official installer, because no official devcontainer feature ships uv and pip
 # would tie it to one interpreter.
 info "Ensuring uv..."
 if command -v uv >/dev/null 2>&1; then

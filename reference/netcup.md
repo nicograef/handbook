@@ -9,11 +9,11 @@ Steps: [provision-server.md](../guides/provision-server.md#provision-over-ssh), 
 | Item | Value |
 | --- | --- |
 | Base | `https://www.servercontrolpanel.de/scp-core` |
-| Spec | `GET /scp-core/api/v1/openapi`, public OpenAPI 3; version 2026.1103.163951 on 2026-11-04 |
+| Spec | `GET /scp-core/api/v1/openapi`, public OpenAPI 3; version 2026.1201.135841 on 2026-12-02 |
 | Health | `GET /scp-core/api/ping`, no token |
 | Status | netcup switched the SOAP webservice off on 2026-05-01 |
 | IP filter | SCP, REST API settings: the IPs or CIDRs allowed to call; empty allows all |
-| Rate limits | None documented |
+| Rate limits | Failover IP routing only: 10 requests per 5 minutes, 20 per 60 minutes, then HTTP 429 |
 | Page size | List endpoints reject `limit` above 200 with 422 (2026-11-27) |
 | `serverId` | An integer from `GET /servers`; the `v22…` server name is not the id |
 | `userId` | Every `/users/{userId}/` path needs the SCP userId, an internal id, not the customer number; `GET /tasks?limit=1` names it as `executingUser.id` |
@@ -63,7 +63,7 @@ Paths sit under `/scp-core/api/v1`. A mutation answers `202` with a TaskInfo; po
 | Policies | `GET`, `PUT`, `DELETE /users/{userId}/firewall-policies/{id}` | `PUT` answers the policy plus a task for attached servers |
 | Server firewall | `GET`, `PUT /servers/{serverId}/interfaces/{mac}/firewall` | Body `copiedPolicies` and `userPolicies` as `[{id}]`, `active`; `GET ?consistencyCheck=true` fills `consistent` |
 | Server firewall | `POST …/firewall:reapply` | After an update timed out behind a long storage write |
-| Servers | `GET /servers`, `GET /servers/{serverId}` | Detail: state, IPs, `snapshotCount`, `rescueSystemActive`, `serverLiveInfo.interfaces[].mac` |
+| Servers | `GET /servers`, `GET /servers/{serverId}` | Detail: state, IPs, `exportCount`, `rescueSystemActive`, `serverLiveInfo.interfaces[].mac` |
 | Snapshots | `GET`, `POST /servers/{serverId}/snapshots`; `POST …/snapshots:dryrun` | The dry run answers an empty list when a snapshot is possible |
 | Image install | `POST /servers/{serverId}/image` | Erases the disk; `imageFlavourId`, `sshKeyIds`, `hostname`, `customScript` |
 | Metrics | `GET /servers/{serverId}/metrics/{kind}?hours=<n>` | `kind` is `cpu`, `disk`, `network` or `network/packet`; `hours` at most 1440 |
@@ -96,6 +96,5 @@ DNS records live in a separate API, netcup's domain (CCP) API, not in SCP REST.
 | --- | --- |
 | Endpoint | `https://ccp.netcup.net/run/webservice/servers/endpoint.php?JSON` |
 | Auth | Customer number, API key and API password, all from the CCP |
-| Hazard | `updateDnsRecords` replaces the whole record set: send every record, not only the changed one |
 
 Sources, retrieved 2026-10-04: [REST API](https://www.netcup.com/en/helpcenter/documentation/server/rest-api), [firewall](https://www.netcup.com/en/helpcenter/documentation/server/firewall), [OpenAPI spec](https://www.servercontrolpanel.de/scp-core/api/v1/openapi), [CCP API](https://netcup.com/en/helpcenter/documentation/domain/our-api), [netcup forum](https://forum.netcup.de/) (thread 22368, the 2FA report).

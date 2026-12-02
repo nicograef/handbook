@@ -5,7 +5,7 @@
 #   git pull --ff-only && REF="$(git rev-parse HEAD)"   # a pushed commit; report-health.sh comes from it
 #   HASH="$(mkpasswd -m yescrypt)"   # prompts for the password; mkpasswd ships in the whois package
 #   ssh root@host "HANDBOOK_REF=$REF SSH_PUBLIC_KEY='ssh-ed25519 AAAA...' USERNAME=nico USER_PASSWORD_HASH='$HASH' bash -s" < scripts/setup-server.sh
-#   ssh root@host "HANDBOOK_REF=$REF SSH_PUBLIC_KEY='ssh-ed25519 AAAA...' bash -s -- --dry-run" < scripts/setup-server.sh   # preview only
+#   ssh root@host "HANDBOOK_REF=$REF SSH_PUBLIC_KEY='ssh-ed25519 AAAA...' USER_PASSWORD_HASH='$HASH' bash -s -- --dry-run" < scripts/setup-server.sh   # preview only
 #
 # Rerun on a set-up host, as USERNAME in its handbook clone; root has no login by then.
 # The keys in authorized_keys and the user's password stay, so neither value is needed.
@@ -75,7 +75,7 @@ read_host_config() {
     HOST_CONFIG_USED+="${HOST_CONFIG_USED:+ }$key=$(printf '%q' "${found[$key]}")"
   done
 }
-HOST_CONFIG_FILE="${HOST_CONFIG_FILE:-/etc/handbook-host.env}"  # where a run records the keys above; a fixture dry run points it elsewhere
+HOST_CONFIG_FILE="${HOST_CONFIG_FILE:-/etc/handbook-host.env}"  # where a run records the keys above
 if ! read_host_config "$HOST_CONFIG_FILE"; then
   printf 'ERROR: %s\n' "$HOST_CONFIG_ERROR" >&2
   exit 2
@@ -106,7 +106,7 @@ DRY_RUN="${DRY_RUN:-false}"                      # set to "true" or pass --dry-r
 # ─────────────────────────────────────────────────────────────────────────────
 
 # sha256 of scripts/report-health.sh in the same commit; check-repo's contracts stage keeps it in sync.
-REPORT_HEALTH_SHA256="5fe5167edf25c6dee9923104687735b40c97064d7cf1db382ccca16cabe887e2"
+REPORT_HEALTH_SHA256="241ba2b526dd949c19220a2f1b8aa324ecb240c89489143018677504e90f14f7"
 # Run from a clone, the sibling report-health.sh is installed; a piped run (bash -s) has no file beside it.
 LOCAL_REPORT_HEALTH=""
 if [[ -n "${BASH_SOURCE[0]:-}" && -f "$(dirname "${BASH_SOURCE[0]}")/report-health.sh" ]]; then
@@ -262,7 +262,7 @@ else
   fi
   log "Creating a ${SWAP_SIZE_GB}G swapfile"
   # fallocate can leave an extent layout swapon refuses on some filesystems; dd is
-  # slower and always produces a file swapon accepts.
+  # slower and is the method swapon(8) calls the most portable.
   run bash -c "fallocate -l ${SWAP_SIZE_GB}G /swapfile \
     || dd if=/dev/zero of=/swapfile bs=1M count=$(( SWAP_SIZE_GB * 1024 )) status=none"
   run chmod 600 /swapfile

@@ -88,7 +88,7 @@ updates:
         update-types: ["version-update:semver-major"]
 
   # ── Docker Compose service images ──
-  # The docker ecosystem parses Dockerfiles only, so compose image tags need this entry.
+  # The docker ecosystem parses no compose files, so compose image tags need this entry.
   - package-ecosystem: "docker-compose"
     directory: "/"
     schedule:

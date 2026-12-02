@@ -12,7 +12,7 @@
 #
 # What it does:
 #   1. Runs each chapter through strip-visuals.lua beside this script; every element
-#      the filter strips is a finding, prefixed with the chapter name.
+#      the filter strips, link URLs aside, is a finding, prefixed with the chapter name.
 #   2. Runs check-prose.sh beside this script: listening budget and AI-tell patterns.
 #   3. Renders the chapters with pandoc and the same filter, one EPUB chapter per H1
 #      with a depth-1 table of contents.

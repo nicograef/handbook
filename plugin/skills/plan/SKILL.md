@@ -10,7 +10,7 @@ Arguments: `$ARGUMENTS`. The output is a file, never code. `/nico:plan <task or 
 
 ## What implement-plan relies on
 
-- The plan keeps the [skeleton](#plan-skeleton). implement-plan and the `plan-run-guard.sh` Stop hook parse `## Phase`, `**Depends on**` and `- [ ]` lines.
+- The plan keeps the [skeleton](#plan-skeleton). implement-plan parses `## Phase`, `**Depends on**` and `- [ ]` lines; the `plan-run-guard.sh` Stop hook parses the `- [ ]` lines.
 - Paths go in each phase's Context and What to build. The concurrency test compares them pairwise.
 - Phases meant to run in parallel touch disjoint files. Choke files (indexes, lockfiles, migrations) stay in one phase.
 - A refactor that fans across the tree runs expand, migrate, contract. Expand adds the new form beside the old.

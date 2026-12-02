@@ -4,8 +4,8 @@
 --
 -- It is a safety net, not a converter: it deletes unspeakable elements rather
 -- than describing them. The prose has to carry the meaning already.
--- Every deletion or unwrap writes one line to stderr; STRIP_VISUALS_QUIET=1
--- silences them.
+-- Every deletion or unwrap but a link's writes one line to stderr;
+-- STRIP_VISUALS_QUIET=1 silences them.
 
 local quiet = os.getenv("STRIP_VISUALS_QUIET") == "1"
 

@@ -58,7 +58,7 @@ fi
 reason=""
 
 # A pending reboot leaves kernel/library updates not yet live; the host still serves, so it fails only past the grace.
-# The marker's mtime dates it: unattended-upgrades rewrites it with each update that needs a reboot.
+# The marker's mtime dates it: package hooks rewrite it with each update that needs a reboot.
 check_reboot() {
   if [[ ! -e "$REBOOT_REQUIRED_FILE" ]]; then
     reason="no reboot required"

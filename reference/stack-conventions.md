@@ -35,7 +35,7 @@ An Astro site stays on TypeScript 6: `astro check` needs the TS compiler API, wh
 Lint with oxlint in type-aware mode. create-vite's React template ships oxlint
 ([vite#22638](https://github.com/vitejs/vite/pull/22638)).
 
-Type-aware oxlint runs on `oxlint-tsgolint` and requires TypeScript 7. It covers nearly all type-checked
+Type-aware oxlint runs on `oxlint-tsgolint`. It covers nearly all type-checked
 typescript-eslint rules, `no-floating-promises` and `no-misused-promises` included
 ([type-aware linting](https://oxc.rs/docs/guide/usage/linter/type-aware.html)).
 

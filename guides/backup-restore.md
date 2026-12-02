@@ -74,7 +74,7 @@ A netcup snapshot is no backup ([why](../reference/netcup.md#snapshots-are-not-b
 
    Expected: no output, exit 0. An error leaves the database empty; rerun this step from the same dump.
 
-4. **Rebuild the planner statistics**, which `pg_restore` does not restore:
+4. **Rebuild the planner statistics**, which `pg_dump` leaves out by default:
 
    ```bash
    docker compose exec postgres sh -c 'vacuumdb -U "$POSTGRES_USER" -d "$POSTGRES_DB" --analyze-in-stages'
