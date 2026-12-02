@@ -73,7 +73,6 @@ services:
 
   # ── Reverse Proxy (TLS termination, certificate issuance and renewal, the SPA) ──
   # The edge image bakes in reverse-proxy/Caddyfile and the SPA build (reverse-proxy/Dockerfile).
-  # Its HEALTHCHECK accepts any 2xx or 3xx on port 80; the HTTPS redirect is a 308.
   reverse-proxy:
     image: ghcr.io/<owner>/<project>-edge:v0.1.0 # same tag as backend
     restart: unless-stopped

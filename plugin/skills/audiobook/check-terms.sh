@@ -28,7 +28,7 @@ SRC_DIR="${1:-}"
 TERMS_FILE="$SRC_DIR/terms.yml"
 [[ -f "$TERMS_FILE" ]] || die "no $TERMS_FILE — the skill writes it while building PLAN.md"
 
-# Chapters in reading order; the array index is the reading position.
+# Chapters in reading order; array index + 1 is the reading position.
 CHAPTERS=()
 while IFS= read -r file; do
   CHAPTERS+=("$(basename "$file")")

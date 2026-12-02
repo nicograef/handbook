@@ -86,7 +86,6 @@ Expected: each `sar` prints one row per minute since the start, then an `Average
 `sadf` prints `{"sysstat": {`.
 After a full day, `ls -lh /var/log/sysstat` shows that day's `saDD` file; 28 of them must fit the disk.
 
-`sar` reads today's file; `sar -r -f /var/log/sysstat/saDD` reads day `DD`.
 [linux-services.md](../reference/linux-services.md#resource-usage) says when a reading needs action.
 
 ## Troubleshooting

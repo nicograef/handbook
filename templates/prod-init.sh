@@ -7,8 +7,8 @@
 #
 # What it does:
 #   1. Checks prerequisites, and that every image carries a pinned tag (the app a vX.Y.Z one).
-#   2. After an earlier deploy: refuses a downgrade unless ROLLBACK=1 and .env credentials the database refuses,
-#      then takes a verified backup.
+#   2. After an earlier deploy: refuses a downgrade unless ROLLBACK=1, and refuses .env credentials
+#      the database rejects, then takes a verified backup.
 #   3. Pulls the pinned images, starts the stack and polls every healthcheck.
 #   4. Polls https://DOMAIN, then records the tag as deployed; on a failure, prints the rollback path.
 #

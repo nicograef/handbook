@@ -91,7 +91,7 @@ dropin() { # dropin <name> <body>; an executable drop-in, mode 755
   chmod 755 "$CHECKS_DIR/$1"
 }
 
-# 1. Without the drop-in directory, the ping form behaves as before drop-ins existed.
+# 1. Without the drop-in directory, the ping form runs the built-in checks only.
 run
 expect_ping "healthy, no directory"
 

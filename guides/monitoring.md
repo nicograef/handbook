@@ -68,8 +68,8 @@ That heartbeat then exists already; reuse it instead of creating a second one.
 
 ## Add a health check
 
-report-health runs the built-in checks `reboot`, `upgrades` and `oom`.
-Each drop-in in `/etc/report-health.d/` adds one check; the header of [report-health.sh](../scripts/report-health.sh) holds the drop-in contract.
+Each drop-in in `/etc/report-health.d/` adds one check to the built-in ones.
+The header of [report-health.sh](../scripts/report-health.sh) lists those and holds the drop-in contract.
 
 1. Write a drop-in, owned by root and executable. This one, `disk`, fails once a local filesystem is 80 % full:
 

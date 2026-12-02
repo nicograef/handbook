@@ -66,7 +66,7 @@ case "$name" in
     elif [[ "$1 $2" == "-s remove" ]]; then echo "Remv $3 [1]"; cat "$S/rdeps" 2>/dev/null
     elif [[ "$1" == install ]]; then touch "$S/apt"; fi ;;
   snap)
-    # A broken snapd: the probe the script once died on without a word.
+    # A broken snapd: the script must name this failed probe, never die silently.
     [[ -f "$S/nosnap" ]] && exit 127
     case "$1" in
       list)

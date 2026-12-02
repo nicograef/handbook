@@ -8,9 +8,8 @@
 #
 # What it does:
 #   1. Pre-flight: jq present, every link origin exists, both plugin manifests name the plugin
-#   2. Symlinks every LINKS entry below into $HOME: shell dotfiles, Neovim, repo-status and the
-#      Claude Code config; a real file or directory in the way is moved to <name>.bak, and an
-#      older <name>.bak to <name>.bak.~N~. A link already in place is left alone.
+#   2. Symlinks every LINKS entry below into $HOME; a real file or directory in the way is moved
+#      to <name>.bak, and an older <name>.bak to <name>.bak.~N~. A link already in place is left alone.
 #      Removes links in ~/.claude and ~/.agents that point into this repo at a file that is gone.
 #   3. Selects the handbook palette in Ptyxis's default profile when Ptyxis is installed
 #   4. Installs the plugin in plugin/ (skills, agent, hooks) when claude is on PATH; a disabled one stays disabled

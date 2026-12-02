@@ -56,7 +56,7 @@ One protocol for a run branch and a lane alike.
 | `rebase --update-refs` | land one branch at a time |
 | `stash` | commit |
 | `checkout -- .`, `restore .`, `clean -fd`, `reset --hard` | commit, then `git revert` |
-| `branch -D` | `branch -d`; note the sha first |
+| `branch -D main` | `branch -d`; note the sha first |
 | Force-push, `--no-verify` | nothing; `git-guard.sh` blocks them too |
 
 - `worktree remove --force` discards staged work. Use the plain form and read its refusal.
