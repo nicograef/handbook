@@ -361,7 +361,7 @@ server_audit_contract() {
   [[ "$want" == "$got" ]] || log "host-audit.sh audits lingering: $want; setup-server.sh enables it: $got"
 }
 
-## contracts: verify handbook raw URLs name tracked paths, setup-server.sh pins report-health.sh's digest and applies what host-audit.sh expects, install-dotfiles.sh --check passes, the settings enable the plugin and its theme, plugin paths name the marketplace, every hook script path exists, and neovim.md installs setup-dev-machine.sh's tool lists
+## contracts: verify handbook raw URLs name tracked paths, setup-server.sh pins report-health.sh's digest and applies what host-audit.sh expects, install-dotfiles.sh --check passes, the settings enable the plugin and its theme, plugin paths name the marketplace, every hook script path exists, neovim.md installs setup-dev-machine.sh's tool lists, and setup-dev-machine.sh pins CI's gitleaks release
 check_contracts() {
   local hit file path table line pinned actual name market entry mpath default theme slug
   local candidate resolved want got
@@ -472,6 +472,11 @@ check_contracts() {
   done < <(for file in templates/netcup-firewall-*.json; do
     jq -r --arg f "$file" '[.description // empty, (.rules[]?.description // empty)][] | select(contains("'"'"'")) | "\($f):\(.)"' "$file"
   done)
+
+  # 10. setup-dev-machine.sh installs the gitleaks release CI pins.
+  want="$(sed -nE 's|.*releases/download/v([0-9.]+)/gitleaks_[0-9.]+_linux_x64\.tar\.gz.*|\1|p; s|.*"([0-9a-f]{64})  gitleaks\.tar\.gz".*|\1|p' templates/ci.yml | paste -sd' ')"
+  got="$(sed -nE 's/^GITLEAKS_(VERSION|SHA256_X64)=([0-9a-f.]+)$/\2/p' scripts/setup-dev-machine.sh | paste -sd' ')"
+  [[ -n "$want" && "$want" == "$got" ]] || log "templates/ci.yml pins gitleaks '$want'; setup-dev-machine.sh pins '$got'"
 }
 
 # words prints its input's words sorted, one line, space-separated.

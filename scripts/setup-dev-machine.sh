@@ -18,6 +18,7 @@
 # Node, Go and Neovim: snaps on Ubuntu. Debian has no snap, so Node comes from the nodejs.org tarball in
 # /usr/local, Go from go.dev's tarball in /usr/local/go, and Neovim from the release tarball in ~/.local.
 # An apt nodejs, NodeSource's included, is removed after its own prompt, once the tarball is in place.
+# gitleaks on both distros: templates/ci.yml's pinned release in /usr/local/bin; an apt gitleaks goes once it is in place.
 # A host without a display server skips the Nerd Font and xclip; the client's terminal renders the font.
 # Docker packages are installed, never upgraded: that restarts dockerd. A piped --yes skips the human steps.
 # A probe that fails stops the run with an ERROR line naming it; --check exits 1 when an item differs.
@@ -56,6 +57,7 @@ USER_PATH="${USER_PATH:-$TARGET_HOME/go/bin:$TARGET_HOME/.local/bin:/usr/local/b
 ETC_DIR="${ETC_DIR:-/etc}"                          # the fixture test points this at a temp dir
 GO_ROOT="${GO_ROOT:-/usr/local/go}"                 # Debian: go.dev's install path; the tarball unpacks a go/ dir
 NODE_PREFIX="${NODE_PREFIX:-/usr/local}"            # Debian: the Node tarball's bin, include, lib and share land here
+GITLEAKS_BIN="${GITLEAKS_BIN:-/usr/local/bin/gitleaks}"
 # The active Node.js releasers' primary keys, as the official Docker image pins them; the fixture test swaps them.
 # Source: https://github.com/nodejs/release-keys#readme
 NODE_KEYS="${NODE_KEYS:-5BE8A3F6C8A5C01D106C0AD820B1A390B168D356 DD792F5973C6DE52C432CBDAC77ABFA00DDBF2B7
@@ -92,8 +94,12 @@ HANDBOOK_SSH_URL="git@github.com:nicograef/handbook.git"
 ARCH="$(dpkg --print-architecture)"
 
 # xclip and the docker packages join once dpkg can be asked about the display server and the Docker in use.
-APT_PACKAGES=(git jq curl gcc make shellcheck tmux bat eza fzf fd-find ripgrep git-delta gitleaks lazygit pipx gpgv zip xz-utils)
+APT_PACKAGES=(git jq curl gcc make shellcheck tmux bat eza fzf fd-find ripgrep git-delta lazygit pipx gpgv zip xz-utils)
 DOCKER_PACKAGES=()
+# templates/ci.yml pins the same release; check-repo's contracts stage compares the version and x64 digest.
+GITLEAKS_VERSION=8.30.1
+GITLEAKS_SHA256_X64=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+GITLEAKS_SHA256_ARM64=e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080
 SNAPS=("node $NODE_CHANNEL" "go latest/stable" "nvim latest/stable")
 NPM_TOOLS=(pnpm)
 # guides/neovim.md repeats these two lists for servers; check-repo's contracts stage compares them.
@@ -102,7 +108,7 @@ UV_TOOLS=(ruff ty)
 NPM_ALLOW_SCRIPTS="pnpm,tree-sitter-cli" # their install scripts put the native binary in place
 
 # Apply order: each item may rely on the ones above it.
-ITEMS=("apt|apt packages" "ghrepo|gh apt repo")
+ITEMS=("apt|apt packages" "ghrepo|gh apt repo" "gitleaks|gitleaks" "aptgitleaks|no apt gitleaks")
 if [[ "$DISTRO" == ubuntu ]]; then
   ITEMS+=("snaps|snaps")
 else
@@ -295,6 +301,36 @@ fix_snaps() {
       snap install "$name" --classic --channel="$channel"
     fi
   done
+}
+
+# Debian trixie's apt gitleaks, 8.16.0, lacks the `gitleaks git` command plugin/scripts/git-guard.sh runs.
+check_gitleaks() {
+  local current
+  if [[ ! -x "$GITLEAKS_BIN" ]]; then flag MISSING "$GITLEAKS_BIN"; return; fi
+  current="$(as_user "$GITLEAKS_BIN" version 2>/dev/null || true)"
+  if [[ "$current" != "$GITLEAKS_VERSION" ]]; then flag OUTDATED "gitleaks ${current:-unknown} → $GITLEAKS_VERSION"; fi
+}
+fix_gitleaks() {
+  local asset sha file
+  case "$ARCH" in
+    amd64) asset=linux_x64 sha="$GITLEAKS_SHA256_X64" ;;
+    arm64) asset=linux_arm64 sha="$GITLEAKS_SHA256_ARM64" ;;
+    *) die "gitleaks publishes no release binary for architecture $ARCH" ;;
+  esac
+  file="gitleaks_${GITLEAKS_VERSION}_$asset.tar.gz"
+  TMP_DIR="$(mktemp -d)"
+  trap 'rm -rf "$TMP_DIR"' EXIT
+  curl -fsSL "https://github.com/gitleaks/gitleaks/releases/download/v$GITLEAKS_VERSION/$file" -o "$TMP_DIR/$file"
+  sha256sum --quiet -c <<<"$sha  $TMP_DIR/$file"
+  tar -xzf "$TMP_DIR/$file" -C "$TMP_DIR" --no-same-owner gitleaks
+  install -D -m 755 "$TMP_DIR/gitleaks" "$GITLEAKS_BIN"
+}
+
+check_aptgitleaks() { if installed gitleaks; then flag WRONG "apt gitleaks; the release gitleaks replaces it once installed"; fi; }
+fix_aptgitleaks() {
+  run_check gitleaks
+  if [[ "$STATUS" != ok ]]; then printf 'The release gitleaks is not in place (%s); the apt gitleaks stays.\n' "$DETAIL"; return 1; fi
+  apt-get remove -y gitleaks
 }
 
 # node_removals — every package apt-get would remove along with nodejs, nodejs included.
@@ -747,7 +783,7 @@ for entry in "${ITEMS[@]}"; do
   run_check "$id"
   if [[ "$STATUS" == ok ]]; then continue; fi
   reply=y
-  # Removing a package always asks, --yes included.
+  # Removing a package the user may have installed asks, --yes included.
   if [[ "$MODE" == ask || "$id" == aptnvim || "$id" == aptnode ]]; then
     reply="$(ask "Fix $label ($DETAIL)? [Y/n/q]")" || reply=n
   fi

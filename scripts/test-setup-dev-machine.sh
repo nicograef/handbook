@@ -10,7 +10,8 @@
 #      marker files hold the fake machine state, and a tool appears when its fix installs it.
 #   3. Asserts the root guard, then --check, --yes and --check again on a fresh Ubuntu machine.
 #   4. Covers install.sh drift, Ptyxis, gh key scopes and key lists, a broken probe, other distros and server roles.
-#   5. Repeats on a headless Debian: the Node, Go and Neovim tarballs, their upgrades and failed verifications.
+#   5. Covers the gitleaks release: its install, a digest mismatch, an outdated binary and the apt package's removal.
+#   6. Repeats on a headless Debian: the Node, Go and Neovim tarballs, their upgrades and failed verifications.
 #   Every --check leaves the fixture's files as they were, and every claude call reads /dev/null.
 
 set -euo pipefail
@@ -56,7 +57,7 @@ case "$name" in
     pkg="${*: -1}"
     if [[ "$*" == *Version* ]]; then [[ -f "$S/$pkg" ]] && printf '26.1.0-1nodesource1'; exit 0; fi
     if [[ "$pkg" == neovim ]]; then printf 'unknown ok not-installed'
-    elif [[ -f "$S/$pkg" || ( " gh nodejs docker-ce xwayland xserver-xorg-core " != *" $pkg "* && -f "$S/apt" ) ]]; then
+    elif [[ -f "$S/$pkg" || ( " gh gitleaks nodejs docker-ce xwayland xserver-xorg-core " != *" $pkg "* && -f "$S/apt" ) ]]; then
       printf 'install ok installed'
     else exit 1; fi ;;
   apt) echo 'Listing...'; cat "$S/upgradable" 2>/dev/null ;;
@@ -94,6 +95,7 @@ case "$name" in
       *api.github.com/repos/neovim*) cat "$FIX/nvim.json" ;;
       *api.github.com/repos/artempyanykh*) cat "$FIX/marksman.json" ;;
       *releases/latest/download/marksman-*) cp "$FIX/marksman" "${*: -1}" ;;
+      *gitleaks/releases/download/*) out="${*: -1}"; cp "$FIX/${out##*/}" "$out" ;;
       *releases/download/v0.99.*) cp "$FIX/nvim.tar.gz" "${*: -1}" ;;
       *claude.ai*) echo "ln -sf $FIX/stub $FIX/bin/claude" ;;
       *nerd-fonts*) cat "$FIX/font.tar.xz" ;;
@@ -218,6 +220,19 @@ MARKSMAN_FILE="marksman-linux-x64"
 [[ "$ARCH" == amd64 ]] || MARKSMAN_FILE="marksman-linux-$ARCH"
 jq -n --arg n "$MARKSMAN_FILE" --arg d "sha256:$(sha256sum "$FIX/marksman" | cut -d' ' -f1)" \
   '{tag_name: "2026-02-08", assets: [{name: $n, digest: $d}]}' > "$FIX/marksman.json"
+# gl_tarball <version> — the gitleaks release asset, its binary printing <version>; the same version gives the same digest.
+GL_VERSION="$(sed -n 's/^GITLEAKS_VERSION=//p' "$CLONE/scripts/setup-dev-machine.sh")"
+if [[ "$ARCH" == amd64 ]]; then GL_FILE="gitleaks_${GL_VERSION}_linux_x64.tar.gz"; else GL_FILE="gitleaks_${GL_VERSION}_linux_$ARCH.tar.gz"; fi
+gl_tarball() {
+  local d="$FIX/gltar"
+  rm -rf "$d" && mkdir -p "$d"
+  printf '#!/bin/sh\necho %s\n' "$1" > "$d/gitleaks" && chmod +x "$d/gitleaks"
+  touch "$d/LICENSE" "$d/README.md"
+  tar -C "$d" --mtime=@0 --owner=0 --group=0 --numeric-owner -cf - LICENSE README.md gitleaks | gzip -n > "$FIX/$GL_FILE"
+}
+gl_tarball "$GL_VERSION"
+# The clone's pinned digests name the fixture asset.
+sed -i -E "s/^(GITLEAKS_SHA256_(X64|ARM64))=.*/\1=$(sha256sum "$FIX/$GL_FILE" | cut -d' ' -f1)/" "$CLONE/scripts/setup-dev-machine.sh"
 export GNUPGHOME="$FIX/gnupg"
 mkdir -m 700 "$GNUPGHOME"
 # Two releaser keys: the pinned one and one in the keyring that NODE_KEYS leaves out.
@@ -256,7 +271,7 @@ node_release v26.99.0
 export PATH="$FIX/bin:$PATH"
 TARGET_USER="$(id -un)"
 export TARGET_USER TARGET_HOME="$HOME_DIR" ETC_DIR="$FIX/etc" GO_ROOT="$FIX/usr-local/go"
-export NODE_PREFIX="$FIX/usr-local" NODE_KEYS="$NODE_KEY"
+export NODE_PREFIX="$FIX/usr-local" NODE_KEYS="$NODE_KEY" GITLEAKS_BIN="$FIX/usr-local/bin/gitleaks"
 # The user's PATH holds the stubs and these system tools only, so a real npm, uv or nvim on the host stays out.
 mkdir -p "$FIX/sysbin"
 for c in bash sh env git mkdir cp mv chmod rm ln readlink cat grep sed awk tr cut sort head paste jq mktemp \
@@ -318,9 +333,9 @@ fi
 
 export SETUP_ALLOW_NONROOT=true SETUP_ASSUME_TTY=true
 
-# 2. A fresh machine: everything but the absent apt neovim differs, and nothing changes.
+# 2. A fresh machine: everything but the absent apt neovim and gitleaks differs, and nothing changes.
 check_run fresh
-if [[ "$rc" -eq 1 && "$(rows ok)" -eq 1 ]]; then log "fresh --check -> exit 1, 18 rows differ"
+if [[ "$rc" -eq 1 && "$(rows ok)" -eq 2 ]]; then log "fresh --check -> exit 1, 19 rows differ"
 else fail "fresh --check: rc $rc, ok rows $(rows ok): $(cat "$OUT")"; fi
 if grep -vE "$READS" "$CALLS" | grep -q .; then fail "fresh --check changed something: $(grep -vE "$READS" "$CALLS")"
 else log "fresh --check -> read-only"; fi
@@ -329,7 +344,7 @@ else log "fresh --check -> read-only"; fi
 run 'Fixture User\nfixture@example.com\n\n' --yes
 if [[ "$rc" -eq 0 ]]; then log "fresh --yes -> exit 0"; else fail "fresh --yes: rc $rc: $(cat "$OUT")"; fi
 in_order "apt-get install -y git" "xz-utils xclip" "apt-get install -y --no-upgrade docker.io docker-compose-v2 docker-buildx" \
-  "apt-get install -y gh" \
+  "apt-get install -y gh" "curl -fsSL https://github.com/gitleaks/gitleaks/releases/download/v$GL_VERSION/$GL_FILE" \
   "snap install node --classic --channel=26/stable" \
   "usermod -aG docker" "ssh-keygen -t ed25519 -C fixture@example.com" \
   "gh auth login -h github.com -p ssh --skip-ssh-key -s admin:public_key,admin:ssh_signing_key" "pipx install --force uv" \
@@ -355,7 +370,7 @@ if grep -qF 'docker group' "$OUT" && grep -qF 'Log out and back in' "$OUT"; then
 
 # 4. The fixed machine matches.
 check_run fixed
-if [[ "$rc" -eq 0 && "$(rows ok)" -eq 19 ]]; then log "fixed --check -> 19 rows ok"
+if [[ "$rc" -eq 0 && "$(rows ok)" -eq 21 ]]; then log "fixed --check -> 21 rows ok"
 else fail "fixed --check: rc $rc: $(cat "$OUT")"; fi
 
 # 4a. A project .npmrc in the caller's working directory leaves the user's npm config ok.
@@ -490,6 +505,35 @@ run '' --yes
 if [[ "$rc" -eq 0 && ! -e "$HOME_DIR/.local/share/nvim/site/pack/core/opt/stale.nvim" ]]; then log "stray plugin --yes -> deleted"
 else fail "stray plugin --yes: rc $rc: $(cat "$OUT")"; fi
 
+# 5f. An apt gitleaks and a release asset whose digest does not match: the fix fails loudly, installs
+#     nothing, and the apt gitleaks stays. The matching asset installs, and --yes removes the apt one unasked.
+touch "$STATE/gitleaks"
+rm "$FIX/usr-local/bin/gitleaks"
+gl_tarball 0.0.0
+run '' --yes
+if [[ "$rc" -eq 1 && ! -e "$FIX/usr-local/bin/gitleaks" && -f "$STATE/gitleaks" ]] && grep -qF 'FAILED' "$OUT" \
+  && grep -qF 'Fix for gitleaks failed' "$OUT" && grep -qF 'the apt gitleaks stays' "$OUT" && ! grep -q '^apt-get remove' "$CALLS"; then
+  log "gitleaks digest mismatch -> fix fails, nothing installed, apt gitleaks kept"
+else fail "gitleaks digest mismatch: rc $rc: $(cat "$OUT")"; fi
+gl_tarball "$GL_VERSION"
+run '' --check
+if grep -qE '^MISSING +gitleaks ' "$OUT" && grep -qE '^WRONG +no apt gitleaks +apt gitleaks' "$OUT"; then
+  log "apt gitleaks --check -> release MISSING, apt WRONG"
+else fail "apt gitleaks --check: $(cat "$OUT")"; fi
+run '' --yes
+if [[ "$rc" -eq 0 && "$("$FIX/usr-local/bin/gitleaks" version)" == "$GL_VERSION" && ! -f "$STATE/gitleaks" ]] \
+  && grep -qx 'apt-get remove -y gitleaks' "$CALLS"; then log "apt gitleaks --yes -> release installed, apt gitleaks removed unasked"
+else fail "apt gitleaks --yes: rc $rc: $(cat "$OUT")"; fi
+
+# 5g. A gitleaks other than the pinned release is OUTDATED, and --yes replaces it.
+printf '#!/bin/sh\necho 8.16.0\n' > "$FIX/usr-local/bin/gitleaks"
+run '' --check
+if [[ "$rc" -eq 1 ]] && grep -qE "^OUTDATED +gitleaks +gitleaks 8\.16\.0 → $GL_VERSION\$" "$OUT"; then log "old gitleaks --check -> OUTDATED"
+else fail "old gitleaks --check: rc $rc: $(cat "$OUT")"; fi
+run '' --yes
+if [[ "$rc" -eq 0 && "$("$FIX/usr-local/bin/gitleaks" version)" == "$GL_VERSION" ]]; then log "old gitleaks --yes -> pinned release"
+else fail "old gitleaks --yes: rc $rc: $(cat "$OUT")"; fi
+
 # 6. A broken snap probe stops the run with its name, never silently.
 touch "$STATE/nosnap"
 run '' --check
@@ -517,11 +561,11 @@ for refused in prod missing; do
 done
 echo dev > "$ROLE_FILE"
 run '' --check
-if [[ "$rc" -eq 0 && "$(rows ok)" -eq 19 ]]; then log "role dev runs --check -> 19 rows ok"
+if [[ "$rc" -eq 0 && "$(rows ok)" -eq 21 ]]; then log "role dev runs --check -> 21 rows ok"
 else fail "role dev --check: rc $rc: $(cat "$OUT")"; fi
 rm "$ROLE_FILE" "$MARKER"
 run '' --check
-if [[ "$rc" -eq 0 && "$(rows ok)" -eq 19 ]]; then log "role absent runs --check -> 19 rows ok"
+if [[ "$rc" -eq 0 && "$(rows ok)" -eq 21 ]]; then log "role absent runs --check -> 21 rows ok"
 else fail "role absent --check: rc $rc: $(cat "$OUT")"; fi
 echo staging > "$ROLE_FILE"
 run '' --check
@@ -541,8 +585,8 @@ else fail "fedora: rc $rc: $(cat "$OUT")"; fi
 fresh_machine debian
 touch "$STATE/nosnap"
 check_run "debian fresh"
-if [[ "$rc" -eq 1 && "$(rows ok)" -eq 3 ]] && grep -qE '^MISSING +Go ' "$OUT" && grep -qE '^MISSING +Node ' "$OUT" \
-  && grep -qE '^ok +Nerd Font +not needed: no display server' "$OUT"; then log "debian fresh --check -> exit 1, 19 rows differ, no font"
+if [[ "$rc" -eq 1 && "$(rows ok)" -eq 4 ]] && grep -qE '^MISSING +Go ' "$OUT" && grep -qE '^MISSING +Node ' "$OUT" \
+  && grep -qE '^ok +Nerd Font +not needed: no display server' "$OUT"; then log "debian fresh --check -> exit 1, 20 rows differ, no font"
 else fail "debian fresh --check: rc $rc, ok rows $(rows ok): $(cat "$OUT")"; fi
 if grep -vE "$READS" "$CALLS" | grep -q .; then fail "debian fresh --check called more than reads: $(grep -vE "$READS" "$CALLS")"
 else log "debian fresh --check -> reads only"; fi
@@ -551,7 +595,8 @@ run 'Fixture User\nfixture@example.com\n\n' --yes
 if [[ "$rc" -eq 0 ]] && ! grep -qF 'failed (exit' "$OUT"; then log "debian fresh --yes -> exit 0, no fix failed"
 else fail "debian fresh --yes: rc $rc: $(cat "$OUT")"; fi
 in_order "apt-get install -y git" "apt-get install -y --no-upgrade docker.io docker-compose docker-buildx" \
-  "apt-get install -y gh" "curl -fsSL https://nodejs.org/dist/v26.99.0/node-v26.99.0-linux-$NODE_ARCH.tar.xz" \
+  "apt-get install -y gh" "curl -fsSL https://github.com/gitleaks/gitleaks/releases/download/v$GL_VERSION/$GL_FILE" \
+  "curl -fsSL https://nodejs.org/dist/v26.99.0/node-v26.99.0-linux-$NODE_ARCH.tar.xz" \
   "curl -fsSL https://go.dev/dl/go1.99.0.linux-$ARCH.tar.gz" \
   "curl -fsSL https://github.com/neovim/neovim/releases/download/v0.99.0/nvim-linux-$NVIM_ARCH.tar.gz" \
   "usermod -aG docker" "pipx install --force uv" "npm config set prefix $HOME_DIR/.local" "nvim --headless"
@@ -567,12 +612,12 @@ if node_kept && [[ ! -e "$FIX/usr-local/README.md" ]] && grep -qx 'bin/npx' "$FI
 else fail "debian --yes: node install: $(find "$FIX/usr-local" -maxdepth 3 | head -20)"; fi
 
 check_run "debian fixed"
-if [[ "$rc" -eq 0 && "$(rows ok)" -eq 22 ]]; then log "debian fixed --check -> 22 rows ok"
+if [[ "$rc" -eq 0 && "$(rows ok)" -eq 24 ]]; then log "debian fixed --check -> 24 rows ok"
 else fail "debian fixed --check: rc $rc: $(cat "$OUT")"; fi
 
 # A rerun on the fixed machine reports every row ok and runs no fix.
 run '' --yes
-if [[ "$rc" -eq 0 && "$(rows ok)" -eq 22 ]] && ! grep -qE "$WRITES" "$CALLS"; then log "debian rerun --yes -> changes nothing"
+if [[ "$rc" -eq 0 && "$(rows ok)" -eq 24 ]] && ! grep -qE "$WRITES" "$CALLS"; then log "debian rerun --yes -> changes nothing"
 else fail "debian rerun --yes: rc $rc: $(grep -E "$WRITES" "$CALLS")"; fi
 
 # 9. Newer Go and Neovim releases whose digests do not match: both fixes fail, the old trees stay.
