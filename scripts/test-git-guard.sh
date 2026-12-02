@@ -39,7 +39,7 @@ cat > "$FIX/bin/gitleaks" <<EOF
 args="\$*" code=1 src=.
 while [[ \$# -gt 0 ]]; do
   [[ "\$1" == --exit-code ]] && code="\$2"
-  [[ "\$1" == --source ]] && src="\$2"
+  [[ "\$1" == -- ]] && src="\$2"
   shift
 done
 if [[ -n "\${GIT_INDEX_FILE:-}" ]]; then
@@ -57,6 +57,7 @@ chmod +x "$FIX/bin/gitleaks"
 export PATH="$FIX/bin:$PATH"
 
 ERR="$FIX/stderr"
+SCAN="--no-banner --redact -v --log-level error --exit-code 42 -- $WORK"
 run() { # run <command> [cwd]; sets rc
   : > "$CALLS"
   rc=0
@@ -174,7 +175,7 @@ if [[ -s "$CALLS" ]]; then fail "no git: gitleaks ran"; else log "no git -> no s
 
 # 4. A commit scans the staged diff of the payload cwd.
 expect 0 "clean staged commit" 'git commit -m x'
-if [[ "$(cat "$CALLS")" == "protect --staged --source $WORK "* && "$(wc -l < "$CALLS")" -eq 1 ]]; then
+if [[ "$(cat "$CALLS")" == "git --pre-commit --staged $SCAN" && "$(wc -l < "$CALLS")" -eq 1 ]]; then
   log "staged commit -> one staged scan of the cwd"
 else
   fail "staged commit: unexpected scans: $(cat "$CALLS")"
@@ -183,7 +184,7 @@ fi
 # 5. -a, --all and paths add the tracked working-tree changes.
 for cmd in 'git commit -am x' 'git commit --all -m x' 'git commit -m "a b" tracked.txt'; do
   run "$cmd"
-  if [[ "$(sed -n 2p "$CALLS")" == "protect --source $WORK "* && "$(wc -l < "$CALLS")" -eq 2 ]]; then
+  if [[ "$(sed -n 2p "$CALLS")" == "git --pre-commit $SCAN" && "$(wc -l < "$CALLS")" -eq 2 ]]; then
     log "$cmd -> staged and working-tree scans"
   else
     fail "$cmd: unexpected scans: $(cat "$CALLS")"
@@ -194,7 +195,7 @@ done
 #    the tracked edits and the untracked files it can stage, but no ignored file.
 for cmd in 'git add untracked.txt && git commit -m x' 'bash -c "git add -A; git commit -m x"'; do
   run "$cmd"
-  if [[ "$(sed -n 2p "$CALLS")" == "index protect --source $WORK "*"| tracked.txt untracked.txt " \
+  if [[ "$(sed -n 2p "$CALLS")" == "index git --pre-commit $SCAN| tracked.txt untracked.txt " \
     && "$(wc -l < "$CALLS")" -eq 2 ]]; then
     log "$cmd -> staged and scratch-index scans"
   else
@@ -203,7 +204,7 @@ for cmd in 'git add untracked.txt && git commit -m x' 'bash -c "git add -A; git 
 done
 # A forced add in the same call also stages an ignored file; the scratch index replays it.
 run 'git add -f ignored.txt && git commit -m x'
-if [[ "$(sed -n 2p "$CALLS")" == "index protect --source $WORK "*"| ignored.txt tracked.txt untracked.txt " ]]; then
+if [[ "$(sed -n 2p "$CALLS")" == "index git --pre-commit $SCAN| ignored.txt tracked.txt untracked.txt " ]]; then
   log "git add -f -> scratch index holds the ignored file"
 else
   fail "git add -f: unexpected scans: $(cat "$CALLS")"
@@ -211,29 +212,31 @@ fi
 
 # 7. The scan follows -C and cd to the repo the commit runs in, quoted or not.
 run 'git -C sub commit -m x'
-if grep -q -- "--source $WORK/sub " "$CALLS"; then log "-C sub -> scans sub"; else fail "-C: $(cat "$CALLS")"; fi
+if grep -q -- "-- $WORK\$" "$CALLS"; then log "-C sub -> scans the repo root"; else fail "-C: $(cat "$CALLS")"; fi
+run 'git commit -m x' "$WORK/sub"
+if grep -q -- "-- $WORK\$" "$CALLS"; then log "cwd sub -> scans the repo root"; else fail "cwd sub: $(cat "$CALLS")"; fi
 run "cd $FIX/other && git commit -m x"
-if grep -q -- "--source $FIX/other " "$CALLS"; then log "cd dir -> scans dir"; else fail "cd: $(cat "$CALLS")"; fi
+if grep -q -- "-- $FIX/other\$" "$CALLS"; then log "cd dir -> scans dir"; else fail "cd: $(cat "$CALLS")"; fi
 run "git -C \"$FIX/my repo\" commit -m x" /
-if grep -q -- "--source $FIX/my repo " "$CALLS"; then log "quoted -C -> scans it"; else fail "quoted -C: $(cat "$CALLS")"; fi
+if grep -q -- "-- $FIX/my repo\$" "$CALLS"; then log "quoted -C -> scans it"; else fail "quoted -C: $(cat "$CALLS")"; fi
 run "cd '$FIX/my repo' && git commit -m x" /
-if grep -q -- "--source $FIX/my repo " "$CALLS"; then log "quoted cd -> scans it"; else fail "quoted cd: $(cat "$CALLS")"; fi
+if grep -q -- "-- $FIX/my repo\$" "$CALLS"; then log "quoted cd -> scans it"; else fail "quoted cd: $(cat "$CALLS")"; fi
 run "git --git-dir $FIX/other/.git commit -m x"
-if grep -q -- "--source $FIX/other " "$CALLS"; then log "--git-dir -> scans its repo"; else fail "--git-dir: $(cat "$CALLS")"; fi
-run 'git --work-tree sub commit -m x'
-if grep -q -- "--source $WORK/sub " "$CALLS"; then log "--work-tree -> scans it"; else fail "--work-tree: $(cat "$CALLS")"; fi
+if grep -q -- "-- $FIX/other\$" "$CALLS"; then log "--git-dir -> scans its repo"; else fail "--git-dir: $(cat "$CALLS")"; fi
+run "git --work-tree $FIX/other commit -m x"
+if grep -q -- "-- $FIX/other\$" "$CALLS"; then log "--work-tree -> scans it"; else fail "--work-tree: $(cat "$CALLS")"; fi
 run "pushd $FIX/other && git commit -m x"
-if grep -q -- "--source $FIX/other " "$CALLS"; then log "pushd -> scans it"; else fail "pushd: $(cat "$CALLS")"; fi
+if grep -q -- "-- $FIX/other\$" "$CALLS"; then log "pushd -> scans it"; else fail "pushd: $(cat "$CALLS")"; fi
 run "pushd $FIX/other; popd; git commit -m x"
-if grep -q -- "--source $WORK " "$CALLS"; then log "popd -> scans the cwd"; else fail "popd: $(cat "$CALLS")"; fi
+if grep -q -- "-- $WORK\$" "$CALLS"; then log "popd -> scans the cwd"; else fail "popd: $(cat "$CALLS")"; fi
 run "(cd $FIX/other && git commit -m x)"
-if grep -q -- "--source $FIX/other " "$CALLS"; then log "cd in a subshell -> scans it there"; else fail "subshell cd: $(cat "$CALLS")"; fi
+if grep -q -- "-- $FIX/other\$" "$CALLS"; then log "cd in a subshell -> scans it there"; else fail "subshell cd: $(cat "$CALLS")"; fi
 
 # 7b. A cd inside a subshell or a substitution leaves the commit after it in the cwd.
 for cmd in "(cd $FIX/other && ls) && git commit -m x" "x=\$(cd $FIX/other && pwd); git commit -m x" \
   "x=\`cd $FIX/other\`; git commit -m x" "echo \"\$(cd $FIX/other)\"; git commit -m x"; do
   run "$cmd"
-  if grep -q -- "--source $WORK " "$CALLS" && ! grep -q -- "--source $FIX/other " "$CALLS"; then
+  if grep -q -- "-- $WORK\$" "$CALLS" && ! grep -q -- "-- $FIX/other\$" "$CALLS"; then
     log "$cmd -> scans the cwd"
   else
     fail "$cmd: unexpected scans: $(cat "$CALLS")"

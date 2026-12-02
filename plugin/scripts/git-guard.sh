@@ -15,9 +15,9 @@
 #   5. Blocks commits with -n, --no-verify or a core.hooksPath override.
 #   6. Blocks an alias from -c or GIT_CONFIG_*, and git config writes of core.hooksPath,
 #      alias.*, remote.*.push or remote.*.mirror.
-#   7. Runs gitleaks on every other commit, in the repo of -C, --git-dir, --work-tree, cd,
-#      pushd or the payload cwd. A cd inside a subshell or substitution stays there.
-#      It scans the staged diff. -a or paths add tracked changes; an earlier git add also
+#   7. Runs gitleaks git on every other commit, at the top level of the repo of -C, --git-dir,
+#      --work-tree, cd, pushd or the payload cwd. A cd inside a subshell or substitution
+#      stays there. It scans the staged diff. -a or paths add tracked changes; an earlier git add also
 #      untracked files, and an earlier git add -f the ignored files it names.
 #   8. Without gitleaks it warns on stderr and allows.
 
@@ -336,11 +336,11 @@ config_write() { # config_write <segment>
   ((n >= 2)) && [[ "$key" =~ ^(core\.hookspath|alias\..+|remote\..+\.(push|mirror))$ ]]
 }
 
-# Runs one gitleaks protect pass; a finding blocks.
+# Scans the git diff of the repo, or with --staged its staged diff; a finding blocks.
 leaks() { # leaks <repo> [--staged]
   local out rc=0
-  out="$("$GITLEAKS" protect ${2:+"$2"} --source "$1" --no-banner --redact -v \
-    --log-level error --exit-code 42 2>&1)" || rc=$?
+  out="$("$GITLEAKS" git --pre-commit ${2:+"$2"} --no-banner --redact -v \
+    --log-level error --exit-code 42 -- "$1" 2>&1)" || rc=$?
   if [[ "$rc" -eq 42 ]]; then
     printf 'Blocked: gitleaks found secrets in this commit.\n%s\n' "$out" >&2
     exit 2
@@ -356,20 +356,23 @@ scan() { # scan <repo> <wide> <added>
     echo "git-guard: gitleaks not found; this commit is not scanned for secrets." >&2
     return 0
   fi
-  leaks "$1" --staged
+  local top
+  # gitleaks git scans only the diff under the path it gets, so a subdirectory would hide the rest.
+  top="$(git -C "$1" rev-parse --show-toplevel 2>/dev/null)" || top="$1"
+  leaks "$top" --staged
   if [[ "$3" == true ]]; then
     local index k
     tmp="$(mktemp -d)"
-    index="$(git -C "$1" rev-parse --path-format=absolute --git-path index 2>/dev/null)" || index=""
+    index="$(git -C "$top" rev-parse --path-format=absolute --git-path index 2>/dev/null)" || index=""
     [[ -f "$index" ]] && cp "$index" "$tmp/index"
-    GIT_INDEX_FILE="$tmp/index" git -C "$1" add -N -A >/dev/null 2>&1 || true
+    GIT_INDEX_FILE="$tmp/index" git -C "$top" add -N -A >/dev/null 2>&1 || true
     for k in "${!fpath[@]}"; do
       GIT_INDEX_FILE="$tmp/index" git -C "${fdir[k]}" add -N -f -- "${fpath[k]}" >/dev/null 2>&1 || true
     done
-    GIT_INDEX_FILE="$tmp/index" leaks "$1"
+    GIT_INDEX_FILE="$tmp/index" leaks "$top"
     rm -rf "$tmp"
   elif [[ "$2" == true ]]; then
-    leaks "$1"
+    leaks "$top"
   fi
 }
 
