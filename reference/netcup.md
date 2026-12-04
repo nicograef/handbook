@@ -12,8 +12,7 @@ Steps: [provision-server.md](../guides/provision-server.md#provision-over-ssh), 
 | Spec | `GET /scp-core/api/v1/openapi`, public OpenAPI 3 |
 | Health | `GET /scp-core/api/ping`, no token |
 | IP filter | SCP, REST API settings: the IPs or CIDRs allowed to call; empty allows all |
-| Rate limits | Failover IP routing only: 10 requests per 5 minutes, 20 per 60 minutes, then HTTP 429 |
-| Page size | List endpoints reject `limit` above 200 with 422 (2026-11-27) |
+| Page size | List endpoints reject `limit` above 200 with 422 |
 | `serverId` | An integer from `GET /servers`; the `v22…` server name is not the id |
 | `userId` | Every `/users/{userId}/` path needs the SCP userId, an internal id, not the customer number; `GET /tasks?limit=1` names it as `executingUser.id` |
 
@@ -30,7 +29,7 @@ Steps: [provision-server.md](../guides/provision-server.md#provision-over-ssh), 
 | Revoke | `/realms/scp/account`, Applications, `scp`, Remove access; a password change revokes nothing |
 | Reach | No scopes, no API keys: one token powers off, reinstalls, reverts and opens every server on the account |
 | Token home | The laptop only: `~/.config/netcup/refresh-token`, mode 0600. Never on a server |
-| 2FA | Unresolved: a forum report (June 2026) has the device login fail with CCP 2FA on. Test it first |
+| 2FA | Unresolved: a forum report has the device login fail with CCP 2FA on. Test it first |
 
 ## Firewall model
 
@@ -42,7 +41,7 @@ Steps: [provision-server.md](../guides/provision-server.md#provision-over-ssh), 
 | State is tracked for TCP only | UDP replies need their own rule, such as NTP replies from source port 123 |
 | The implicit rule flips | `ACCEPT_ALL` per direction until a custom rule exists there, then `DROP_ALL` |
 | netcup's fixed rules pass DNS | DNS to netcup's resolvers passes whatever the policies say |
-| Default policies on a new server | `netcup Mail block` drops outbound TCP 25, 465 and 587; `netcup Ping allow` accepts inbound ICMP and ICMPv6 and outbound ICMP |
+| Default policies on a new server | `netcup Mail block` drops SMTP (TCP 25, 465 and 587) in both directions, per netcup's firewall page; `netcup Ping allow` accepts inbound ICMP and ICMPv6 and outbound ICMP |
 | Restore Default Policies brings them back | API: `POST …/firewall:restore-copied-policies` |
 | 500 rules per server interface | Keep policies short; each server interface has its own budget |
 | The undo is the per-server Firewall active switch | API: `PUT …/firewall` with `active: false` |
@@ -58,26 +57,13 @@ Paths sit under `/scp-core/api/v1`. A mutation answers `202` with a TaskInfo; po
 
 | Area | Method and path | Notes |
 | --- | --- | --- |
-| Policies | `GET`, `POST /users/{userId}/firewall-policies` | Body `FirewallPolicySave`: `name` (required), `description`, `rules`; a description holding an apostrophe answers 422 "Unsafe HTML content" (2026-10-05) |
+| Policies | `GET`, `POST /users/{userId}/firewall-policies` | Body `FirewallPolicySave`: `name` (required), `description`, `rules`; a description holding an apostrophe answers 422 "Unsafe HTML content" |
 | Policies | `GET`, `PUT`, `DELETE /users/{userId}/firewall-policies/{id}` | `PUT` answers the policy plus a task for attached servers |
 | Server firewall | `GET`, `PUT /servers/{serverId}/interfaces/{mac}/firewall` | Body `copiedPolicies` and `userPolicies` as `[{id}]`, `active`; `GET ?consistencyCheck=true` fills `consistent` |
 | Server firewall | `POST …/firewall:reapply` | After an update timed out behind a long storage write |
 | Servers | `GET /servers`, `GET /servers/{serverId}` | Detail: state, IPs, `exportCount`, `rescueSystemActive`, `serverLiveInfo.interfaces[].mac` |
 | Snapshots | `GET`, `POST /servers/{serverId}/snapshots`; `POST …/snapshots:dryrun` | The dry run answers an empty list when a snapshot is possible |
-| Image install | `POST /servers/{serverId}/image` | Erases the disk; `imageFlavourId`, `sshKeyIds`, `hostname`, `customScript` |
-| Metrics | `GET /servers/{serverId}/metrics/{kind}?hours=<n>` | `kind` is `cpu`, `disk`, `network` or `network/packet`; `hours` at most 1440 |
 | Tasks | `GET /tasks`, `GET /tasks/{uuid}`, `PUT /tasks/{uuid}:cancel` | States `PENDING`, `RUNNING`, `FINISHED`, `ERROR`, `WAITING_FOR_CANCEL`, `CANCELED`, `ROLLBACK` |
-
-Whether `customScript` runs as root at first boot is unverified.
-
-## Metrics
-
-| Item | Value |
-| --- | --- |
-| Shape | A map from an ISO-8601 timestamp to the values per CPU, disk or interface |
-| Covers | CPU, disk and network series |
-| Not covered | Memory, swap, filesystem fill and processes: the spec has no endpoint for them |
-| Inside view | sysstat on the host records them every minute: [linux-services.md](linux-services.md#resource-usage) |
 
 ## Snapshots are not backups
 
@@ -87,13 +73,4 @@ Whether `customScript` runs as root at first boot is unverified.
 | A running database snapshots crash-consistent | The restored database replays its WAL like after a power cut |
 | A snapshot fits the step back before risky host work | Backups are the dumps of [backup-restore.md](../guides/backup-restore.md), which share the server's fate until copied off the host. |
 
-## DNS records
-
-DNS records live in a separate API, netcup's domain (CCP) API, not in SCP REST.
-
-| Item | Value |
-| --- | --- |
-| Endpoint | `https://ccp.netcup.net/run/webservice/servers/endpoint.php?JSON` |
-| Auth | Customer number, API key and API password, all from the CCP |
-
-Sources, retrieved 2026-10-04: [REST API](https://www.netcup.com/en/helpcenter/documentation/server/rest-api), [firewall](https://www.netcup.com/en/helpcenter/documentation/server/firewall), [OpenAPI spec](https://www.servercontrolpanel.de/scp-core/api/v1/openapi), [CCP API](https://netcup.com/en/helpcenter/documentation/domain/our-api), [netcup forum](https://forum.netcup.de/) (thread 22368, the 2FA report).
+Sources: [REST API](https://www.netcup.com/en/helpcenter/documentation/server/rest-api), [firewall](https://www.netcup.com/en/helpcenter/documentation/server/firewall), [OpenAPI spec](https://www.servercontrolpanel.de/scp-core/api/v1/openapi), [netcup forum](https://forum.netcup.de/) (thread 22368, the 2FA report).

@@ -42,7 +42,8 @@ sudo apt install btop ncdu   # the live view and the disk browser; the rest ship
 | Top processes     | `ps aux --sort=-%cpu \| head`  | `%CPU`, `RSS`               | one process pins a core for hours |
 | Everything live   | `btop`                         | one panel per resource      |                                   |
 
-History, which [setup-server.sh](../scripts/setup-server.sh) records every minute for 28 days; `-f /var/log/sysstat/saDD` reads day `DD`:
+History, which [setup-server.sh](../scripts/setup-server.sh) records every minute for 28 days; `-f /var/log/sysstat/saDD` reads day `DD`.
+netcup's metrics API lacks memory and filesystem fill, so the host records them:
 
 | Resource | Command | Read | Act when |
 | --- | --- | --- | --- |
