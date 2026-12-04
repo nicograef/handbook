@@ -74,11 +74,13 @@ while IFS= read -r line; do
     continue
   fi
 
+  # A literal \E would end the \Q quoting early; split it into \E\\E\Q.
+  quoted="${term//\\E/\\E\\\\E\\Q}"
   first_pos=0
   first_file=""
   i=1
   for chapter in "${CHAPTERS[@]}"; do
-    if grep -qiP -- "(?<!\w)\Q${term}\E(?!\w)" "$SRC_DIR/$chapter"; then
+    if grep -qiP -- "(?<!\w)\Q${quoted}\E(?!\w)" "$SRC_DIR/$chapter"; then
       first_pos="$i"
       first_file="$chapter"
       break
