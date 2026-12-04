@@ -1,10 +1,6 @@
 # In a recipe, $$ escapes the $ so the shell expands it, not make. A make variable
 # holding shell output needs $(shell ...); `VAR := $$(cmd)` stores the literal text.
 
-# Load .env variables (DB credentials etc.) for all targets.
-# include .env
-# export
-
 BACKEND_DIR ?= backend
 FRONTEND_DIR ?= frontend
 
@@ -12,13 +8,6 @@ FRONTEND_DIR ?= frontend
 
 # Each `# >>> stack: NAME` block belongs to one stack; a repo deletes the blocks of the stacks it lacks.
 # A Go backend uncomments its blocks.
-
-# >>> stack: database
-.PHONY: db
-
-db:            ## Start database container
-	docker compose up postgres
-# <<< stack: database
 
 # >>> stack: python
 .PHONY: be
@@ -122,7 +111,7 @@ be-audit:      ## Backend: known vulnerabilities in uv.lock
 # be-audit:      ## Backend: vulnerabilities the module's code can reach
 # 	cd $(BACKEND_DIR) && go tool govulncheck ./...
 #
-# be-integration: ## Backend: Go integration tests against the running database (make db)
+# be-integration: ## Backend: Go integration tests against the running database (make up)
 # 	cd $(BACKEND_DIR) && go test -tags=integration -count=1 -shuffle=on -race ./...
 # <<< stack: go
 
@@ -153,22 +142,28 @@ fe-audit:      ## Frontend: known vulnerabilities in pnpm-lock.yaml
 	cd $(FRONTEND_DIR) && pnpm audit --audit-level high
 # <<< stack: frontend
 
-# ── Local Stack (docker-compose.yml — no TLS) ──
+# >>> stack: database
+# ── Local Stack (docker-compose.yml: the dev database) ──
+
+# Compose reads .env itself, so the recipes need no include of it.
+COMPOSE_DEV := docker compose -f docker-compose.yml
 
 .PHONY: up down logs
 
-up:            ## Start all services locally
-	docker compose up --build
+up:            ## Start the dev database and wait until it is healthy
+	$(COMPOSE_DEV) up -d --wait
 
-down:          ## Stop local services
-	docker compose down
+down:          ## Stop the dev database
+	$(COMPOSE_DEV) down
 
-logs:          ## Follow logs
-	docker compose logs -f
+logs:          ## Follow the dev database logs
+	$(COMPOSE_DEV) logs -f
+# <<< stack: database
 
 # ── Production (docker-compose.prod.yml — HTTPS) ──
 
 # The Compose files carry the project name (`name:`), so every target reaches the same stack.
+COMPOSE_PROD := docker compose -f docker-compose.prod.yml
 
 .PHONY: prod-deploy prod-down prod-logs
 
@@ -176,10 +171,10 @@ prod-deploy:   ## First deploy or update to the pinned tags (cert, backup, downg
 	./scripts/prod-init.sh
 
 prod-down:     ## Stop production stack
-	docker compose -f docker-compose.prod.yml down
+	$(COMPOSE_PROD) down
 
 prod-logs:     ## Follow production logs
-	docker compose -f docker-compose.prod.yml logs -f
+	$(COMPOSE_PROD) logs -f
 
 # ── Release ──
 
@@ -202,8 +197,8 @@ prod-release:  ## Push tag v$(VERSION); .github/workflows/release.yml checks and
 # >>> stack: database
 .PHONY: db-shell
 
-db-shell:      ## Open psql shell in running PostgreSQL container (needs the .env include above)
-	docker compose exec postgres psql -U $(POSTGRES_USER) -d $(POSTGRES_DB)
+db-shell:      ## Open a psql shell in the running dev database
+	$(COMPOSE_DEV) exec postgres sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"'
 # <<< stack: database
 
 # Enable once the server is provisioned.
@@ -214,14 +209,13 @@ db-shell:      ## Open psql shell in running PostgreSQL container (needs the .en
 
 # Every documented target stands in exactly one CLASS_* list, and `make help` prints the
 # lists as its sections. A target in none prints under UNCLASSIFIED.
-CLASS_developer := db be fe check check-all check-docs check-ci check-backend check-frontend check-database be-audit be-integration fe-audit hooks up down logs db-shell help
+CLASS_developer := be fe check check-all check-docs check-ci check-backend check-frontend check-database be-audit be-integration fe-audit hooks up down logs db-shell help
 CLASS_production := prod-deploy prod-down prod-logs prod-release
 
 HELP_WIDTH ?= 96
 
 .PHONY: help
 
-# `$(firstword $(MAKEFILE_LIST))`, not the whole list: `include .env` would put `.env` in it.
 # The awk file sits in a project's scripts/, and beside this file in the handbook's templates/.
 HELP_AWK := $(firstword $(wildcard $(addprefix $(dir $(firstword $(MAKEFILE_LIST))),scripts/make-help.awk make-help.awk)))
 
