@@ -206,5 +206,10 @@
       "Protected IaC scopes: the machine's managed settings in /etc/claude-code/managed-settings.d/ name them. An agent session never runs an infrastructure deploy or destroy command.",
       "Additional context: single-user machines, no CI secrets held locally. Agent sessions work in git worktrees under ../<repo>-wt/. In every repository a session may commit to and push feature branches and main; it never force-pushes."
     ]
+  },
+  "modelSettings": {
+    "claude-fable-5-2": {
+      "effortLevel": "medium"
+    }
   }
 }
