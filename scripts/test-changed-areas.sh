@@ -9,7 +9,7 @@ set -euo pipefail
 SCRIPT="$REPO_ROOT/templates/changed-areas.sh"
 REPO="$FIX/repo"
 OUT="$FIX/stdout"
-EVERY="docs ci backend frontend database"
+EVERY="docs ci backend frontend database images"
 
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.com
@@ -82,8 +82,13 @@ expect "shared" "$EVERY"
 
 log "an unmapped path selects every area"
 git -C "$REPO" reset -q --hard origin/main
-commit reverse-proxy/Caddyfile
+commit tools/gen.sh
 expect "unmapped" "$EVERY"
+
+log "a reverse-proxy path selects images"
+git -C "$REPO" reset -q --hard origin/main
+commit reverse-proxy/Caddyfile
+expect "reverse-proxy" "images"
 
 log "an untracked file and a dirty tree count"
 git -C "$REPO" reset -q --hard origin/main
