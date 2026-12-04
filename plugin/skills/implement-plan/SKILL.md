@@ -14,7 +14,7 @@ With two or more plan paths, follow [programme.md](programme.md) instead. Open [
 
 - The plan copy on the base branch is stale during the run by design. Read and tick it in the run worktree.
 - Redoing finished work is the most expensive failure. Resume first, on every invocation.
-- The log outranks the checkbox. A tick without a trailer commit is unticked; a trailer commit without a tick is re-verified, then ticked.
+- The log outranks the checkbox. A tick without a trailer commit is re-verified, then kept or unticked. A trailer commit without a tick is re-verified, then ticked.
 - Pass the plan to every agent as a path. Pasted phase text goes stale on the first tick.
 - Pin the base as a sha at run start; re-pin only where [lead.md](lead.md#landing) says.
 - Only the lead writes the plan file.
@@ -26,12 +26,12 @@ With two or more plan paths, follow [programme.md](programme.md) instead. Open [
 3. Review the unmet phases in one pass: ambiguous or unverifiable criteria, missing files, commands the allowlist lacks.
 4. Phases passing the [concurrency test](#concurrency-test) run as parallel lanes, up to the writer cap in lead.md. Set each phase's review tier.
 5. State the run contract once and start: base sha, phase grouping and tiers, worktrees, verify command. Only open forks and missing allowlist commands wait for the user.
-6. Create `../<repo>-wt/plan/<slug>` on branch `plan/<slug>` from the pinned base. Confirm the verify command passes on unchanged code.
+6. Create `../<repo>-wt/plan/<slug>` on branch `plan/<slug>` from the pinned base, with the repo's worktree target where it has one. Confirm the verify command passes on unchanged code.
 7. Run sequential phases in the run worktree. A concurrent phase gets its own worktree, branch and agent.
 8. Commit per criterion with the trailer `Plan: <slug> phase <N> criterion <M>`. One targeted check per criterion, reusing an existing test or gate before writing one; the full gate once per phase.
 9. Tick a phase's criteria in one commit when it closes, only what a tool result proves. An existing test, lint, typecheck or command output counts.
 10. Fold each lane into `plan/<slug>` in phase order: rebase onto the run tip, `merge --ff-only`, re-verify.
-11. Land as [lead.md](lead.md#landing) says. `git rm` the plan only when every criterion is ticked.
+11. Land as [lead.md](lead.md#landing) says. A header decision no landed check holds moves to a line in the project's instruction file first. `git rm` the plan only when every criterion is ticked.
 12. Report phases complete and blocked, criteria ticked, commits landed, dropped agents and the plan file's fate.
 
 ## Resume
@@ -54,7 +54,7 @@ Two phases run concurrently only if all hold:
 
 Forced: update the scratchpad, report, hand back.
 
-- Any merge or rebase conflict: abort in the owning worktree and report paths and classes. A declared `.gitattributes` merge driver is the only automatic resolution.
+- A code conflict: abort in the owning worktree and report paths and classes. A plan or docs conflict: take the base side, reapply your own lines, re-verify. A declared `.gitattributes` merge driver also resolves automatically.
 - Verification fails twice for one reason after root-cause debugging.
 - A step needs a [hazard command](lead.md#git-hazards), or a branch, worktree or file the run did not create.
 - A foreign dirty worktree or `index.lock` blocks the path.
