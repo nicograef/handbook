@@ -559,13 +559,19 @@ actionlint() {
 
 ## workflows: run actionlint over .github/workflows and the CI templates (needs Docker; skipped without it)
 check_workflows() {
-  if ! command -v docker >/dev/null 2>&1; then
-    printf 'check-repo: workflows: docker not installed; actionlint skipped\n' >&2
-    return
-  fi
   ACTIONLINT_IMAGE="$(sed -n 's/^ACTIONLINT_IMAGE := //p' templates/Makefile)"
   if [[ -z "$ACTIONLINT_IMAGE" ]]; then
     log "templates/Makefile sets no ACTIONLINT_IMAGE"
+    return
+  fi
+  # The Stop hook runs this stage too: no daemon, or no image offline, must not fail every turn.
+  if ! command -v docker >/dev/null 2>&1 || ! docker info >/dev/null 2>&1; then
+    printf 'check-repo: workflows: docker daemon not reachable; actionlint skipped\n' >&2
+    return
+  fi
+  if ! docker image inspect "$ACTIONLINT_IMAGE" >/dev/null 2>&1 \
+     && ! docker pull -q "$ACTIONLINT_IMAGE" >/dev/null 2>&1; then
+    printf 'check-repo: workflows: %s not cached and not pullable; actionlint skipped\n' "$ACTIONLINT_IMAGE" >&2
     return
   fi
   [[ -z "$(content '.github/workflows/*')" ]] || actionlint "$REPO_ROOT" ".github/workflows"
