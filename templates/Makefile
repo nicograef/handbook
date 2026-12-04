@@ -79,7 +79,8 @@ be-check:      ## Backend: uv gate (sync, lint, format, types, imports, tests, a
 #
 # be-check:      ## Backend: Go gate (toolchain, build tags, modules, generated code, vet, lint and format, build, tests, vulns)
 # 	cd $(BACKEND_DIR) && ! grep -q '^toolchain ' go.mod || { echo 'go.mod has a toolchain line: run go get toolchain@none'; exit 1; }
-# 	cd $(BACKEND_DIR) && ! git grep -n '^//go:build' -- '*.go' | grep -v ':1://go:build integration$$'
+# # Only integration test files carry a build tag; a tag counts up to the package clause.
+# 	cd $(BACKEND_DIR) && find . -name '*.go' -not -path './vendor/*' -exec awk '/^package /{nextfile} /^\/\/go:build/ && $$0 != "//go:build integration" {print FILENAME ": " $$0; bad = 1} END {exit bad}' {} +
 # 	cd $(BACKEND_DIR) && go mod verify
 # 	cd $(BACKEND_DIR) && go mod tidy -diff
 # 	cd $(BACKEND_DIR) && go tool sqlc diff
