@@ -1,4 +1,4 @@
--- init.lua – Neovim for prose and code on vim.pack. Install and use: guides/neovim.md.
+-- init.lua – Neovim for prose and code on vim.pack. Install: guides/dev-machine.md. Use: guides/neovim.md.
 -- Only non-defaults are set: `:help nvim-defaults` lists what is already on.
 
 -- ── Editing ──────────────────────────────────────────────────────────────────
@@ -295,7 +295,7 @@ Snacks.toggle.new({
 }):map('<leader>uk')
 
 -- ── Code ─────────────────────────────────────────────────────────────────────
--- Server binaries live outside Neovim (guides/neovim.md); a missing one leaves its
+-- Server binaries live outside Neovim (guides/dev-machine.md); a missing one leaves its
 -- server off. nvim-lspconfig supplies the configs, vim.lsp.enable starts them.
 vim.o.signcolumn = 'yes:2'       -- a diagnostic and a git sign side by side; text never shifts
 vim.o.winborder = 'rounded'
