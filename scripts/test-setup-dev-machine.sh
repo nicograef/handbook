@@ -305,6 +305,8 @@ if [[ "$(grep -c '^gh auth refresh' "$CALLS")" -eq 2 && "$(sort "$STATE/scopes" 
 else fail "--yes gh scopes: $(grep '^gh auth refresh' "$CALLS"); token: $(paste -sd' ' "$STATE/scopes")"; fi
 if grep -q '^snap install chromium --classic' "$CALLS"; then fail "--yes installed chromium classic"
 else log "desktop --yes -> chromium strictly confined"; fi
+if grep -q '^snap install core$' "$CALLS"; then fail "ubuntu --yes installed the core snap"
+else log "ubuntu --yes -> no core snap"; fi
 # The script's default USER_PATH is what .bash_aliases makes of Ubuntu's PATH.
 # shellcheck disable=SC2016 # the new shell expands $PATH
 path="$(env -i HOME="$HOME_DIR" PATH=/usr/local/bin:/usr/bin:/bin:/snap/bin bash -c '. ~/.bash_aliases >/dev/null 2>&1; echo "$PATH"')"

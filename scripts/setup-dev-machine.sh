@@ -277,7 +277,8 @@ fix_snaps() {
   local entry name channel
   if ! installed snapd; then apt-get install -y snapd; fi
   snap wait system seed.loaded
-  if ! snap list core >/dev/null 2>&1; then snap install core; fi
+  # Ubuntu ships its snaps' bases; Debian's fresh snapd needs core first.
+  if [[ "$DISTRO" == debian ]] && ! snap list core >/dev/null 2>&1; then snap install core; fi
   for entry in "${SNAPS[@]}"; do
     name="${entry% *}" channel="${entry#* }"
     if snap list "$name" >/dev/null 2>&1; then
