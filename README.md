@@ -64,7 +64,7 @@ A web app on a fresh server chains Fresh server, Deploy (which schedules the bac
 | [templates/test_structure.py](templates/test_structure.py) | Python structure test: module line cap and name length; copied to `backend/tests/` |
 | [templates/oxlintrc.json](templates/oxlintrc.json) | oxlint rule set: categories, type-aware rules, caps, shared-folder imports; copied to `frontend/.oxlintrc.json` |
 | [templates/frontend-structure.test.ts](templates/frontend-structure.test.ts) | React structure test: no feature imports a sibling feature; copied to `frontend/src/test/` |
-| [templates/pre-push.sh](templates/pre-push.sh) | git pre-push hook: runs `make push-gate`; linked by `make hooks` |
+| [templates/pre-push.sh](templates/pre-push.sh) | git pre-push hook: runs `make check` over the unpushed commits and the dirty tree; linked by `make hooks` |
 | [templates/areas](templates/areas) | Path map of the check areas `make check` and CI read; `scripts/areas` |
 | [templates/changed-areas.sh](templates/changed-areas.sh) | Prints the areas of `scripts/areas` a change touches; `scripts/changed-areas.sh` |
 | [templates/dependabot.yml](templates/dependabot.yml)             | Dependabot config (monthly, one grouped PR per ecosystem)                                               |

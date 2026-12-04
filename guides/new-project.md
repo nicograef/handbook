@@ -58,14 +58,14 @@ A React repository skips [Copy the production files](#copy-the-production-files)
 
 ## Copy the base files
 
-1. Copy the editor, Claude Code, git and make files, and install the pre-push hook. Expected: `make help` prints the DEVELOPER and PRODUCTION sections, and `.git/hooks/pre-push` links to `scripts/pre-push.sh`.
+1. Copy the editor, Claude Code, git and make files, the path map, and install the pre-push hook. Expected: `make help` prints the DEVELOPER and PRODUCTION sections, and `.git/hooks/pre-push` links to `scripts/pre-push.sh`.
    ```bash
    export HANDBOOK=<handbook>
    cp "$HANDBOOK"/templates/{.editorconfig,.gitignore,Makefile} . && mkdir -p .vscode .claude scripts
    cp "$HANDBOOK/templates/vscode-settings.json" .vscode/settings.json && cp "$HANDBOOK/templates/make-help.awk" scripts/ && cp "$HANDBOOK/templates/claude-settings.json" .claude/settings.json   # the hook formats each edited Go or frontend file
-   cp "$HANDBOOK/templates/pre-push.sh" scripts/ && make hooks
+   cp "$HANDBOOK"/templates/{pre-push.sh,changed-areas.sh,areas} scripts/ && make hooks
    ```
-   `make check` also scans the Markdown prose when `HANDBOOK` names a handbook clone; without one it skips the scan.
+   `make check` runs the areas `scripts/areas` maps the change to. `make check-docs` scans the Markdown prose when `HANDBOOK` names a handbook clone; without one it skips the scan.
 
 ## Scaffold the stack
 
@@ -124,7 +124,7 @@ A React repository skips [Copy the production files](#copy-the-production-files)
 
 1. Delete the blocks of your row's `<other-stacks>`. Expected: `grep -c 'stack: go$' Makefile` prints `0` on a Python row.
    ```bash
-   for s in <other-stacks>; do sed -i "/# >>> stack: $s\$/,/# <<< stack: $s\$/d" $(ls Makefile .github/workflows/ci.yml .github/dependabot.yml scripts/setup-dev-tools.sh reverse-proxy/Dockerfile reverse-proxy/Caddyfile 2>/dev/null); done
+   for s in <other-stacks>; do sed -i "/# >>> stack: $s\$/,/# <<< stack: $s\$/d" $(ls Makefile scripts/areas .github/workflows/ci.yml .github/dependabot.yml scripts/setup-dev-tools.sh reverse-proxy/Dockerfile reverse-proxy/Caddyfile 2>/dev/null); done
    ```
 2. Fill the names and versions. Expected: the `grep` prints nothing.
    ```bash
@@ -149,6 +149,6 @@ A React repository skips [Copy the production files](#copy-the-production-files)
 
 ```bash
 make help                                             # DEVELOPER and PRODUCTION sections list the targets
-make check                                            # every check of the stack passes
+make check-all                                        # every check of the stack passes
 docker compose -f docker-compose.prod.yml --env-file .env.example config --quiet && echo ok   # backend rows -> ok
 ```
