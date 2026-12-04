@@ -99,13 +99,13 @@
 
 ### Acceptance criteria
 
-- [ ] `grep -c 'max-complexity = 15\|max-args = 7\|exclude-newer = "3 days"\|--import-mode=importlib' templates/pyproject-tools.toml` prints `4`, and `grep -c 'preview\|PLC2701' templates/pyproject-tools.toml` prints `0`.
-- [ ] In a scratch dir, run the guide's Python lines of "Scaffold the stack" step 2 and "Set up the toolchain" step 2. Then `cd backend && uv run ruff check . && uv run ruff format --check . && uv run ty check . && uv run pytest` exits 0.
-- [ ] In that scaffold, pipe a stdin file to `uv run ruff check --stdin-filename src/backend/x.py -`. It holds `from __future__ import annotations`, `import datetime`, `import os  # noqa` and `def f(x): return datetime.datetime.now()`. Ruff reports TID251, PGH004, ANN001, ANN201 and DTZ005.
-- [ ] `grep -c 'max-complexity = 20\|exclude = \[\]\|paid provider\|unregistered markers' reference/stack-conventions.md` prints `0`.
-- [ ] `grep -c 'exclude-newer-package' reference/stack-conventions.md` prints `1`.
-- [ ] `make test-dockerfiles` passes.
-- [ ] `make check test` passes.
+- [x] `grep -c 'max-complexity = 15\|max-args = 7\|exclude-newer = "3 days"\|--import-mode=importlib' templates/pyproject-tools.toml` prints `4`, and `grep -c 'preview\|PLC2701' templates/pyproject-tools.toml` prints `0`.
+- [x] In a scratch dir, run the guide's Python lines of "Scaffold the stack" step 2 and "Set up the toolchain" step 2. Then `cd backend && uv run ruff check . && uv run ruff format --check . && uv run ty check . && uv run pytest` exits 0.
+- [x] In that scaffold, pipe a stdin file to `uv run ruff check --stdin-filename src/backend/x.py -`. It holds `from __future__ import annotations`, `import datetime`, `import os  # noqa` and `def f(x): return datetime.datetime.now()`. Ruff reports TID251, PGH004, ANN001, ANN201 and DTZ005.
+- [x] `grep -c 'max-complexity = 20\|exclude = \[\]\|paid provider\|unregistered markers' reference/stack-conventions.md` prints `0`.
+- [x] `grep -c 'exclude-newer-package' reference/stack-conventions.md` prints `1`.
+- [x] `make test-dockerfiles` passes.
+- [x] `make check test` passes.
 
 ## Phase 2: Import contracts and structure test
 
@@ -140,12 +140,12 @@
 
 ### Acceptance criteria
 
-- [ ] `grep -c 'type = "private_modules"\|type = "acyclic_siblings"' templates/pyproject-tools.toml` equals the number of contracts the probe saw fire.
-- [ ] In a fresh scaffold per the guide, `cd backend && uv run lint-imports` reports every contract kept.
-- [ ] In that scaffold, `uv run pytest tests/test_structure.py` passes, and fails after adding a 601-line module under `src/backend/`.
-- [ ] `grep -c 'lint-imports' templates/Makefile templates/ci.yml` prints `1` for each file.
-- [ ] `grep -c 'PLC2701\|1,000\|at least 3 characters' reference/stack-conventions.md` prints `0`.
-- [ ] `make check test` passes.
+- [x] `grep -c 'type = "private_modules"\|type = "acyclic_siblings"' templates/pyproject-tools.toml` equals the number of contracts the probe saw fire.
+- [x] In a fresh scaffold per the guide, `cd backend && uv run lint-imports` reports every contract kept.
+- [x] In that scaffold, `uv run pytest tests/test_structure.py` passes, and fails after adding a 601-line module under `src/backend/`.
+- [x] `grep -c 'lint-imports' templates/Makefile` prints `1`; CI reaches it through `make be-check` (phase 11).
+- [x] `grep -c 'PLC2701\|1,000\|at least 3 characters' reference/stack-conventions.md` prints `0`.
+- [x] `make check test` passes.
 
 ## Phase 3: Python lock, audit and page trims
 
@@ -175,11 +175,11 @@
 
 ### Acceptance criteria
 
-- [ ] `grep -c 'uv sync --frozen' templates/Dockerfile.python templates/setup-dev-tools.sh` prints `0` for each file.
-- [ ] `make test-dockerfiles` passes.
-- [ ] `actionlint templates/ci.yml` exits 0, and `sed -n '/^  backend-python-ci:/,/^  [a-z-]*:$/p' templates/ci.yml | grep -c 'uv audit'` prints `0`.
-- [ ] `grep -c 'repeats the pin\|the base tag repeats it\|durations\|preview feature' reference/stack-conventions.md` prints `0`, and `grep -c 'frozen dataclasses' reference/stack-conventions.md` prints `1`.
-- [ ] `make check test` passes.
+- [x] `grep -c 'uv sync --frozen' templates/Dockerfile.python templates/setup-dev-tools.sh` prints `0` for each file.
+- [x] `make test-dockerfiles` passes.
+- [x] `actionlint templates/ci.yml` exits 0, and `sed -n '/^  backend-python-ci:/,/^  [a-z-]*:$/p' templates/ci.yml | grep -c 'uv audit'` prints `0`.
+- [x] `grep -c 'repeats the pin\|the base tag repeats it\|durations\|preview feature' reference/stack-conventions.md` prints `0`, and `grep -c 'frozen dataclasses' reference/stack-conventions.md` prints `1`.
+- [x] `make check test` passes.
 
 ## Phase 4: oxlint template
 
@@ -217,15 +217,15 @@
 
 ### Acceptance criteria
 
-- [ ] In a fresh React scaffold per the guide, `pnpm --dir frontend run lint` exits 0, and `grep -c "'root')!" frontend/src/main.tsx` prints `0`.
-- [ ] Probe files make `pnpm --dir frontend run lint` exit non-zero, one at a time:
+- [x] In a fresh React scaffold per the guide, `pnpm --dir frontend run lint` exits 0, and `grep -c "'root')!" frontend/src/main.tsx` prints `0`.
+- [x] Probe files make `pnpm --dir frontend run lint` exit non-zero, one at a time:
   - an `async () => {}` passed to `onClick`;
   - a `.only` test;
   - a 700-line `.ts` file;
   - `import x from '@/features/a/x'` in `src/lib/y.ts`.
-- [ ] A scaffold file in `src/features/b/` importing `../a/x` fails `pnpm --dir frontend test`.
-- [ ] `grep -c 'oxlint oxlint-tsgolint' reference/stack-conventions.md` prints `1`, and `grep -c 'vite build\|Code leaves a feature' reference/stack-conventions.md` prints `0`.
-- [ ] `make check test` passes.
+- [x] A scaffold file in `src/features/b/` importing `../a/x` fails `pnpm --dir frontend test`.
+- [x] `grep -c 'oxlint oxlint-tsgolint' reference/stack-conventions.md` prints `1`, and `grep -c 'vite build\|Code leaves a feature' reference/stack-conventions.md` prints `0`.
+- [x] `make check test` passes.
 
 ## Phase 5: TS follow-ups: tsconfig, tests, pnpm, editor
 
@@ -273,16 +273,16 @@
 
 ### Acceptance criteria
 
-- [ ] In a fresh React scaffold, `cd frontend && npx tsc -p tsconfig.app.json --showConfig | grep -c 'noUncheckedIndexedAccess\|exactOptionalPropertyTypes'` prints `2`, and `pnpm run typecheck` exits 0.
-- [ ] In that scaffold, `pnpm --dir frontend test` passes. After `find frontend/src -name '*.test.ts*' -delete`, it exits non-zero.
-- [ ] With the jsdom line applied, a test calling `render(<App />)` and `screen.getByRole(...)` passes `pnpm --dir frontend test`.
-- [ ] `make test-dockerfiles` passes with the new COPY line.
-- [ ] `grep -c 'no flag rejects them\|outside every tsconfig\|TanStack Query for server state' reference/stack-conventions.md` prints `3`.
-- [ ] `grep -c '"module": "nodenext"\|passWithNoTests\|vitest related\|explicit return types\|own modules' reference/stack-conventions.md` prints `0`.
-- [ ] `grep -c 'css-language-features\|"\[typescript\]"' templates/vscode-settings.json` prints `0`, and `grep -c '"editor.defaultFormatter": "esbenp.prettier-vscode"' templates/vscode-settings.json` prints `1`.
-- [ ] `grep -c 'root .node-version' guides/new-project.md` prints `0`.
-- [ ] `grep -c 'native-preview' templates/devcontainer.json` equals the marketplace probe result: `1` for exit 0, `0` otherwise.
-- [ ] `make check test` passes.
+- [x] In a fresh React scaffold, `cd frontend && npx tsc -p tsconfig.app.json --showConfig | grep -c 'noUncheckedIndexedAccess\|exactOptionalPropertyTypes'` prints `2`, and `pnpm run typecheck` exits 0.
+- [x] In that scaffold, `pnpm --dir frontend test` passes. After `find frontend/src -name '*.test.ts*' -delete`, it exits non-zero.
+- [x] With the jsdom line applied, a test calling `render(<App />)` and `screen.getByRole(...)` passes `pnpm --dir frontend test`.
+- [x] `make test-dockerfiles` passes with the new COPY line.
+- [x] `grep -c 'no flag rejects them\|outside every tsconfig\|TanStack Query for server state' reference/stack-conventions.md` prints `3`.
+- [x] `grep -c '"module": "nodenext"\|passWithNoTests\|vitest related\|explicit return types\|own modules' reference/stack-conventions.md` prints `0`.
+- [x] `grep -c 'css-language-features\|"\[typescript\]"' templates/vscode-settings.json` prints `0`, and `grep -c '"editor.defaultFormatter": "esbenp.prettier-vscode"' templates/vscode-settings.json` prints `1`.
+- [x] `grep -c 'root .node-version' guides/new-project.md` prints `0`.
+- [x] `grep -c 'native-preview' templates/devcontainer.json` equals the marketplace probe result: `1` for exit 0, `0` otherwise.
+- [x] `make check test` passes.
 
 ## Phase 6: knip probe
 
@@ -302,9 +302,9 @@
 
 ### Acceptance criteria
 
-- [ ] `grep -c knip reference/stack-conventions.md` equals the probe result: `0` for a failed probe; for a passed one, an unused export in a fresh scaffold makes `pnpm --dir frontend run knip` exit 1.
-- [ ] `grep -c 'pnpm run knip' templates/Makefile templates/ci.yml` equals the probe result for each file: `1` passed, `0` failed; `actionlint templates/ci.yml` exits 0.
-- [ ] `make check test` passes.
+- [x] `grep -c knip reference/stack-conventions.md` equals the probe result: `0` for a failed probe; for a passed one, an unused export in a fresh scaffold makes `pnpm --dir frontend run knip` exit 1.
+- [x] `grep -c 'pnpm run knip' templates/Makefile` equals the probe result: `1` passed, `0` failed; CI reaches it through `make fe-check` (phase 11); `actionlint templates/ci.yml` exits 0.
+- [x] `make check test` passes.
 
 ## Phase 7: golangci config
 
@@ -346,14 +346,14 @@
 
 ### Acceptance criteria
 
-- [ ] `golangci-lint config verify -c templates/golangci.yml` exits 0 on the pinned v2.15.0.
-- [ ] In a scratch module with the template as `.golangci.yml`, probe files make `golangci-lint run ./...` report each of:
+- [x] `golangci-lint config verify -c templates/golangci.yml` exits 0 on the pinned v2.15.0.
+- [x] In a scratch module with the template as `.golangci.yml`, probe files make `golangci-lint run ./...` report each of:
   - `depguard` (`internal/order/order.go` importing `net/http`);
   - `cyclop` (16 branches), `funlen` (55 statements), `nolintlint` (bare `//nolint`);
   - `exhaustive` (an enum member missing behind `default`), `noctx` (`exec.Command`), `errcheck` (unchecked `x.(T)`);
   - `godox` (`// TODO`), `gomoddirectives` (a `replace` line).
-- [ ] `grep -c 'forbidigo rule\|<Method>\|sort-order' reference/stack-conventions.md templates/golangci.yml` prints `0` for each file.
-- [ ] `make check test` passes.
+- [x] `grep -c 'forbidigo rule\|<Method>\|sort-order' reference/stack-conventions.md templates/golangci.yml` prints `0` for each file.
+- [x] `make check test` passes.
 
 ## Phase 8: Go layout prose and sqlc
 
@@ -375,10 +375,10 @@
 
 ### Acceptance criteria
 
-- [ ] In a scratch dir after guide step 3, `cd backend && go tool sqlc diff && go build ./... && go mod tidy -diff` exits 0.
-- [ ] In that scaffold with the template as `.golangci.yml`, `golangci-lint run ./...` exits 0.
-- [ ] `grep -c 'handler tests never double\|never truncate' reference/stack-conventions.md` prints `2`, and `grep -c 'sqlc/queries/' reference/stack-conventions.md` prints `0`.
-- [ ] `make check test` passes.
+- [x] In a scratch dir after guide step 3, `cd backend && go tool sqlc diff && go build ./... && go mod tidy -diff` exits 0.
+- [x] In that scaffold with the template as `.golangci.yml`, `golangci-lint run ./...` exits 0.
+- [x] `grep -c 'handler tests never double\|never truncate' reference/stack-conventions.md` prints `2`, and `grep -c 'sqlc/queries/' reference/stack-conventions.md` prints `0`.
+- [x] `make check test` passes.
 
 ## Phase 9: Go gate commands and toolchain pins
 
@@ -426,17 +426,17 @@
 
 ### Acceptance criteria
 
-- [ ] `grep -c 'goimports' templates/Makefile` equals the format probe result: `0` for non-zero exit, `1` with the `out=$$(` form for zero exit.
-- [ ] `grep -c 'shuffle=on' templates/Makefile templates/ci.yml` prints `2` for each file.
-- [ ] `grep -c 'goimports -l . | (! grep .)\|predicts a green CI' templates/Makefile` prints `0`.
-- [ ] In the Phase 8 scaffold, uncomment the Go blocks and add `toolchain go1.99.0` to `go.mod`. `make be-check` then fails with the toolchain message.
-- [ ] A scratch file with `//go:build intergration`, `git add`ed, makes the "Check build tags" command exit non-zero.
-- [ ] `grep -c 'diff-scoped lint\|git status --porcelain\|deadcode -test ./... | grep' templates/ci.yml` prints `0`, and `actionlint templates/ci.yml` exits 0.
-- [ ] `grep -c 'shuffle\|2–20×\|GOTOOLCHAIN=local' reference/stack-conventions.md` prints `0`.
-- [ ] `grep -rc '<project-go-version>' templates/` prints `0` for every file.
-- [ ] Run the go block of `templates/setup-dev-tools.sh` with scratch `HOME` and `GOBIN`. The installed `golangci-lint version --short` prints `2.15.0`.
-- [ ] `grep -c 'GO_TOOLCHAIN\|Built from source' templates/setup-dev-tools.sh` prints `0`.
-- [ ] `make test-dockerfiles` and `make check test` pass.
+- [x] `grep -c 'goimports' templates/Makefile` equals the format probe result: `0` for non-zero exit, `1` with the `out=$$(` form for zero exit.
+- [x] `grep -c 'shuffle=on' templates/Makefile` prints `2`; CI reaches it through `make be-check` (phase 11).
+- [x] `grep -c 'goimports -l . | (! grep .)\|predicts a green CI' templates/Makefile` prints `0`.
+- [x] In the Phase 8 scaffold, uncomment the Go blocks and add `toolchain go1.99.0` to `go.mod`. `make be-check` then fails with the toolchain message.
+- [x] A scratch file with `//go:build intergration`, `git add`ed, makes the "Check build tags" command exit non-zero.
+- [x] `grep -c 'diff-scoped lint\|git status --porcelain\|deadcode -test ./... | grep' templates/ci.yml` prints `0`, and `actionlint templates/ci.yml` exits 0.
+- [x] `grep -c 'shuffle\|2–20×\|GOTOOLCHAIN=local' reference/stack-conventions.md` prints `0`.
+- [x] `grep -rc '<project-go-version>' templates/` prints `0` for every file.
+- [x] Run the go block of `templates/setup-dev-tools.sh` with scratch `HOME` and `GOBIN`. The installed `golangci-lint version --short` prints `2.15.0`.
+- [x] `grep -c 'GO_TOOLCHAIN\|Built from source' templates/setup-dev-tools.sh` prints `0`.
+- [x] `make test-dockerfiles` and `make check test` pass.
 
 ## Phase 10: Pre-push hook, prose check and placeholder grep
 
@@ -468,14 +468,14 @@
 
 ### Acceptance criteria
 
-- [ ] `git ls-files -s templates/pre-push.sh` shows mode `100755`.
-- [ ] Build a scratch clone with a local bare remote, the template Makefile, `make-help.awk` and `pre-push.sh`. After `make hooks`, a failing `check` prerequisite makes `git push` exit non-zero with make's error.
-- [ ] In that scratch repo, `make help` prints no UNCLASSIFIED line.
-- [ ] `grep -c 'backend/.golangci.yml' guides/new-project.md` prints `2`.
-- [ ] `grep -c 'Caps make an agent split' reference/stack-conventions.md` prints `1`.
-- [ ] Build a scratch repo from the template with every stack block deleted. A 25-word sentence in a `git add`ed `README.md` makes `HANDBOOK=<clone> make check` exit non-zero.
-- [ ] In that repo, `HANDBOOK=/nonexistent make check` prints the skip line and exits 0.
-- [ ] `make check test` passes (shellcheck covers `templates/*.sh`).
+- [x] `git ls-files -s templates/pre-push.sh` shows mode `100755`.
+- [x] Build a scratch clone with a local bare remote, the template Makefile, `make-help.awk` and `pre-push.sh`. After `make hooks`, a failing `check` prerequisite makes `git push` exit non-zero with make's error.
+- [x] In that scratch repo, `make help` prints no UNCLASSIFIED line.
+- [x] `grep -c 'backend/.golangci.yml' guides/new-project.md` prints `2`.
+- [x] `grep -c 'Caps make an agent split' reference/stack-conventions.md` prints `1`.
+- [x] Build a scratch repo from the template with every stack block deleted. A 25-word sentence in a `git add`ed `README.md` makes `HANDBOOK=<clone> make check` exit non-zero.
+- [x] In that repo, `HANDBOOK=/nonexistent make check` prints the skip line and exits 0.
+- [x] `make check test` passes (shellcheck covers `templates/*.sh`).
 
 ## Phase 11: CI jobs call the make gates
 
@@ -499,10 +499,10 @@
 
 ### Acceptance criteria
 
-- [ ] `grep -c 'make be-check' templates/ci.yml` prints `2`, and `grep -c 'make fe-check' templates/ci.yml` prints `1`.
-- [ ] `grep -c 'durations=10' templates/Makefile` prints `1`, and `grep -c 'durations=10' templates/ci.yml` prints `0`.
-- [ ] `actionlint templates/ci.yml` exits 0.
-- [ ] `make check test` passes.
+- [x] `grep -c 'make be-check' templates/ci.yml` prints `2`, and `grep -c 'make fe-check' templates/ci.yml` prints `1`.
+- [x] `grep -c 'durations=10' templates/Makefile` prints `1`, and `grep -c 'durations=10' templates/ci.yml` prints `0`.
+- [x] `actionlint templates/ci.yml` exits 0.
+- [x] `make check test` passes.
 
 ## Phase 12: uv lock replay
 
