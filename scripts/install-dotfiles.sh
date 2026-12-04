@@ -7,10 +7,10 @@
 #   scripts/install-dotfiles.sh --status   # change nothing: print "<status> <item>" per item a run would change
 #
 # What it does:
-#   1. Pre-flight: jq present, every link origin exists, both plugin manifests name the plugin
+#   1. Pre-flight: jq present, every link origin exists, both plugin manifests carry a name
 #   2. Symlinks every LINKS entry below into $HOME; a real file or directory in the way is moved
 #      to <name>.bak, and an older <name>.bak to <name>.bak.~N~. A link already in place is left alone.
-#      Removes links in ~/.claude and ~/.agents that point into this repo at a file that is gone.
+#      Removes links in each link's directory that point into this repo at a file that is gone.
 #   3. Selects the handbook palette in Ptyxis's default profile when Ptyxis is installed
 #   4. Installs the plugin in plugin/ (skills, agent, hooks) when claude is on PATH; a disabled one stays disabled
 #   5. Merges the /config prefs into ~/.claude.json
@@ -140,12 +140,19 @@ done
 if [[ "$relinked" == false ]]; then log "Every link already in place"; fi
 
 # A link into this repo whose target is gone names a moved or deleted file.
-for dest in "$HOME"/.claude/* "$HOME"/.agents/*; do
-  if [[ -L "$dest" && ! -e "$dest" && "$(readlink "$dest")" == "$DOTFILES_DIR"/* ]] \
-    && differs WRONG "stale link ~/${dest#"$HOME"/}"; then
-    rm "$dest"
-    log "Removed stale link $dest"
-  fi
+declare -A link_dirs=()
+for entry in "${LINKS[@]}"; do
+  dir="$HOME/$(dirname "${entry#* }")"
+  link_dirs["${dir%/.}"]=1
+done
+for dir in "${!link_dirs[@]}"; do
+  for dest in "$dir"/* "$dir"/.[!.]*; do
+    if [[ -L "$dest" && ! -e "$dest" && "$(readlink "$dest")" == "$DOTFILES_DIR"/* ]] \
+      && differs WRONG "stale link ~/${dest#"$HOME"/}"; then
+      rm "$dest"
+      log "Removed stale link $dest"
+    fi
+  done
 done
 
 # Ptyxis names a palette by its file name without .palette. It watches the palettes folder,
