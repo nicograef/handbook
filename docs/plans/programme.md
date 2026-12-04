@@ -13,10 +13,10 @@ The sibling-repository plans are local files under `docs/plans/repos/` and run a
 | 3 | `harness` (1-10), `ops` (1-13) | orchestration has landed |
 | 4 | `code-gates` (1-12), `scaffolding-a` (scaffolding 1-7) | harness and ops have landed |
 | 5 | `scaffolding-b` (scaffolding 8-15) | code-gates and scaffolding-a have landed; the lead's memory step is done |
-| 6 | one lane per sibling repository, each in its own repository | wave 5 has landed |
+| 6 | one lane per sibling repository, each in its own repository | phases without a handbook dependency start with wave 1 (6a); the rest once the handbook phase they name has landed (6b) |
 
 - Each lane is one `opus` writer in `../handbook-wt/w<wave>/<lane>` on branch `lane/<lane>`, phases in plan order. A criterion naming `plan/<slug>` means the lane's branch.
-- The writer cap is 4; wave 6 runs in groups of 4.
+- Owner ruling 2026-12-04: run everything that can run in parallel. The writer cap is 8 (8 cores, 60 GB); handbook waves stay ordered, since each builds on files the previous one rewrites.
 - A probe that fails voids its phase as the plan says: P1 failure deletes scaffolding 4 and harness 8, and skills 3 drops the browser tools.
 - P1 (`PLAYWRIGHT_MCP_EXECUTABLE_PATH=/snap/bin/chromium`, one `browser_navigate`) is recorded on `main` before wave 1 in a commit whose body line is exactly `Probe P1: success` or `Probe P1: fail`. `success` reads as pass for harness 8 and scaffolding 4.
 - Owner reads are collected in wave 0: ops 6 `stat -c %W /run/reboot-required` on the Debian 13 host, ops 13 `sshd -T` on the live host. The lead pastes both outputs into their Context in a plan-change commit before wave 3.
@@ -41,7 +41,7 @@ A file two lanes of one wave touch belongs to the lane that lands first; the oth
 
 ## Landing order
 
-rules; orchestration, skills; harness, ops; scaffolding-a, code-gates; scaffolding-b; sibling repositories.
+rules; orchestration, skills; harness, ops; scaffolding-a, code-gates; scaffolding-b. Sibling repositories land in their own repositories as each lane finishes.
 Within a wave the smaller diff lands first unless the table above names the first lane.
 Wave 6 briefs pass each plan by absolute path, since a lane worktree does not contain it.
 
