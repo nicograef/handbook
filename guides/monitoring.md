@@ -1,7 +1,7 @@
 # External Monitoring with Better Stack
 
 Stand up external monitoring for a single-VPS stack on [Better Stack](https://betterstack.com/)'s free plan.
-One HTTPS uptime monitor watches the site; cron heartbeats watch backup and server health.
+One HTTPS uptime monitor watches the site; cron heartbeats watch backup, the off-host copy and server health.
 On-host history and a read-only report: [linux-services.md](../reference/linux-services.md#resource-usage), [host-report.md](host-report.md).
 
 ## Prerequisites
@@ -10,7 +10,7 @@ On-host history and a read-only report: [linux-services.md](../reference/linux-s
 - The daily backup cron installed per [backup-restore.md#daily-backup](backup-restore.md#daily-backup).
 - SSH access as `<username>`, with `sudo` for `/etc/default/report-health` and `/etc/report-health.d/`.
 - A Better Stack account on the free plan, with email alerts and optionally Slack configured once.
-- Free plan room: the stack uses 1 monitor and 2 heartbeats, of 10 each.
+- Free plan room: the stack uses 1 monitor and 3 heartbeats, of 10 each.
 
 Every heartbeat is a dead-man's switch: its job pings the URL only after full success.
 A failure, a dead cron or a dead box withholds the ping, and the missed window alerts.
@@ -22,6 +22,7 @@ Heartbeat URLs are secrets and per-server configuration, so they never enter the
 | --------- | ----- | ----- | ------------ | --------- |
 | Backup | 1 day | 3 h | `BACKUP_PING_URL` in `/opt/<project>/.env` | [backup-postgres.sh](../templates/backup-postgres.sh) |
 | Health | 1 day | 3 h | `HEALTH_PING_URL` in `/etc/default/report-health` | [scripts/report-health.sh](../scripts/report-health.sh) |
+| Off-host copy | 1 day | 3 h | the second host's crontab | the pull of [backup-restore.md](backup-restore.md#copy-the-dumps-off-the-host) |
 
 ## Create a heartbeat
 
