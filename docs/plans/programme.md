@@ -10,7 +10,7 @@ The sibling-repository plans are local files under `docs/plans/repos/` and run a
 | 2 | `orchestration` (1-9), `skills` (1-6) | running |
 | 3 | `harness` (1-10), `ops` (1-13) | harness: orchestration has landed; ops: running |
 | 4 | `code-gates` (1-12), `scaffolding-a` (scaffolding 1-7) | running |
-| 5 | `scaffolding-b` (scaffolding 8-15) | code-gates and scaffolding-a have landed; the lead's memory step is done |
+| 5 | `scaffolding-b` (scaffolding 8-15) | ci-scope has landed: both rewrite `templates/ci.yml`, `templates/Makefile` and `.github/workflows/check.yml` |
 | 4b | `ci-scope` (ci-scope 1-2) | running beside wave 3; repository CI phases wait for ci-scope 1 |
 | 6 | one lane per sibling repository, in its own repository | a repository phase starts once every handbook phase it names has landed |
 
@@ -51,7 +51,6 @@ Wave 6 briefs pass each plan by absolute path, since a lane worktree does not co
 - No paid provider call.
 - Outside the repo, done by the lead:
   - after wave 2 lands: remove the `~/.claude/check-agents.sh` and `~/.claude/agent-bus.sh` links and both names from the `machine.md` Claude Code state line (orchestration 1);
-  - after wave 4 lands, before wave 5: delete the `minimal-artifacts-no-rule-ledgers` and `agent-fanout-preference` memory entries with their index lines.
 
 ## Status
 
