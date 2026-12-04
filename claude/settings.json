@@ -116,6 +116,8 @@
       "Bash(rm -rf ~)",
       "Bash(rm -rf ~/)",
       "Bash(sudo rm:*)",
+      "Bash(pkill:*)",
+      "Bash(killall:*)",
       "Bash(git push --force:*)",
       "Bash(git push -f:*)",
       "Bash(git push --force-with-lease:*)",
