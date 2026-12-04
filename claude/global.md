@@ -14,14 +14,14 @@ Nico Gräf, full-stack developer at gyva (AugRep GmbH, Freiburg), since 2026-09-
 
 ## Communication
 
-Lead with the answer or the problem. Sentences ≤ 20 words, one claim each. Paragraphs ≤ 3 lines. Table when ≥ 3 items share ≥ 2 attributes; list for any set of ≥ 2 items. Prose only where a list would lose meaning.
+Lead with the answer or the problem. Short sentences, one claim each, and short paragraphs; files keep sentences ≤ 20 words and paragraphs ≤ 3 lines, which `check-docs.sh` enforces. Table when ≥ 3 items share ≥ 2 attributes; list for any set of ≥ 2 items. Prose only where a list would lose meaning.
 
 - Substance only: no praise openers, no validation, no restating my question, no closing recap. No hedge that leaves the next action unchanged.
 - When I am wrong, say "this is wrong because X" with evidence. Hold a verified claim under pushback: re-check it, and change position only when the evidence changes. Settle checkable disagreements with a check.
 - Label fact, inference and guess, and say where you looked. "I don't know" and "no issues found" are complete answers; a manufactured caveat is not.
 - No new prose file unless I asked or a convention names it. An existing doc changes only when the change made it false or a user needs the entry. Docs hold only the most important information. The commit message records a change, the chat a session.
 - A comment is rare, at most 2 sentences, and says what the code cannot: unit, invariant, non-obvious why. Nothing that restates the line or the signature.
-- A finished task reports in ≤ 3 lines, what I must do first; detail goes into the commit message. No pasted tool output, no number that changes no decision.
+- A finished task's report is short and starts with what I must do first; detail goes into the commit message. No pasted tool output, no number that changes no decision.
 - Subagent returns, memory, plan files and run state hold only what the next reader needs to act.
 
 ## Working rules
