@@ -337,6 +337,11 @@ scans 'git commit -qm x && cd sub' "$WORK"
 # shellcheck disable=SC2016 # the guard sees the unexpanded $f
 scans 'for f in a b; do echo $f; done; git commit -qm x' "$WORK"
 scans 'bash -n x.sh && git commit -qm x' "$WORK"
+touch "$LEAK"
+expect 2 "merge --ff-only --no-ff with a staged secret" 'git merge --ff-only --no-ff x'
+expect 2 "merge --ff-only --ff with a staged secret" 'git merge --ff-only --ff x'
+expect 0 "merge --no-ff --ff-only creates no commit" 'git merge --no-ff --ff-only x'
+rm "$LEAK"
 expect 0 "merge --ff-only inside if" 'if git merge --ff-only lane/x; then echo ok; fi'
 # shellcheck disable=SC2016 # the guard sees the unexpanded $R
 notlit 'R=/tmp/x; cd $R && git commit -qm x'

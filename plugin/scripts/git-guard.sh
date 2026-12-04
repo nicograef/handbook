@@ -512,8 +512,13 @@ creates_commit() { # creates_commit <base> <segment>
   local w
   gitcmd "$1" "$2"
   ((si >= 0)) || return 1
+  # The last of --ff-only, --ff and --no-ff wins; only a final --ff-only creates no commit.
   if [[ "${words[si]}" == merge ]]; then
-    for w in "${words[@]:si+1}"; do ! abbr "$w" --ff-only 6 || return 1; done
+    local ff=""
+    for w in "${words[@]:si+1}"; do
+      if abbr "$w" --ff-only 6; then ff=only; elif [[ "$w" == --ff || "$w" == --no-ff ]]; then ff="$w"; fi
+    done
+    [[ "$ff" != only ]] || return 1
   fi
   [[ "${words[si]}" =~ ^(commit|commit-tree|merge|cherry-pick|revert|am|rebase|pull)$ ]] || has '^--continue$'
 }
