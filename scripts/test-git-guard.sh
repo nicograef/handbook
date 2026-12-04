@@ -132,6 +132,18 @@ expect 2 "git config set core.hooksPath" 'git config set core.hooksPath /dev/nul
 expect 2 "git config writes an alias" 'git config alias.pf "push -f"; git pf origin main'
 expect 2 "git config writes a push refspec" 'git -C x config --add remote.origin.push +HEAD:main'
 expect 2 "git config writes core.hooksPath, then redirects" 'git config core.hooksPath /dev/null 2>&1'
+expect 2 "stash" 'git stash'
+expect 2 "stash push behind -C" 'git -C x stash push'
+expect 2 "reset --hard after -q" 'git reset -q --hard'
+expect 2 "abbreviated --hard" 'git reset --har'
+expect 2 "pull --autostash" 'git pull --autostash'
+expect 2 "abbreviated --autostash on rebase" 'git rebase --autos main'
+expect 2 "checkout -- ." 'git checkout -- .'
+expect 2 "restore :/ behind -C" 'git -C x restore :/'
+expect 2 "clean -fd" 'git clean -fd'
+expect 2 "clean -xdf" 'git clean -xdf'
+expect 2 "worktree remove -f" 'git worktree remove -f ../x'
+expect 2 "send-pack --force" 'git send-pack --force origin main'
 
 # 2. Calls the guard lets through.
 expect 0 "quoted -f in a commit message" 'git commit -m "drop the -f flag"'
@@ -159,6 +171,14 @@ expect 0 "git config --get core.hooksPath" 'git config --get core.hooksPath'
 expect 0 "git config --unset core.hooksPath" 'git config --unset core.hooksPath'
 expect 0 "git config reads an alias" 'git config --get alias.pf'
 expect 0 "git config writes another key" 'git config user.name x'
+expect 0 "reset --hard inside a quoted grep" 'git log --grep="reset --hard"'
+expect 0 "single-path checkout behind -C" 'git -C x checkout -- a.txt'
+expect 0 "single-path restore" 'git restore a.txt'
+expect 0 "stash list" 'git stash list'
+expect 0 "stash show" 'git stash show'
+expect 0 "plain worktree remove" 'git worktree remove ../x'
+expect 0 "clean -n" 'git clean -n'
+expect 0 "checkout -b" 'git checkout -b feature'
 
 # 3. A command without git never reaches jq or gitleaks.
 expect 0 "no git" 'ls -la'
@@ -257,6 +277,7 @@ rc=0
 jq -n '{tool_input: {command: "git commit -m x"}, cwd: "/tmp"}' |
   GITLEAKS=gitleaks-absent bash "$GUARD" 2> "$ERR" || rc=$?
 unscanned "gitleaks absent"
+# shellcheck disable=SC2016 # the guard sees the unexpanded $R
 run 'R=/tmp/x; cd $R && git commit -qm x'
 unscanned "repo path through a variable"
 

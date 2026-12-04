@@ -10,16 +10,20 @@
 #      A command substitution inside double quotes or a heredoc is checked like a top-level command.
 #      A heredoc body is data unless a shell reads it or its line pipes it into one.
 #   3. Finds git behind a path, env, command or global options, per command segment.
-#   4. Blocks pushes with force, +refspec, --mirror, --no-verify, a forcing (+) push refspec
-#      or mirror override, or a core.hooksPath override. Abbreviated long options count.
+#   4. Blocks pushes and send-packs with force, +refspec, --mirror, --no-verify, a forcing (+)
+#      push refspec or mirror override, or a core.hooksPath override. Abbreviated long options count.
 #   5. Blocks commits with -n, --no-verify or a core.hooksPath override.
 #   6. Blocks an alias from -c or GIT_CONFIG_*, and git config writes of core.hooksPath,
 #      alias.*, remote.*.push or remote.*.mirror.
-#   7. Runs gitleaks git on every other commit, at the top level of the repo of -C, --git-dir,
+#   7. Blocks mutating stash, --autostash on pull or rebase, reset --hard, whole-tree checkout,
+#      restore or clean -f, and worktree remove --force. Single-path discards pass.
+#   8. Runs gitleaks git on every other commit, at the top level of the repo of -C, --git-dir,
 #      --work-tree, cd, pushd or the payload cwd. A cd inside a subshell or substitution
 #      stays there. It scans the staged diff. -a or paths add tracked changes; an earlier git add also
 #      untracked files, and an earlier git add -f the ignored files it names.
-#   8. Blocks the commit when gitleaks is absent or fails, or the repo path is not literal.
+#   9. Blocks the commit when gitleaks is absent or fails, or the repo path is not literal.
+#
+# Catches accidental misuse, not evasion; aliases, scripts and interpreters stay outside it.
 
 set -euo pipefail
 
@@ -337,6 +341,40 @@ config_write() { # config_write <segment>
   ((n >= 2)) && [[ "$key" =~ ^(core\.hookspath|alias\..+|remote\..+\.(push|mirror))$ ]]
 }
 
+# True when a word after the subcommand matches the regex.
+has() { # has <regex>
+  local w
+  for w in "${words[@]:si+1}"; do [[ "$w" =~ $1 ]] && return 0; done
+  return 1
+}
+
+# Blocks a git call that hides or discards work.
+hazard() { # hazard <segment>
+  local force='^(-[A-Za-z]*f[A-Za-z]*|--f(o(r(ce?)?)?)?)$' why=""
+  gitcmd . "$1"
+  ((si >= 0)) || return 0
+  case "${words[si]}" in
+    stash)
+      [[ "${words[si + 1]:-}" =~ ^(list|show)$ ]] ||
+        why='Blocked: git stash hides work. Commit instead, or compare against HEAD in git worktree add --detach ../<repo>-wt/base HEAD.'
+      ;;
+    pull | rebase)
+      ! has '^--autos(t[a-z]*)?$' || why='Blocked: --autostash stashes work. Commit first, then pull or rebase.' ;;
+    reset) ! has '^--h(a(rd?)?)?$' || why='Blocked: git reset --hard discards work. Commit, then git revert.' ;;
+    checkout | restore | clean)
+      if { [[ "${words[si]}" == clean ]] && has "$force"; } ||
+        { [[ "${words[si]}" != clean ]] && has '^(\.|:/|-A)$'; }; then
+        why='Blocked: a whole-tree discard loses work. Commit, then git revert; single-path discards stay allowed.'
+      fi
+      ;;
+    worktree)
+      [[ "${words[si + 1]:-}" != remove ]] || ! has "$force" ||
+        why='Blocked: git worktree remove --force discards staged work. Use plain git worktree remove and read its refusal.'
+      ;;
+  esac
+  [[ -z "$why" ]] || { echo "$why" >&2; exit 2; }
+}
+
 # Blocks a commit the guard cannot scan.
 unscanned() { # unscanned <cause> [output]
   printf 'git-guard: commit not scanned (%s). Install the pinned gitleaks with scripts/setup-dev-machine.sh, or commit in a call of its own from a literal repo path.\n' "$1" >&2
@@ -421,7 +459,8 @@ for seg in "${lines[@]:1}"; do
     echo 'Blocked: git -c, --config-env and GIT_CONFIG_* may not define an alias.' >&2
     exit 2
   fi
-  if [[ "$seg" =~ ${g}push([[:space:]]|$) ]] &&
+  hazard "$seg"
+  if [[ "$seg" =~ ${g}(push|send-pack)([[:space:]]|$) ]] &&
     { [[ "$seg" =~ $push_bad ]] || [[ "$ctx" =~ $push_cfg ]] || $hooks_off; }; then
     echo 'Blocked: git push with force, +refspec, --mirror, --no-verify, a forcing (+) push refspec or mirror override, or core.hooksPath is not allowed.' >&2
     exit 2

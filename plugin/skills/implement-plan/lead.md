@@ -47,18 +47,14 @@ One protocol for a run branch and a programme lane alike.
 
 ## Git hazards
 
-[claude/settings.json](../../../claude/settings.json) denies only the plain spelling of these. `git -C`, reordered flags and other spellings pass, so use the alternative in every spelling:
+`git-guard.sh` blocks force-push, `--no-verify`, mutating `stash`, `reset --hard`, whole-tree discards and `worktree remove --force` in every spelling. Its message names the alternative. [claude/settings.json](../../../claude/settings.json) denies only the plain spelling of the rows below, so use the alternative in every spelling:
 
 | Denied | Use instead |
 | --- | --- |
 | `gc --prune=now` | plain `gc` |
 | `update-ref refs/heads/<b>` | rebase and `merge --ff-only` |
 | `rebase --update-refs` | land one branch at a time |
-| `stash` | commit |
-| `checkout -- .`, `restore .`, `clean -fd`, `reset --hard` | commit, then `git revert` |
 | `branch -D main` | `branch -d`; note the sha first |
-| Force-push, `--no-verify` | nothing; `git-guard.sh` blocks them too |
 
-- `worktree remove --force` discards staged work. Use the plain form and read its refusal.
 - Never clear another session's worktree or `index.lock`; staleness cannot be proven. Report and stop.
 - `git reflog show <branch>` is the undo ledger.
