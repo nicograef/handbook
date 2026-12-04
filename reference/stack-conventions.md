@@ -127,6 +127,6 @@ Integration tests never truncate: each runs in a transaction rolled back in `t.C
 A repo that must reset state has one reset helper and runs `-p 1`.
 
 Unit tests carry no build tag; only integration test files start with `//go:build integration`.
-gopls loads untagged files only ([gopls settings](https://go.dev/gopls/settings#buildFlags)).
+gopls loads untagged files by default ([gopls settings](https://go.dev/gopls/settings#buildFlags)).
 
 Lint with golangci-lint v2 from [templates/golangci.yml](../templates/golangci.yml).
