@@ -83,8 +83,8 @@ A React repository skips [Copy the production files](#copy-the-production-files)
    ```bash
    mkdir -p backend/cmd/<project-name> && printf 'package main\n\nimport (\n\t"log"\n\t"net/http"\n\t"time"\n)\n\nfunc main() {\n\tmux := http.NewServeMux()\n\tmux.HandleFunc("GET /api/health", func(w http.ResponseWriter, _ *http.Request) {\n\t\t_, _ = w.Write([]byte("ok"))\n\t})\n\tsrv := &http.Server{Addr: ":8080", Handler: mux, ReadHeaderTimeout: 5 * time.Second}\n\tlog.Fatal(srv.ListenAndServe())\n}\n' > backend/cmd/<project-name>/main.go
    cp "$HANDBOOK/templates/golangci.yml" backend/.golangci.yml && mkdir -p backend/sqlc/queries && printf -- '-- name: GetMeta :one\nSELECT value FROM app_meta WHERE key = $1;\n' > backend/sqlc/queries/meta.sql
-   printf 'version: "2"\nsql:\n  - engine: postgresql\n    schema: ../database/migrations\n    queries: sqlc/queries\n    gen:\n      go: {package: db, out: internal/db}\n' > backend/sqlc.yaml
-   (cd backend && go get -tool golang.org/x/tools/cmd/goimports github.com/sqlc-dev/sqlc/cmd/sqlc golang.org/x/vuln/cmd/govulncheck && go tool sqlc generate)
+   printf 'version: "2"\nsql:\n  - engine: postgresql\n    schema: ../database/migrations\n    queries: sqlc/queries\n    strict_function_checks: true\n    gen:\n      go: {package: db, out: internal/meta/postgres/internal/db, sql_package: pgx/v5, emit_pointers_for_null_types: true}\n' > backend/sqlc.yaml
+   (cd backend && go get -tool golang.org/x/tools/cmd/goimports github.com/sqlc-dev/sqlc/cmd/sqlc golang.org/x/vuln/cmd/govulncheck && go get github.com/jackc/pgx/v5 && go tool sqlc generate && go mod tidy)
    sed -i '/^# >>> stack: go$/,/^# <<< stack: go$/{/stack: go$/!s/^# //}' Makefile
    ```
 
