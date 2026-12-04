@@ -10,8 +10,8 @@
 # uv from the [tool.uv] required-version floor in pyproject.toml.
 #
 # Every `uses:` is pinned to a full commit SHA, with the release it stood for in the
-# trailing comment. A tag is mutable: whoever controls the upstream repository can
-# repoint it and every run picks that up silently. Dependabot's github-actions group
+# trailing comment. An action tag is mutable: whoever controls the action's repository can repoint it,
+# and every run picks that up silently. Dependabot's github-actions group
 # rewrites SHA and comment together, so the pins still get bumped.
 #
 # `timeout-minutes` on every job: GitHub's default is six hours. The values here are
