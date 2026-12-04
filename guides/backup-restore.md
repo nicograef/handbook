@@ -76,6 +76,14 @@ The second host is `ssh-only`: provisioned with `INSTALL_DOCKER=false` and `EXTR
 
    Expected: `crontab -l` prints the line, and the heartbeat turns **Up** after 04:00.
 
+5. **Prune the copies** with a second crontab line. Thirty days outlast production's 14, so an unnoticed loss still leaves copies:
+
+   ```bash
+   30 4 * * * find $HOME/backups/<project> -maxdepth 1 -name 'backup-*.dump' -mtime +29 -delete
+   ```
+
+   Expected: `crontab -l` prints both lines.
+
 ## Restore
 
 A restore replaces the live database with a dump. Use it after data loss or for a [roll back](deploy.md#roll-back).
