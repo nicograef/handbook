@@ -61,11 +61,11 @@ A React repository skips [Copy the production files](#copy-the-production-files)
 1. Copy the editor, Claude Code, git and make files, the path map, and install the pre-push hook. Expected: `make help` prints the DEVELOPER and PRODUCTION sections, and `.git/hooks/pre-push` links to `scripts/pre-push.sh`.
    ```bash
    export HANDBOOK=<handbook>
-   cp "$HANDBOOK"/templates/{.editorconfig,.gitignore,Makefile} . && mkdir -p .vscode .claude scripts
+   cp "$HANDBOOK"/templates/{.editorconfig,.gitignore,Makefile} . && git -C "$HANDBOOK" rev-parse HEAD > .handbook-rev && mkdir -p .vscode .claude scripts
    cp "$HANDBOOK/templates/vscode-settings.json" .vscode/settings.json && cp "$HANDBOOK/templates/make-help.awk" scripts/ && cp "$HANDBOOK/templates/claude-settings.json" .claude/settings.json   # the hook formats each edited Go or frontend file
    cp "$HANDBOOK"/templates/{pre-push.sh,changed-areas.sh,areas} scripts/ && make hooks
    ```
-   `make check` runs the areas `scripts/areas` maps the change to. `make check-docs` scans the Markdown prose when `HANDBOOK` names a handbook clone; without one it skips the scan.
+   `.handbook-rev` lets `repo-status` report how far the templates moved since. `make check` runs the areas `scripts/areas` maps the change to. `make check-docs` scans the Markdown prose when `HANDBOOK` names a handbook clone; without one it skips the scan.
 
 ## Scaffold the stack
 
