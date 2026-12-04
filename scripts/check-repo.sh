@@ -544,6 +544,37 @@ check_compose() {
   done < <(tracked 'templates/docker-compose*.yml')
 }
 
+# actionlint <dir>: runs ACTIONLINT_IMAGE over <dir>/.github/workflows; logs each finding.
+actionlint() {
+  local out
+  if ! out="$(docker run --rm --network none -v "$1:/repo:ro" -w /repo "$ACTIONLINT_IMAGE" -no-color 2>&1)"; then
+    log "actionlint failed on ${2}:"
+    printf '%s\n' "$out" >&2
+  fi
+}
+
+## workflows: run actionlint over .github/workflows and the CI templates (needs Docker; skipped without it)
+check_workflows() {
+  if ! command -v docker >/dev/null 2>&1; then
+    printf 'check-repo: workflows: docker not installed; actionlint skipped\n' >&2
+    return
+  fi
+  ACTIONLINT_IMAGE="$(sed -n 's/^ACTIONLINT_IMAGE := //p' templates/Makefile)"
+  if [[ -z "$ACTIONLINT_IMAGE" ]]; then
+    log "templates/Makefile sets no ACTIONLINT_IMAGE"
+    return
+  fi
+  [[ -z "$(content '.github/workflows/*')" ]] || actionlint "$REPO_ROOT" ".github/workflows"
+  # A git project with the templates where a project copies them, so release.yml's ./.github/workflows/ci.yml resolves.
+  local stage
+  stage="$(mktemp -d)"
+  chmod 755 "$stage"  # the image runs as user guest
+  mkdir -p "$stage/.git" "$stage/.github/workflows"
+  cp templates/ci.yml templates/release.yml "$stage/.github/workflows/"
+  actionlint "$stage" "templates/ci.yml and templates/release.yml"
+  rm -r "$stage"
+}
+
 # docs_scan runs CHECK_DOCS once on prose_md into DOCS_HITS; exit 1 means hits, any other code a failure.
 DOCS_HITS=""
 DOCS_SCANNED=false

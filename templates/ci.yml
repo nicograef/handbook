@@ -1,6 +1,10 @@
 # Each stack's env, jobs and steps sit between a `# >>> stack: NAME` and a `# <<< stack: NAME` line
 # (go, python, frontend, database).
 #
+# The `changes` job runs scripts/changed-areas.sh over scripts/areas, the map `make check` reads,
+# and each area job runs only when its area changed. A push diffs against its `before` commit.
+# The schedule, a manual dispatch and release.yml's call run every area.
+#
 # Toolchain versions come from the project's own pins, so CI and a dev machine agree:
 # Go from go.mod, Node from .node-version, pnpm from packageManager in package.json,
 # uv from the [tool.uv] required-version floor in pyproject.toml.
@@ -23,9 +27,16 @@ on:
   # In a private repo it would run a second time on the same commit.
   # pull_request:
   #   branches: [main]
-  # Advisories change without a code change; the schedule runs only the security jobs.
+  # Advisories and gitleaks rules change without a code change; the schedule runs every area.
   schedule:
     - cron: "0 4 * * 1"  # Mondays 04:00 UTC
+  workflow_dispatch:
+  # release.yml calls this workflow with all: true, so a release never rests on a scoped run.
+  workflow_call:
+    inputs:
+      all:
+        type: boolean
+        default: false
 
 # Least-privilege token; a job that needs more (e.g. OIDC deploy) requests
 # its scopes at job level (id-token: write, contents: read).
@@ -33,9 +44,11 @@ permissions:
   contents: read
 
 # The event name keeps a scheduled run and a push to main from cancelling each other.
+# A push to the default branch never cancels: each diffs against its own `before`,
+# so a cancelled run would leave its push unchecked.
 concurrency:
   group: ci-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != format('refs/heads/{0}', github.event.repository.default_branch) }}
 
 # >>> stack: database
 env:
@@ -46,40 +59,33 @@ env:
 
 jobs:
   # ── Change Detection ───────────────────────────────────────────────────────
-  # Skipped on schedule, and so is every job that needs it without `!cancelled()`.
+  # A same-repo PR skips it and every area job: the push run already checked the commit.
   changes:
-    if: ${{ github.event_name != 'schedule' }}
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
-      backend: ${{ steps.changes.outputs.backend }}
-      frontend: ${{ steps.changes.outputs.frontend }}
-      database: ${{ steps.changes.outputs.database }}
+      docs: ${{ steps.areas.outputs.docs == 'true' }}
+      ci: ${{ steps.areas.outputs.ci == 'true' }}
+      backend: ${{ steps.areas.outputs.backend == 'true' }}
+      frontend: ${{ steps.areas.outputs.frontend == 'true' }}
+      database: ${{ steps.areas.outputs.database == 'true' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # Full history puts the push's base commit and origin/main on disk, so paths-filter
-          # never runs its own `git fetch`, which has no credentials in a private repo.
+          # Full history puts the base commit and origin/main on disk for the diff.
           fetch-depth: 0
-      - name: Check for changes
-        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
-        id: changes
-        with:
-          filters: |
-            backend:
-              - 'backend/**'
-              - 'scripts/setup-dev-tools.sh'  # pins the lint and tool versions
-              - 'Makefile'  # holds the gate the job runs
-              - '.github/workflows/ci.yml'
-            frontend:
-              - 'frontend/**'
-              - 'Makefile'
-              - '.github/workflows/ci.yml'
-            database:
-              - 'database/**'
-              - 'docker-compose.prod.yml'  # the postgres image the restore drill runs
-              - '.github/workflows/ci.yml'
+      # bash runs with pipefail, so a failing selector fails the job instead of selecting nothing.
+      - name: Select the changed areas
+        id: areas
+        shell: bash
+        env:
+          ALL: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || inputs.all == true }}
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ "$ALL" = true ]; then set -- --all; else set -- --base "$BASE"; fi
+          scripts/changed-areas.sh "$@" | sed 's/$/=true/' | tee -a "$GITHUB_OUTPUT"
 
   # Each stack job runs its Makefile gate, so a green `make check` predicts a green job.
 
@@ -115,7 +121,7 @@ jobs:
           install-only: true
 
       - name: Gate
-        run: make be-check
+        run: make check-backend
   # <<< stack: go
 
   # >>> stack: frontend
@@ -142,7 +148,7 @@ jobs:
           cache-dependency-path: frontend/pnpm-lock.yaml
 
       - name: Gate
-        run: make fe-check
+        run: make check-frontend
   # <<< stack: frontend
 
   # >>> stack: python
@@ -165,13 +171,29 @@ jobs:
           resolution-strategy: lowest
 
       - name: Gate
-        run: make be-check
+        run: make check-backend
   # <<< stack: python
+
+  # ── Workflows ──────────────────────────────────────────────────────────────
+  workflows:
+    needs: changes
+    if: ${{ needs.changes.outputs.ci == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: actionlint
+        run: make check-ci
 
   # ── Security ───────────────────────────────────────────────────────────────
   # Every push and every scheduled run: a secret can land in any file, and the
   # weekly run applies new gitleaks rules to the old commits.
+  # A same-repo PR skips it: the push run already scanned the commit.
   secrets:
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -192,12 +214,11 @@ jobs:
       - name: gitleaks
         run: gitleaks git --redact --no-banner .
 
-  # The stack scans run on the weekly schedule too, when `changes` is skipped;
-  # !cancelled() lets them run past that skip. A push runs one only when its code changed.
+  # A push runs a stack scan only when its code changed; the weekly run selects every area.
   # >>> stack: go
   security-go:
     needs: changes
-    if: ${{ !cancelled() && (github.event_name == 'schedule' || needs.changes.outputs.backend == 'true') }}
+    if: ${{ needs.changes.outputs.backend == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
@@ -227,7 +248,7 @@ jobs:
   # >>> stack: frontend
   security-node:
     needs: changes
-    if: ${{ !cancelled() && (github.event_name == 'schedule' || needs.changes.outputs.frontend == 'true') }}
+    if: ${{ needs.changes.outputs.frontend == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -251,7 +272,7 @@ jobs:
   # >>> stack: python
   security-python:
     needs: changes
-    if: ${{ !cancelled() && (github.event_name == 'schedule' || needs.changes.outputs.backend == 'true') }}
+    if: ${{ needs.changes.outputs.backend == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -437,3 +458,37 @@ jobs:
           echo "version/tables: source $WANT, restored $GOT"
           [ "$GOT" = "$WANT" ]
   # <<< stack: database
+
+  # ── Aggregate ──────────────────────────────────────────────────────────────
+  # The one check branch protection requires: a skipped job passes, a failed or cancelled one fails.
+  ci-ok:
+    if: ${{ always() }}
+    needs:
+      - changes
+      - workflows
+      - secrets
+      # >>> stack: go
+      - backend-ci
+      - security-go
+      # <<< stack: go
+      # >>> stack: frontend
+      - frontend-ci
+      - security-node
+      # <<< stack: frontend
+      # >>> stack: python
+      - backend-python-ci
+      - security-python
+      # <<< stack: python
+      # >>> stack: database
+      - backend-integration-tests
+      - upgrade-path
+      # <<< stack: database
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed or skipped
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "results: $RESULTS"
+          case " $RESULTS " in *" failure "*|*" cancelled "*) exit 1 ;; esac

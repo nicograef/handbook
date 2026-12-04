@@ -43,18 +43,34 @@ fe:            ## Start frontend dev server
 
 # ── Code Quality ──
 
-# Each stack block adds its gate to `check`. Its audit target stays out of `check`: a new upstream
-# advisory must not turn a gate red without a code change. CI's security-* jobs run the audits.
-# The docs scan needs HANDBOOK, the path of a handbook clone, in the environment; CI runs the stack gates only.
+# `check` runs `check-<area>` for each area scripts/changed-areas.sh selects from scripts/areas.
+# `check-all` runs every area plus the audits. A stack block adds its area's target and audit.
+# The audits stay out of `check`: a new advisory must not turn a gate red without a code change.
+# The docs scan needs HANDBOOK, the path of a handbook clone, in the environment.
 
-.PHONY: check push-gate hooks
+# The digest is the image index of the release; update it together with the version.
+ACTIONLINT_IMAGE := rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
 
-check:         ## Run all checks
+.PHONY: check check-all check-docs check-ci hooks
+
+# The selector runs in the recipe, not in $(shell): its failure then stops make.
+check:         ## Run the checks of the areas changed since origin/main, dirty tree and untracked files included
+	@areas="$$(scripts/changed-areas.sh)" || exit 1; \
+	targets="$$(printf '%s\n' $$areas | sed 's/^/check-/' | tr '\n' ' ')"; \
+	echo "check: $${targets:-no area changed}"; \
+	[ -z "$$areas" ] || $(MAKE) --no-print-directory $$targets
+
+check-all:     ## Run the checks of every area; the gate for critical changes and releases
+	@areas="$$(scripts/changed-areas.sh --list)" || exit 1; \
+	$(MAKE) --no-print-directory $$(printf '%s\n' $$areas | sed 's/^/check-/')
+
+check-docs:    ## Docs: prose caps and history words of every Markdown file (needs HANDBOOK)
 	@if [ -x "$(HANDBOOK)/plugin/scripts/check-docs.sh" ]; then \
 	  git ls-files -z '*.md' | xargs -0 -r "$(HANDBOOK)/plugin/scripts/check-docs.sh"; \
-	else echo "check: no handbook clone at $(HANDBOOK); docs scan skipped"; fi
+	else echo "check-docs: no handbook clone at $(HANDBOOK); docs scan skipped"; fi
 
-push-gate: check ## Run before every push; a slow repo points it at its affected-modules target
+check-ci:      ## CI: actionlint over .github/workflows (needs Docker)
+	docker run --rm -v "$$PWD:/repo:ro" -w /repo $(ACTIONLINT_IMAGE) -color
 
 # --git-path resolves core.hooksPath and a linked worktree's shared hooks dir. Run it from the
 # main checkout: the link is absolute, and a removed worktree would leave it dangling.
@@ -70,10 +86,10 @@ hooks:         ## Install the pre-push hook; refuses to replace a foreign one
 	esac
 
 # >>> stack: python
-.PHONY: be-check be-audit
-check: be-check
+.PHONY: check-backend be-audit
+check-all: be-audit
 
-be-check:      ## Backend: uv gate (sync, lint, format, types, imports, tests)
+check-backend: ## Backend: uv gate (sync, lint, format, types, imports, tests)
 	cd $(BACKEND_DIR) && uv sync --locked
 	cd $(BACKEND_DIR) && uv run ruff check .
 	cd $(BACKEND_DIR) && uv run ruff format --check .
@@ -86,10 +102,10 @@ be-audit:      ## Backend: known vulnerabilities in uv.lock
 # <<< stack: python
 
 # >>> stack: go
-# .PHONY: be-check be-audit be-integration
-# check: be-check
+# .PHONY: check-backend be-audit be-integration
+# check-all: be-audit
 #
-# be-check:      ## Backend: Go gate (toolchain, build tags, modules, generated code, vet, lint and format, build, tests)
+# check-backend: ## Backend: Go gate (toolchain, build tags, modules, generated code, vet, lint and format, build, tests)
 # 	cd $(BACKEND_DIR) && ! grep -q '^toolchain ' go.mod || { echo 'go.mod has a toolchain line: run go get toolchain@none'; exit 1; }
 # # Only integration test files carry a build tag; a tag counts up to the package clause.
 # 	cd $(BACKEND_DIR) && find . -name '*.go' -not -path './vendor/*' -exec awk '/^package /{nextfile} /^\/\/go:build/ && $$0 != "//go:build integration" {print FILENAME ": " $$0; bad = 1} END {exit bad}' {} +
@@ -108,12 +124,18 @@ be-audit:      ## Backend: known vulnerabilities in uv.lock
 # 	cd $(BACKEND_DIR) && go test -tags=integration -count=1 -shuffle=on -race ./...
 # <<< stack: go
 
+# >>> stack: database
+.PHONY: check-database
+
+check-database: check-backend ## Database: the backend gate, which reads the schema (Go: sqlc diff)
+# <<< stack: database
+
 # >>> stack: frontend
-.PHONY: fe-check fe-audit
-check: fe-check
+.PHONY: check-frontend fe-audit
+check-all: fe-audit
 
 # The package.json scripts named in reference/stack-conventions.md (Node/TypeScript).
-fe-check:      ## Frontend: pnpm gate (install, format, lint, dead code, types, tests, build)
+check-frontend: ## Frontend: pnpm gate (install, format, lint, dead code, types, tests, build)
 	cd $(FRONTEND_DIR) && pnpm install --frozen-lockfile
 	cd $(FRONTEND_DIR) && pnpm run format:check
 	cd $(FRONTEND_DIR) && pnpm run lint
@@ -159,18 +181,16 @@ prod-logs:     ## Follow production logs
 
 .PHONY: prod-release
 
-# The tag goes only on origin/main's tip with a green CI push run: release.yml runs no tests,
-# and a tag push would otherwise upload unpushed commits CI never saw.
-prod-release:  ## Push tag v$(VERSION); .github/workflows/release.yml builds the images (VERSION=X.Y.Z)
+# The tag goes only on origin/main's tip: release.yml then checks every area of a commit others can see,
+# and builds the images only when that passes.
+prod-release:  ## Push tag v$(VERSION); .github/workflows/release.yml checks and builds the images (VERSION=X.Y.Z)
 	@echo "$(VERSION)" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$$' \
 	  || { echo "Error: set VERSION=X.Y.Z (got '$(VERSION)')" >&2; exit 1; }
 	@BRANCH=$$(git rev-parse --abbrev-ref HEAD); \
 	if [ "$$BRANCH" != "main" ]; then echo "Error: must be on main (currently on $$BRANCH)" >&2; exit 1; fi
 	@git fetch --quiet origin main
-	@SHA=$$(git rev-parse HEAD); \
-	if [ "$$SHA" != "$$(git rev-parse origin/main)" ]; then echo "Error: main differs from origin/main; push or pull first" >&2; exit 1; fi; \
-	CI=$$(gh run list --workflow ci.yml --branch main --event push --commit "$$SHA" --json conclusion --jq '.[0].conclusion'); \
-	if [ "$$CI" != "success" ]; then echo "Error: CI on $$SHA is '$$CI', not success" >&2; exit 1; fi
+	@if [ "$$(git rev-parse HEAD)" != "$$(git rev-parse origin/main)" ]; then \
+	  echo "Error: main differs from origin/main; push or pull first" >&2; exit 1; fi
 	git tag -a v$(VERSION) -m "v$(VERSION)" && git push origin v$(VERSION)
 
 # ── Utilities ──
@@ -190,7 +210,7 @@ db-shell:      ## Open psql shell in running PostgreSQL container (needs the .en
 
 # Every documented target stands in exactly one CLASS_* list, and `make help` prints the
 # lists as its sections. A target in none prints under UNCLASSIFIED.
-CLASS_developer := db be fe be-check be-audit be-integration fe-check fe-audit check push-gate hooks up down logs db-shell help
+CLASS_developer := db be fe check check-all check-docs check-ci check-backend check-frontend check-database be-audit be-integration fe-audit hooks up down logs db-shell help
 CLASS_production := prod-deploy prod-down prod-logs prod-release
 
 HELP_WIDTH ?= 96

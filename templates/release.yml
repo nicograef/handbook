@@ -1,6 +1,6 @@
 # A vX.Y.Z tag (`make prod-release VERSION=X.Y.Z`) builds the app images and pushes them to
-# GHCR under that tag; docker-compose.prod.yml pins the same tag. The tag goes on a main commit
-# CI already checked, so this workflow runs no tests.
+# GHCR under that tag; docker-compose.prod.yml pins the same tag. A push run checks only the
+# areas its diff touched, so the `ci` job first runs ci.yml over every area of the tagged commit.
 #
 # Every `uses:` is pinned to a full commit SHA, with its release in the trailing comment (see ci.yml).
 name: Release
@@ -18,7 +18,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+    with:
+      all: true
+
   image:
+    needs: ci
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
