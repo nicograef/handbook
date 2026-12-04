@@ -102,9 +102,10 @@ GITLEAKS_SHA256_X64=551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f24
 GITLEAKS_SHA256_ARM64=e4a487ee7ccd7d3a7f7ec08657610aa3606637dab924210b3aee62570fb4b080
 SNAPS=("node $NODE_CHANNEL" "go latest/stable" "nvim latest/stable")
 NPM_TOOLS=(pnpm)
-# guides/neovim.md repeats these two lists for servers; check-repo's contracts stage compares them.
 NPM_SERVERS=(typescript bash-language-server yaml-language-server vscode-langservers-extracted prettier tree-sitter-cli)
 UV_TOOLS=(ruff ty)
+GO_TOOLS=(golang.org/x/tools/gopls) # go install builds each into ~/go/bin
+declare -A GO_TOOL_LATEST=()
 NPM_ALLOW_SCRIPTS="pnpm,tree-sitter-cli" # their install scripts put the native binary in place
 
 # Apply order: each item may rely on the ones above it.
@@ -124,6 +125,7 @@ ITEMS+=(
   "uv|uv"
   "npm|npm tools"
   "uvtools|uv tools"
+  "gotools|Go tools"
   "marksman|marksman"
   "claude|Claude Code"
   "dotfiles|dotfiles and config"
@@ -197,13 +199,17 @@ read_caches() {
   fi
 }
 
-# read_releases — the newest uv, and on Debian the newest Node of NODE_MAJOR, Go and Neovim, read once per run;
+# read_releases — the newest uv and Go tools, and on Debian the newest Node of NODE_MAJOR, Go and Neovim, read once per run;
 # unreachable leaves them empty and unflagged.
 read_releases() {
-  local json
+  local json tool
   NODE_LATEST="" GO_LATEST="" GO_SHA256="" NVIM_LATEST="" NVIM_SHA256=""
   UV_LATEST="$(curl -fsS --compressed --max-time 10 https://pypi.org/pypi/uv/json 2>/dev/null \
     | jq -r '.info.version // empty' 2>/dev/null || true)"
+  for tool in "${GO_TOOLS[@]}"; do
+    GO_TOOL_LATEST[$tool]="$(curl -fsS --max-time 10 "https://proxy.golang.org/$tool/@latest" 2>/dev/null \
+      | jq -r '.Version // empty' 2>/dev/null || true)"
+  done
   [[ "$DISTRO" == debian ]] || return 0
   json="$(curl -fsS --compressed --max-time 10 https://nodejs.org/dist/index.json 2>/dev/null || true)"
   NODE_LATEST="$(jq -r --arg m "v$NODE_MAJOR." --arg f "linux-$NODE_ARCH" \
@@ -478,7 +484,7 @@ check_nvimbin() {
   current="$(as_user "$NVIM_LINK" --version | awk 'NR == 1 {print $2}')"
   if [[ -n "$NVIM_LATEST" && "$current" != "$NVIM_LATEST" ]]; then flag OUTDATED "nvim $current → $NVIM_LATEST"; fi
 }
-# guides/neovim.md's install step; the digest GitHub publishes for the asset verifies it.
+# The digest GitHub publishes for the asset verifies it.
 fix_nvimbin() {
   local file="nvim-linux-$NVIM_ARCH.tar.gz"
   [[ -n "$NVIM_LATEST" && -n "$NVIM_SHA256" ]] || { printf 'The GitHub releases API did not answer.\n'; return 1; }
@@ -588,6 +594,23 @@ fix_uvtools() {
   done
 }
 
+# go_tool_version <tool> — the module version of the installed binary, empty when it is absent.
+go_tool_version() { as_user go version -m "$TARGET_HOME/go/bin/${1##*/}" 2>/dev/null | awk '$1 == "mod" {print $3}' || true; }
+check_gotools() {
+  local t current latest
+  if ! user_has go; then flag MISSING "go; install it first"; return; fi
+  for t in "${GO_TOOLS[@]}"; do
+    current="$(go_tool_version "$t")"
+    latest="${GO_TOOL_LATEST[$t]:-}"
+    if [[ -z "$current" ]]; then flag MISSING "${t##*/}"
+    elif [[ -n "$latest" && "$current" != "$latest" ]]; then flag OUTDATED "${t##*/} $current → $latest"; fi
+  done
+}
+fix_gotools() {
+  local t
+  for t in "${GO_TOOLS[@]}"; do as_user go install "$t@latest"; done
+}
+
 # The native install updates itself, so only presence is checked.
 check_claude() { if ! user_has claude; then flag MISSING claude; fi; }
 fix_claude() { as_user bash -c 'curl -fsSL https://claude.ai/install.sh | bash'; }
@@ -684,7 +707,7 @@ fix_font() {
 
 # The release binary, not the snap: the snap cannot read ~/.config/marksman. A release is not re-fetched once installed.
 check_marksman() { if [[ ! -x "$MARKSMAN_BIN" ]]; then flag MISSING "$MARKSMAN_BIN"; fi; }
-# guides/neovim.md's marksman step; the digest GitHub publishes for the asset verifies it.
+# The digest GitHub publishes for the asset verifies it.
 fix_marksman() {
   local file="marksman-linux-x64" json sha
   [[ "$ARCH" == amd64 ]] || file="marksman-linux-$ARCH"

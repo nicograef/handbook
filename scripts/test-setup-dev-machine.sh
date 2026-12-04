@@ -63,7 +63,7 @@ case "$name" in
         printf 'Name Version Rev Tracking Publisher Notes\n%s 1 1 %s pub classic\n' "$2" "$channel" ;;
       install|refresh)
         [[ "$2" == --list ]] && { echo 'All snaps up to date.'; exit 0; }
-        touch "$S/snaps"; [[ "$2" == node ]] && appear npm; [[ "$2" == nvim ]] && appear nvim ;;
+        touch "$S/snaps"; [[ "$2" == node ]] && appear npm; [[ "$2" == nvim ]] && appear nvim; [[ "$2" == go ]] && appear go ;;
     esac ;;
   id)
     if [[ "$1" == -nG ]]; then [[ -f "$S/docker" ]] && echo "$2 docker" || echo "$2"; exit 0; fi
@@ -72,6 +72,7 @@ case "$name" in
   curl)
     case "$*" in
       *pypi.org*) echo '{"info":{"version":"1.0.0"}}' ;;
+      *proxy.golang.org*) echo '{"Version":"v1.0.0"}' ;;
       *keyring*) out="${*: -1}"; echo key > "$out" ;;
       *nodejs.org/dist/index.json*) cat "$FIX/node-index.json" ;;
       *release-keys*) cp "$FIX/node-keys.gpg" "${*: -1}" ;;
@@ -140,7 +141,12 @@ case "$name" in
     esac ;;
   # Only the GitHub key title's prompt and default call it: its call log line marks the ask under piped stdin.
   hostname) echo fixture ;;
-  go) echo 'go version go1.99.0 linux/amd64' ;;
+  go)
+    case "$1" in
+      install) t="${2%@*}"; mkdir -p "$FIX/home/go/bin"; ln -sf "$FIX/stub" "$FIX/home/go/bin/${t##*/}" ;;
+      version) if [[ "$2" == -m ]]; then [[ -e "$3" ]] && printf '\tmod\tgolang.org/x/tools/gopls\tv1.0.0\th1:x=\n'; exit 0; fi
+        echo 'go version go1.99.0 linux/amd64' ;;
+    esac ;;
   uv)
     case "$*" in
       --version) echo 'uv 1.0.0' ;;
@@ -265,13 +271,13 @@ for c in bash sh env git mkdir cp mv chmod rm ln readlink cat grep sed awk tr cu
   tar xz gzip basename dirname touch; do
   ln -s "$(command -v "$c")" "$FIX/sysbin/$c"
 done
-export USER_PATH="$HOME_DIR/.local/bin:$FIX/usr-local/bin:$FIX/bin:$FIX/sysbin"
+export USER_PATH="$HOME_DIR/.local/bin:$FIX/usr-local/bin:$FIX/bin:$FIX/sysbin:$FIX/usr-local/go/bin"
 SCRIPT="$CLONE/scripts/setup-dev-machine.sh"
 # What a --check on a fresh machine may call: reads only.
-READS='^(dpkg-query .*|apt list .*|snap (list|refresh --list).*|id .*|curl .*(pypi|go\.dev/dl/\?mode|api\.github|nodejs\.org/dist/index)[^ ]*'
-READS+='|git (-C [^ ]+ (rev-parse HEAD|remote get-url origin)|config --global [a-zA-Z.-]+)|fc-list .*|gh auth status( .*)?|pipx list --short)$'
+READS='^(dpkg-query .*|apt list .*|snap (list|refresh --list).*|id .*|curl .*(pypi|go\.dev/dl/\?mode|api\.github|nodejs\.org/dist/index|proxy\.golang\.org)[^ ]*'
+READS+='|git (-C [^ ]+ (rev-parse HEAD|remote get-url origin)|config --global [a-zA-Z.-]+)|fc-list .*|gh auth status( .*)?|pipx list --short|go version -m .*)$'
 # What a fix calls: a rerun on a matching machine must call none of them.
-WRITES='^(apt-get (install|remove)|snap (install|refresh [a-z])|usermod|ssh-keygen|gh (auth (login|refresh)|ssh-key add)|pipx (install|upgrade)|npm (config set|install)|uv tool (install|upgrade)|claude plugin (install|marketplace)|curl -fsSL|nvim --headless|git (config --global [a-zA-Z.-]+ .|remote set-url)|fc-cache)'
+WRITES='^(apt-get (install|remove)|snap (install|refresh [a-z])|usermod|ssh-keygen|gh (auth (login|refresh)|ssh-key add)|pipx (install|upgrade)|npm (config set|install)|uv tool (install|upgrade)|go install|claude plugin (install|marketplace)|curl -fsSL|nvim --headless|git (config --global [a-zA-Z.-]+ .|remote set-url)|fc-cache)'
 
 run() { # run <stdin> [args...]; sets rc, stdout in $OUT
   local input="$1"
@@ -322,7 +328,7 @@ export SETUP_ALLOW_NONROOT=true SETUP_ASSUME_TTY=true
 
 # 2. A fresh machine: everything but the absent apt neovim and gitleaks differs, and nothing changes.
 check_run fresh
-if [[ "$rc" -eq 1 && "$(rows ok)" -eq 2 ]]; then log "fresh --check -> exit 1, 19 rows differ"
+if [[ "$rc" -eq 1 && "$(rows ok)" -eq 2 ]]; then log "fresh --check -> exit 1, 20 rows differ"
 else fail "fresh --check: rc $rc, ok rows $(rows ok): $(cat "$OUT")"; fi
 if grep -vE "$READS" "$CALLS" | grep -q .; then fail "fresh --check changed something: $(grep -vE "$READS" "$CALLS")"
 else log "fresh --check -> read-only"; fi
@@ -336,7 +342,7 @@ in_order "apt-get install -y git" "xz-utils xclip" "apt-get install -y --no-upgr
   "usermod -aG docker" "ssh-keygen -t ed25519 -C fixture@example.com" \
   "gh auth login -h github.com -p ssh --skip-ssh-key -s admin:public_key,admin:ssh_signing_key" "pipx install --force uv" \
   "npm config set prefix $HOME_DIR/.local" \
-  "npm config set allow-scripts=pnpm,tree-sitter-cli --location=user" "uv tool install ruff" "curl -fsSL https://github.com/artempyanykh/marksman" "claude plugin install" \
+  "npm config set allow-scripts=pnpm,tree-sitter-cli --location=user" "uv tool install ruff" "go install golang.org/x/tools/gopls@latest" "curl -fsSL https://github.com/artempyanykh/marksman" "claude plugin install" \
   "gh ssh-key add $HOME_DIR/.ssh/id_ed25519.pub --type authentication" \
   "gh ssh-key add $HOME_DIR/.ssh/id_ed25519.pub --type signing" "nvim --headless"
 log "--yes -> fixes run in item order"
@@ -357,7 +363,7 @@ if grep -qF 'docker group' "$OUT" && grep -qF 'Log out and back in' "$OUT"; then
 
 # 4. The fixed machine matches.
 check_run fixed
-if [[ "$rc" -eq 0 && "$(rows ok)" -eq 21 ]]; then log "fixed --check -> 21 rows ok"
+if [[ "$rc" -eq 0 && "$(rows ok)" -eq 22 ]]; then log "fixed --check -> 22 rows ok"
 else fail "fixed --check: rc $rc: $(cat "$OUT")"; fi
 
 # 4a. A project .npmrc in the caller's working directory leaves the user's npm config ok.
@@ -548,11 +554,11 @@ for refused in prod missing; do
 done
 echo dev > "$ROLE_FILE"
 run '' --check
-if [[ "$rc" -eq 0 && "$(rows ok)" -eq 21 ]]; then log "role dev runs --check -> 21 rows ok"
+if [[ "$rc" -eq 0 && "$(rows ok)" -eq 22 ]]; then log "role dev runs --check -> 22 rows ok"
 else fail "role dev --check: rc $rc: $(cat "$OUT")"; fi
 rm "$ROLE_FILE" "$MARKER"
 run '' --check
-if [[ "$rc" -eq 0 && "$(rows ok)" -eq 21 ]]; then log "role absent runs --check -> 21 rows ok"
+if [[ "$rc" -eq 0 && "$(rows ok)" -eq 22 ]]; then log "role absent runs --check -> 22 rows ok"
 else fail "role absent --check: rc $rc: $(cat "$OUT")"; fi
 echo staging > "$ROLE_FILE"
 run '' --check
@@ -573,7 +579,7 @@ fresh_machine debian
 touch "$STATE/nosnap"
 check_run "debian fresh"
 if [[ "$rc" -eq 1 && "$(rows ok)" -eq 4 ]] && grep -qE '^MISSING +Go ' "$OUT" && grep -qE '^MISSING +Node ' "$OUT" \
-  && grep -qE '^ok +Nerd Font +not needed: no display server' "$OUT"; then log "debian fresh --check -> exit 1, 20 rows differ, no font"
+  && grep -qE '^ok +Nerd Font +not needed: no display server' "$OUT"; then log "debian fresh --check -> exit 1, 21 rows differ, no font"
 else fail "debian fresh --check: rc $rc, ok rows $(rows ok): $(cat "$OUT")"; fi
 if grep -vE "$READS" "$CALLS" | grep -q .; then fail "debian fresh --check called more than reads: $(grep -vE "$READS" "$CALLS")"
 else log "debian fresh --check -> reads only"; fi
@@ -599,12 +605,12 @@ if node_kept && [[ ! -e "$FIX/usr-local/README.md" ]] && grep -qx 'bin/npx' "$FI
 else fail "debian --yes: node install: $(find "$FIX/usr-local" -maxdepth 3 | head -20)"; fi
 
 check_run "debian fixed"
-if [[ "$rc" -eq 0 && "$(rows ok)" -eq 24 ]]; then log "debian fixed --check -> 24 rows ok"
+if [[ "$rc" -eq 0 && "$(rows ok)" -eq 25 ]]; then log "debian fixed --check -> 25 rows ok"
 else fail "debian fixed --check: rc $rc: $(cat "$OUT")"; fi
 
 # A rerun on the fixed machine reports every row ok and runs no fix.
 run '' --yes
-if [[ "$rc" -eq 0 && "$(rows ok)" -eq 24 ]] && ! grep -qE "$WRITES" "$CALLS"; then log "debian rerun --yes -> changes nothing"
+if [[ "$rc" -eq 0 && "$(rows ok)" -eq 25 ]] && ! grep -qE "$WRITES" "$CALLS"; then log "debian rerun --yes -> changes nothing"
 else fail "debian rerun --yes: rc $rc: $(grep -E "$WRITES" "$CALLS")"; fi
 
 # 9. Newer Go and Neovim releases whose digests do not match: both fixes fail, the old trees stay.
