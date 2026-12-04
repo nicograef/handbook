@@ -176,7 +176,14 @@ CI's `upgrade-path` job in [templates/ci.yml](../templates/ci.yml) proves the mi
 crontab -l | grep backup-postgres
 find /opt/backups/postgres -name 'backup-*.dump' -mtime -1
 tail -n 1 /opt/backups/postgres/restore-drills.log
-ssh <username>@<backup-host> 'find ~/backups/<project> -name "backup-*.dump" -mtime -1'
 ```
 
-Expected: the cron line and a drill line from this quarter. Both hosts hold a dump younger than a day.
+Expected: the cron line, a dump younger than a day and a drill line from this quarter.
+
+On the second host, never from production, which holds no key to it:
+
+```bash
+find ~/backups/<project> -name 'backup-*.dump' -mtime -1
+```
+
+Expected: a copy younger than a day.
