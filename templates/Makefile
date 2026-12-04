@@ -24,7 +24,7 @@ db:            ## Start database container
 .PHONY: be
 
 be:            ## Start backend with reload on :8080
-	cd $(BACKEND_DIR) && uv run uvicorn --factory <package>.api:app --reload --port 8080
+	cd $(BACKEND_DIR) && uv run uvicorn --factory <package>:app --reload --port 8080
 # <<< stack: python
 
 # >>> stack: go

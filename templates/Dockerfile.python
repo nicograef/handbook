@@ -38,4 +38,4 @@ HEALTHCHECK --interval=10s --timeout=3s --start-period=5s --retries=5 \
 # An empty host binds one IPv4 and one IPv6 socket, so IPv6-only Compose networks work too;
 # `::` alone would be IPv6-only, since asyncio sets IPV6_V6ONLY.
 # Trusting every proxy's X-Forwarded-* is safe: the Compose file publishes no backend port.
-CMD ["uvicorn", "--factory", "<package>.api:app", "--host", "", "--port", "8080", "--forwarded-allow-ips", "*"]
+CMD ["uvicorn", "--factory", "<package>:app", "--host", "", "--port", "8080", "--forwarded-allow-ips", "*"]

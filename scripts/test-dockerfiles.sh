@@ -83,16 +83,24 @@ GO
   cp "$TEMPLATES/.dockerignore" "$d/"
 }
 
-# stub_python scaffolds with `uv init --package` and adds uvicorn and the api.py factory,
-# as the new-project runbook does, so the stub carries every file the scaffold writes.
+# stub_python scaffolds with `uv init --package` and adds uvicorn, the _api.py factory and its
+# __init__.py re-export, as the new-project runbook does, so the stub carries every file the scaffold writes.
 stub_python() {
   local d="$FIX/python"
   docker run --rm --name "$PREFIX-scaffold" "$1" \
     sh -c "cd /tmp && uv init -q --package --python $PYTHON_VERSION stub >&2 && cd stub && uv add -q --no-sync uvicorn >&2 && tar -cf - ." |
     tar -xf - -C "$d"
-  cat >"$d/src/stub/api.py" <<'PY'
-def app():
-    async def asgi(scope, receive, send):
+  cat >"$d/src/stub/_api.py" <<'PY'
+from collections.abc import Awaitable, Callable, Mapping
+
+type Message = Mapping[str, object]
+type Receive = Callable[[], Awaitable[Message]]
+type Send = Callable[[Message], Awaitable[None]]
+type App = Callable[[Message, Receive, Send], Awaitable[None]]
+
+
+def app() -> App:
+    async def asgi(scope: Message, _receive: Receive, send: Send) -> None:
         if scope["type"] != "http":
             return
         status = 200 if scope["path"] == "/api/health" else 404
@@ -100,6 +108,15 @@ def app():
         await send({"type": "http.response.body", "body": b"ok"})
 
     return asgi
+PY
+  cat >"$d/src/stub/__init__.py" <<'PY'
+from stub._api import app
+
+__all__ = ["app", "main"]
+
+
+def main() -> None:
+    print("Hello from stub!")
 PY
   cp "$TEMPLATES/.dockerignore" "$d/"
 }
