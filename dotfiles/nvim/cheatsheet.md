@@ -2,10 +2,10 @@
 - `w`       next word
 - `b`       word back
 - `e`       word end
-- `^`       line start
+- `_`       line start
 - `$`       line end
-- `{`       paragraph up
-- `}`       paragraph down
+- `Ö`       paragraph up
+- `Ä`       paragraph down
 - `Ctrl-d`  half page down
 - `Ctrl-u`  half page up
 - `Ctrl-o`  jump back

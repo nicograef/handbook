@@ -42,6 +42,7 @@ INDEX_EXCLUDE=(
 
 LANG_ALLOW=(
   "claude/global.md"
+  "dotfiles/nvim/cheatsheet.md"
   "guides/neovim.md"
 )
 
