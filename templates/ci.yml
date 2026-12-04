@@ -219,10 +219,6 @@ jobs:
     if: ${{ needs.changes.outputs.ci == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # zizmor's online audits read the actions' repositories; a private repo needs actions: read for that.
-    permissions:
-      contents: read
-      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
