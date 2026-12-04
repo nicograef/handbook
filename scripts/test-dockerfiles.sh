@@ -127,10 +127,11 @@ PY
   cp "$TEMPLATES/.dockerignore" "$d/"
 }
 
-# edge_caddyfile writes the stub's Caddyfile into stub dir $1.
-# The http:// site addresses keep Caddy off ACME, so the probes below speak plain HTTP.
+# edge_caddyfile writes the stub's Caddyfile into stub dir $1. The http:// primary site keeps Caddy off
+# ACME, so the probes below speak plain HTTP. The www site stays HTTPS on Caddy's internal CA, so port 80
+# answers an unknown host with the 308 a production edge sends, and the healthcheck meets that redirect.
 edge_caddyfile() {
-  sed -e 's|^www\.example\.com {|http://www.localhost {|' -e 's|^example\.com {|http://localhost {|' \
+  sed -e 's|^www\.example\.com {|www.localhost {|' -e 's|^example\.com {|http://localhost {|' \
     "$TEMPLATES/Caddyfile" >"$1/reverse-proxy/Caddyfile"
   cp "$TEMPLATES/edge.dockerignore" "$1/reverse-proxy/Dockerfile.dockerignore"
 }
@@ -221,6 +222,14 @@ check_stack() {
   if [[ "$s" == edge ]]; then check_edge; fi
 }
 
+# zombies fails when container $1 holds a defunct process. A probe helper its parent never reaps
+# stays defunct, so five probe intervals after healthy give a leaking healthcheck five chances.
+zombies() {
+  local z
+  z="$(docker exec "$1" ps -o pid,stat,comm | awk '$2 ~ /^Z/')"
+  [[ -z "$z" ]] || { fail "$1 holds defunct processes:"; printf '%s\n' "$z" >&2; return 1; }
+}
+
 # Each stack runs in a subshell outside any condition, so errexit stops it at the
 # first failing step while the next stack still runs.
 UNHEALTHY=()
@@ -238,6 +247,15 @@ for s in "${STACKS[@]}"; do
     fail "$s"
     UNHEALTHY+=("$s")
   fi
+done
+
+# One wait covers every edge container: each turned healthy before it began.
+INTERVAL="$(sed -n 's/^HEALTHCHECK .*--interval=\([0-9]*\)s.*/\1/p' "$TEMPLATES/Dockerfile.edge")"
+log "edge: waiting $((5 * INTERVAL))s, five probe intervals, for defunct probe helpers"
+sleep "$((5 * INTERVAL))"
+for s in "${STACKS[@]}"; do
+  [[ "$s" == edge* && " ${UNHEALTHY[*]} " != *" $s "* ]] || continue
+  zombies "$PREFIX-$s" || UNHEALTHY+=("$s")
 done
 
 if ((${#UNHEALTHY[@]})); then
