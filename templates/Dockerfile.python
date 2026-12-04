@@ -12,6 +12,7 @@ FROM ghcr.io/astral-sh/uv:<uv-version>-python<project-python-version>-trixie-sli
 # Compile bytecode once at build time; copy instead of hardlink across the cache boundary.
 ENV UV_COMPILE_BYTECODE=1 \
     UV_LINK_MODE=copy \
+    UV_PYTHON_DOWNLOADS=never \
     PATH=/app/.venv/bin:$PATH
 
 WORKDIR /app
@@ -19,13 +20,13 @@ WORKDIR /app
 # Dependencies alone, keyed on the two files that pin them: a source edit rebuilds nothing here.
 COPY pyproject.toml uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-dev --no-install-project
+    uv sync --locked --no-dev --no-install-project
 
 # The package build reads README.md: `uv init --package` names it as the project readme.
 COPY README.md ./
 COPY src ./src
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-dev
+    uv sync --locked --no-dev
 
 # Created after the sync, so the venv is owned by root and only read by the service.
 RUN useradd --create-home --uid 10001 app

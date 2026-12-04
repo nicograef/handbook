@@ -96,9 +96,9 @@ else
   export PATH="$HOME/.local/bin:$PATH"
 fi
 
-# --frozen: the lockfile is the contract; a setup never rewrites it.
+# --locked: the lockfile is the contract; a setup never rewrites it.
 info "Syncing Python dependencies..."
-(cd "$PROJECT_ROOT/backend" && uv sync --frozen)
+(cd "$PROJECT_ROOT/backend" && uv sync --locked)
 
 echo "  uv:             $(uv --version)"
 # <<< stack: python
