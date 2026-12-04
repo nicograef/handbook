@@ -15,8 +15,7 @@ Arguments: `$ARGUMENTS`. The output is a file, never code. `/nico:plan <task or 
 - Phases meant to run in parallel touch disjoint files. Choke files (indexes, lockfiles, migrations) stay in one phase.
 - A refactor that fans across the tree runs expand, migrate, contract. Expand adds the new form beside the old.
   Migrate phases are batched per package, parallel on disjoint files. Contract removes the old form and depends on every migrate phase.
-- Each criterion is verified by one targeted command. An existing gate, test or command output comes first; a new test only where nothing covers the behaviour.
-  The full gate runs once per phase.
+- Each criterion is verified by one targeted command. An existing gate, test or command output comes first.
 - Reference code as `path — symbol()`, not line numbers; lines drift while phases land.
 
 ## Plan mode
@@ -26,7 +25,7 @@ Arguments: `$ARGUMENTS`. The output is a file, never code. `/nico:plan <task or 
 3. Fix the durable decisions in the header: routes, schema, models, auth, third-party boundaries.
 4. Slice into tracer-bullet phases, each a thin path through every layer and demoable alone. Pick the granularity yourself.
 5. Self-review: fix placeholders such as TBD or "similar to phase N". Flag names used in one phase only. Propose KISS and YAGNI cuts.
-6. Spawn a fresh-context `opus` plan critic on the file. Apply its findings and your cuts; route only forks with no clear winner through the decide skill.
+6. Spawn one fresh-context plan critic on the file, one agent and no workflow. Apply its findings and your cuts; route only forks with no clear winner through the decide skill.
 
 ## PRD mode
 
