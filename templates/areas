@@ -25,7 +25,7 @@ frontend frontend/*
 database database/* docker-compose.prod.yml
 # <<< stack: database
 
-# The images job also runs on a backend, frontend or database change: each feeds an image.
+# Every image builds from these directories, so make check and the images job rebuild on any change in them.
 # >>> stack: prod
-images reverse-proxy/*
+images backend/* frontend/* database/* reverse-proxy/*
 # <<< stack: prod

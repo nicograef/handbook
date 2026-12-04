@@ -69,7 +69,7 @@ expect "non-ASCII" "docs"
 
 log "a path in two areas selects both"
 commit backend/README.md
-expect "backend doc" "docs backend"
+expect "backend doc" "docs backend images"
 
 log "a none path alone selects nothing"
 git -C "$REPO" reset -q --hard origin/main
@@ -94,17 +94,17 @@ log "an untracked file and a dirty tree count"
 git -C "$REPO" reset -q --hard origin/main
 mkdir -p "$REPO/frontend/src"
 echo new > "$REPO/frontend/src/new.ts"
-expect "untracked" "frontend"
+expect "untracked" "frontend images"
 echo dirty >> "$REPO/database/001.sql"
-expect "dirty" "frontend database"
+expect "dirty" "frontend database images"
 git -C "$REPO" checkout -q -- database/001.sql
 rm "$REPO/frontend/src/new.ts"
 
 log "a rename counts its old and new path"
 git -C "$REPO" mv backend/main.go frontend/main.go
 git -C "$REPO" commit -q -m rename
-expect "rename local" "backend frontend"
-expect "rename base" "backend frontend" --base "$(git -C "$REPO" rev-parse HEAD~1)"
+expect "rename local" "backend frontend images"
+expect "rename base" "backend frontend images" --base "$(git -C "$REPO" rev-parse HEAD~1)"
 
 log "--base diffs the base to HEAD"
 git -C "$REPO" reset -q --hard origin/main
@@ -114,8 +114,8 @@ commit docs/next.md
 expect "--base" "docs" --base "$base"
 
 log "a zero or unreachable base on a branch falls back to the merge-base"
-expect "zero base, branch" "docs database" --base 0000000000000000000000000000000000000000
-expect "unreachable base, branch" "docs database" --base 1234567890abcdef1234567890abcdef12345678
+expect "zero base, branch" "docs database images" --base 0000000000000000000000000000000000000000
+expect "unreachable base, branch" "docs database images" --base 1234567890abcdef1234567890abcdef12345678
 
 log "a zero or unreachable base on the default branch selects every area"
 git -C "$REPO" checkout -q main

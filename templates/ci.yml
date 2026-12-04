@@ -180,7 +180,7 @@ jobs:
   # Builds every image release.yml pushes, so a broken Dockerfile fails here, not at the tag.
   images:
     needs: changes
-    if: ${{ needs.changes.outputs.images == 'true' || needs.changes.outputs.backend == 'true' || needs.changes.outputs.frontend == 'true' || needs.changes.outputs.database == 'true' }}
+    if: ${{ needs.changes.outputs.images == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
