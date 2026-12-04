@@ -41,8 +41,6 @@ else
 fi
 [[ -e "$BROKEN" ]] && { echo "FTL stub failure" >&2; exit 1; }
 [[ -e "$LEAK" ]] || exit 0
-# A leak file that names a repo leaks only there.
-[[ ! -s "$LEAK" || "\$(cat "$LEAK")" == "\$src" ]] || exit 0
 echo "Finding:     aws_access_key_id = REDACTED"
 echo "File:        creds.txt"
 exit 42
@@ -159,7 +157,6 @@ expect 2 "restore --staged --worktree ." 'git restore --staged --worktree .'
 
 # 2. Calls the guard lets through.
 expect 0 "quoted -f in a commit message" 'git commit -m "drop the -f flag"'
-expect 0 "quoted -n in a wrapped commit message" 'bash -c "git commit -m \"a -n b\""'
 expect 0 "plain push" 'git push origin main'
 expect 0 "git push -f only inside echo" 'echo "git push -f"'
 expect 0 "commit --amend --no-edit" 'git commit --amend --no-edit'
@@ -218,7 +215,7 @@ done
 
 # 6. A git add earlier in the call has not run at hook time: a scratch index shows
 #    the tracked edits and the untracked files it can stage, but no ignored file.
-for cmd in 'git add untracked.txt && git commit -m x' 'bash -c "git add -A; git commit -m x"'; do
+for cmd in 'git add untracked.txt && git commit -m x' 'git add -A; git commit -m x'; do
   run "$cmd"
   if [[ "$(sed -n 2p "$CALLS")" == "index git --pre-commit $SCAN| tracked.txt untracked.txt " \
     && "$(wc -l < "$CALLS")" -eq 2 ]]; then
@@ -246,33 +243,50 @@ run "git -C \"$FIX/my repo\" commit -m x" /
 if grep -q -- "-- $FIX/my repo\$" "$CALLS"; then log "quoted -C -> scans it"; else fail "quoted -C: $(cat "$CALLS")"; fi
 run "cd '$FIX/my repo' && git commit -m x" /
 if grep -q -- "-- $FIX/my repo\$" "$CALLS"; then log "quoted cd -> scans it"; else fail "quoted cd: $(cat "$CALLS")"; fi
-run "git --git-dir $FIX/other/.git commit -m x"
-if grep -q -- "-- $FIX/other\$" "$CALLS"; then log "--git-dir -> scans its repo"; else fail "--git-dir: $(cat "$CALLS")"; fi
-run "git --work-tree $FIX/other commit -m x"
-if grep -q -- "-- $FIX/other\$" "$CALLS"; then log "--work-tree -> scans it"; else fail "--work-tree: $(cat "$CALLS")"; fi
-run "pushd $FIX/other && git commit -m x"
-if grep -q -- "-- $FIX/other\$" "$CALLS"; then log "pushd -> scans it"; else fail "pushd: $(cat "$CALLS")"; fi
-run "pushd $FIX/other; popd; git commit -m x"
-if grep -q -- "-- $WORK\$" "$CALLS"; then log "popd -> scans the cwd"; else fail "popd: $(cat "$CALLS")"; fi
-run "(cd $FIX/other && git commit -m x)"
-if grep -q -- "-- $FIX/other\$" "$CALLS"; then log "cd in a subshell -> scans it there"; else fail "subshell cd: $(cat "$CALLS")"; fi
 
-# 7b. A cd inside a subshell or a substitution leaves the commit after it in the cwd.
-for cmd in "(cd $FIX/other && ls) && git commit -m x" "x=\$(cd $FIX/other && pwd); git commit -m x" \
-  "x=\`cd $FIX/other\`; git commit -m x" "echo \"\$(cd $FIX/other)\"; git commit -m x"; do
-  run "$cmd"
-  if grep -q -- "-- $WORK\$" "$CALLS" && ! grep -q -- "-- $FIX/other\$" "$CALLS"; then
-    log "$cmd -> scans the cwd"
+# 7b. Every other shape of a commit-creating call blocks: its repo is not literal.
+notlit() { # notlit <command> [cwd]
+  run "$1" "${2:-}"
+  if [[ "$rc" -eq 2 ]] && grep -q 'repo not literal' "$ERR"; then
+    log "$1 -> repo not literal"
   else
-    fail "$cmd: unexpected scans: $(cat "$CALLS")"
+    fail "$1: expected exit 2 with 'repo not literal', got $rc: $(cat "$ERR")"
   fi
+}
+O="$FIX/other"
+for cmd in "git --git-dir $O/.git commit -m x" "git --work-tree $O commit -m x" \
+  "pushd $O && git commit -m x" "pushd $O; popd; git commit -m x" "(cd $O && git commit -m x)" \
+  "(cd $O && ls) && git commit -m x" "x=\$(cd $O && pwd); git commit -m x" "x=\`cd $O\`; git commit -m x" \
+  "echo \"\$(cd $O)\"; git commit -m x" 'bash -c "git commit -m \"a -n b\""' 'bash -c "git add -A; git commit -m x"' \
+  "cd $O 2>/dev/null && git commit -m x" "pushd $O >/dev/null && git commit -m x" "cd $O; cd $WORK; cd -; git commit -m x" \
+  "export GIT_DIR=$O/.git; git commit -m x" "GIT_DIR=$O/.git GIT_WORK_TREE=$O git commit -m x" \
+  "{ cd $O; }; git commit -m x" "if cd $O; then git commit -m x; fi" "while cd $O; do git commit -m x; break; done" \
+  "for d in 1; do cd $O; done; git commit -m x" "f() { cd $O; }; f; git commit -m x" "! cd $O; git commit -m x" \
+  "command cd $O; git commit -m x" "builtin cd $O; git commit -m x" "time cd $O; git commit -m x" \
+  "env -C $O git commit -m x" "cd $O | cat; git commit -m x" "GIT_DIR=$O/.git git -C $WORK commit -m x" \
+  "bash <<< \"cd $O && git commit -m x\"" "cd $O && git -C sub commit -m x" "git -C \$(echo $O) commit -m x" \
+  "cd $O && git rebase --continue; cd $WORK; git merge --continue"; do
+  notlit "$cmd"
 done
+# shellcheck disable=SC2016 # the guard sees the unexpanded $R
+notlit 'R=/tmp/x; cd $R && git commit -qm x'
+HOME="$WORK" notlit "cd \`echo $O\` && git commit -m x"
+# A GIT_DIR= text outside an assignment or export is no trigger.
+expect 0 "GIT_DIR= in an echo" 'echo "GIT_DIR=x"; git commit -m x'
+
+# 7c. Every commit-creating command is scanned, not only commit.
+touch "$LEAK"
+for cmd in 'git rebase --continue' 'git cherry-pick --continue' 'git merge --continue' 'git revert --continue' \
+  'git am --continue' 'git rebase --skip' 'git commit-tree HEAD^{tree} -m x' 'git merge feature' 'git pull' \
+  'git cherry-pick abc123' 'git revert HEAD' 'git am x.patch'; do
+  expect 2 "$cmd with a staged secret" "$cmd"
+done
+rm "$LEAK"
 
 # 8. A finding blocks, and stderr carries the gitleaks summary.
 touch "$LEAK"
 expect 2 "gitleaks finding" 'git commit -m "add creds"'
 if grep -q 'creds.txt' "$ERR"; then log "finding -> summary on stderr"; else fail "finding: no summary: $(cat "$ERR")"; fi
-expect 2 "gitleaks finding inside a wrapper" "bash -c 'git commit -m x'"
 rm "$LEAK"
 
 # 9. A broken or absent gitleaks blocks the commit.
@@ -291,30 +305,8 @@ rc=0
 jq -n '{tool_input: {command: "git commit -m x"}, cwd: "/tmp"}' |
   GITLEAKS=gitleaks-absent bash "$GUARD" 2> "$ERR" || rc=$?
 unscanned "gitleaks absent"
-# shellcheck disable=SC2016 # the guard sees the unexpanded $R
-run 'R=/tmp/x; cd $R && git commit -qm x'
-unscanned "repo path through a variable"
 run "cd $FIX/nonrepo && git commit -m x"
 unscanned "commit outside a git repo"
-run "cd \`echo $FIX/nonrepo\` && git commit -m x"
-unscanned "cd to a backtick substitution"
-# A cd the guard cannot read leaves the repo unknown instead of scanning the wrong one.
-for cmd in "cd $FIX/other 2>/dev/null && git commit -m x" "pushd $FIX/other >/dev/null && git commit -m x" \
-  "cd $FIX/other; cd $WORK; cd -; git commit -m x" "export GIT_DIR=$FIX/other/.git; git commit -m x"; do
-  run "$cmd"
-  unscanned "$cmd"
-done
-HOME="$WORK" run "cd \`echo $FIX/other\` && git commit -m x"
-unscanned "cd to a backtick substitution with a repo at ~"
-# GIT_DIR and GIT_WORK_TREE before git name the repo the scan covers.
-echo "$FIX/other" > "$LEAK"
-run "GIT_DIR=$FIX/other/.git GIT_WORK_TREE=$FIX/other git commit -m x"
-if [[ "$rc" -eq 2 ]] && grep -q 'gitleaks found secrets' "$ERR"; then
-  log "GIT_DIR and GIT_WORK_TREE -> scans their repo"
-else
-  fail "GIT_DIR: expected the leak in $FIX/other to block, got $rc: $(cat "$CALLS")"
-fi
-rm "$LEAK"
 
 # 10. A payload that is not JSON is checked as the command itself.
 rc=0

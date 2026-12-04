@@ -6,9 +6,9 @@
 #
 # What it does:
 #   1. Allows at once when the payload cannot hold a git call. Blocks when jq is missing or fails.
-#   2. Unwraps sh/bash/zsh -c payloads and eval arguments, then folds each quoted string into one word.
-#      A command substitution inside double quotes or a heredoc is checked like a top-level command.
-#      A heredoc body is data unless a shell reads it or its line pipes it into one.
+#   2. Unwraps sh/bash/zsh -c and <<< payloads and eval arguments, then folds each quoted string
+#      into one word. A command substitution inside double quotes or a heredoc is checked like a
+#      top-level command. A heredoc body is data unless a shell reads it or its line pipes it into one.
 #   3. Finds git behind a path, env, command or global options, per command segment.
 #   4. Blocks pushes and send-packs with force, +refspec, --mirror, --no-verify, a forcing (+)
 #      push refspec or mirror override, or a core.hooksPath override. Abbreviated long options count.
@@ -18,12 +18,14 @@
 #   7. Blocks mutating stash, --autostash on pull or rebase, reset --hard, whole-tree checkout or
 #      restore, checkout -f, switch -f or --discard-changes, clean -f, and worktree remove --force.
 #      Single-path discards and restore --staged pass.
-#   8. Runs gitleaks git on every other commit, at the top level of the repo of -C, --git-dir,
-#      --work-tree, GIT_DIR, GIT_WORK_TREE, cd, pushd or the payload cwd. A cd inside a subshell
-#      or substitution stays there. cd -, any other cd form or an exported GIT_DIR makes the repo
-#      unknown. It scans the staged diff. -a or paths add tracked changes; an earlier git add also
-#      untracked files, and an earlier git add -f the ignored files it names.
-#   9. Blocks the commit when gitleaks is absent or fails, or its repo is unknown, not literal or not a repo.
+#   8. Allows a commit-creating command (commit, commit-tree, merge, cherry-pick, revert, am, rebase,
+#      pull, any --continue) in three shapes only: in the payload cwd, as git -C <literal path>, or
+#      after a first segment cd <literal path> &&. Any other cd-like, env, wrapper, compound or
+#      GIT_DIR/GIT_WORK_TREE/GIT_INDEX_FILE word, a here-string or --git-dir blocks it as not literal.
+#   9. Runs gitleaks git on each allowed one, at the top level of its repo. It scans the staged
+#      diff. -a or paths add tracked changes; an earlier git add also untracked files, and an
+#      earlier git add -f the ignored files it names.
+#  10. Blocks the commit when gitleaks is absent or fails, or its repo is not a git repo.
 #
 # Catches accidental misuse, not evasion; aliases, scripts and interpreters stay outside it.
 
@@ -61,7 +63,7 @@ def unq:
   else .d | gsub("\\\\(?<e>[\"\\\\$`\\n])"; if .e == "\n" then "" else .e end) end;
 def opt: "(?:[-+][oO]\\s+[^\\s;&|()]+|--[A-Za-z][-A-Za-z]*|[-+][A-Za-z]+)\\s+";
 def step:
-  gsub("(?<p>^|[\\s;&|(`])(?:\\S*/)?(?:ba|da|k|z)?sh\\s+(?:" + opt + ")*?-[A-Za-z]*c\\s+(?:--\\s+)?(?:"
+  gsub("(?<p>^|[\\s;&|(`])(?:\\S*/)?(?:ba|da|k|z)?sh\\s+(?:" + opt + ")*?(?:-[A-Za-z]*c\\s+(?:--\\s+)?|<<<\\s*)(?:"
        + quoted + "|(?<b>[^\\s;&|()]+))";
     "\(.p) ; \(if .b then .b else unq end) ; ")
   | gsub("(?<p>^|[\\s;&|(`])eval(?<x>(?:\\s+(?:" + quoted_bare + "|[^\\s'\";&|()]+))+)";
@@ -192,23 +194,24 @@ def scan_cmd:
               + [cut(if $ed == [] then [0, 0] else $ed[-1][1] end; $end)] | add)};
 # Lines %{ and %} enclose a subshell, a substitution or a body, so a cd inside stays there.
 # Backticks in the base text alternate between opening and closing one.
-def segs:
-  fix | scan_cmd
-  | (.t | gsub("(?<=\\S)%E|%E(?=\\S)"; "") | gsub("[;&|\\n]"; "\n")
-     | [splits("`")] | reduce .[1:][] as $p ({t: .[0], i: 1}; .t += (if .i % 2 == 1 then "\n%{\n" else "\n%}\n" end) + $p | .i += 1)
-     | .t | gsub("\\("; "\n%{\n") | gsub("\\)"; "\n%}\n")),
-    (.o[] | "%{", segs, "%}");
+def split_t:
+  gsub("(?<=\\S)%E|%E(?=\\S)"; "") | gsub("[;&|\\n]"; "\n")
+  | [splits("`")] | reduce .[1:][] as $p ({t: .[0], i: 1}; .t += (if .i % 2 == 1 then "\n%{\n" else "\n%}\n" end) + $p | .i += 1)
+  | .t | gsub("\\("; "\n%{\n") | gsub("\\)"; "\n%}\n");
+def segs: fix | scan_cmd | (.t | split_t), (.o[] | "%{", segs, "%}");
+# The same segments before any unwrapping, so a wrapper word stays visible.
+def rsegs: scan_cmd | (.t | split_t), (.o[] | rsegs);
 . as $raw | (try fromjson catch null) as $j
+| (if $j == null then $raw else ($j.tool_input.command // "") end) as $c
 | ($j.cwd // ""),
-  ((if $j == null then $raw else ($j.tool_input.command // "") end) | segs)
+  ("\u0001T " + ($c | scan_cmd | .t | gsub("\n"; " ; "))),
+  ($c | rsegs | split("\n")[] | "\u0001R " + .),
+  ($c | segs)
 JQ
 parsed="$(printf '%s' "$payload" | jq -Rrs "$JQ_PROG")" ||
   { echo 'git-guard: jq failed on the payload; Bash is blocked.' >&2; exit 2; }
 mapfile -t lines <<< "$parsed"
 
-cwd="${lines[0]:-}"
-[[ -n "$cwd" ]] || cwd="$PWD"
-dir="$cwd"
 
 gopt='-[Cc]|--git-dir|--work-tree|--namespace|--config-env|--super-prefix|--attr-source'
 g="(^|[[:space:]]|/)git([[:space:]]+($gopt)[[:space:]]+[^[:space:]]+|[[:space:]]+-[^[:space:]]+)*[[:space:]]+"
@@ -249,20 +252,18 @@ gitcmd() { # gitcmd <base> <segment>
   local w v i base="$1"
   gdir="$1"
   si=-1
+  gc=false
+  gd=false
   read -ra words <<< "$2"
   for ((i = 0; i < ${#words[@]}; i++)); do
-    w="${words[i]}"
-    [[ "$w" =~ (^|/)git$ ]] && break
-    case "$w" in
-      GIT_DIR=*) v="$(resolve "$base" "$(dec "${w#*=}")")"; gdir="${v%/.git}" ;;
-      GIT_WORK_TREE=*) gdir="$(resolve "$base" "$(dec "${w#*=}")")" ;;
-    esac
+    [[ "${words[i]}" =~ (^|/)git$ ]] && break
   done
   for ((i++; i < ${#words[@]}; i++)); do
     w="${words[i]}"
     case "$w" in
-      -C) i=$((i + 1)); base="$(resolve "$base" "$(dec "${words[i]:-.}")")"; gdir="$base" ;;
+      -C) gc=true; i=$((i + 1)); base="$(resolve "$base" "$(dec "${words[i]:-.}")")"; gdir="$base" ;;
       --git-dir | --work-tree | --git-dir=* | --work-tree=*)
+        gd=true
         if [[ "$w" == *=* ]]; then v="${w#*=}"; else i=$((i + 1)); v="${words[i]:-.}"; fi
         gdir="$(resolve "$base" "$(dec "$v")")"
         [[ "$w" == --git-dir* ]] && gdir="${gdir%/.git}"
@@ -388,6 +389,44 @@ hazard() { # hazard <segment>
   [[ -z "$why" ]] || { echo "$why" >&2; exit 2; }
 }
 
+# Blocks a commit-creating call whose repo the guard cannot name.
+notliteral() { # notliteral <cause>
+  printf 'Blocked: repo not literal (%s). Commit in a separate call from a literal path: git -C <path> commit, or cd <path> && git commit.\n' "$1" >&2
+  exit 2
+}
+
+# Sets tw to the word in a raw segment that can move the repo, change its environment or hide
+# a command: a cd-like, wrapper or compound word in command position, a GIT_DIR, GIT_WORK_TREE
+# or GIT_INDEX_FILE assignment or export, or a here-string.
+trigger() { # trigger <raw segment>
+  local w x i
+  tw=""
+  read -ra w <<< "$1"
+  for ((i = 0; i < ${#w[@]}; i++)); do
+    case "${w[i]}" in
+      GIT_DIR=* | GIT_WORK_TREE=* | GIT_INDEX_FILE=*) tw="${w[i]%%=*}"; return 0 ;;
+      [A-Za-z_]*=* | sudo | nohup | exec | -*) ;;
+      *) break ;;
+    esac
+  done
+  case "${w[i]:-}" in
+    cd | pushd | popd | env | bash | sh | zsh | dash | ksh | eval | source | . | xargs | \
+      if | while | until | for | case | select | command | builtin | time | function | \{ | \!) tw="${w[i]}" ;;
+    export | declare | typeset | readonly | local)
+      for x in "${w[@]:i+1}"; do [[ "$x" =~ ^GIT_(DIR|WORK_TREE|INDEX_FILE)(=|$) ]] && tw="$x"; done ;;
+  esac
+  [[ -n "$tw" || "$1" != *'<<<'* ]] || tw='<<<'
+  return 0
+}
+
+# True when a git segment creates a commit: commit, commit-tree, merge, cherry-pick, revert,
+# am, rebase, pull, or any --continue.
+creates_commit() { # creates_commit <base> <segment>
+  gitcmd "$1" "$2"
+  ((si >= 0)) || return 1
+  [[ "${words[si]}" =~ ^(commit|commit-tree|merge|cherry-pick|revert|am|rebase|pull)$ ]] || has '^--continue$'
+}
+
 # Blocks a commit the guard cannot scan.
 unscanned() { # unscanned <cause> [output]
   printf 'git-guard: commit not scanned (%s). Install the pinned gitleaks with scripts/setup-dev-machine.sh, or commit in a call of its own from a literal repo path.\n' "$1" >&2
@@ -411,8 +450,7 @@ leaks() { # leaks <repo> [--staged]
 # Scans what the commit can contain. Hook time precedes the whole Bash call, so an earlier
 # git add has not run yet: a scratch index with untracked files as intent-to-add covers it.
 scan() { # scan <repo> <wide> <added>
-  [[ "$1" != \?* ]] || unscanned "its repo is unknown after cd -, a cd the guard cannot read, or GIT_DIR"
-  [[ "$1" != *'$'* ]] || unscanned "repo path $1 is not literal"
+  [[ "$1" != *[\$\`]* ]] || notliteral "path $1"
   command -v "$GITLEAKS" >/dev/null 2>&1 || unscanned "gitleaks not found"
   local top
   # gitleaks git scans only the diff under the path it gets, so a subdirectory would hide the rest.
@@ -434,45 +472,47 @@ scan() { # scan <repo> <wide> <added>
   fi
 }
 
+cwd="${lines[0]:-}"
+[[ -n "$cwd" ]] || cwd="$PWD"
+
+# The call's shape. A first segment cd <path> && moves the base; any other trigger word
+# leaves the repo of a commit-creating command unknown.
+base="$cwd"
+first_cd=false
+why=""
+seen=false
+cd_re='^[[:space:]]*cd[[:space:]]+([^-[:space:]][^[:space:]]*)[[:space:]]*&&'
+for line in "${lines[@]:1}"; do
+  case "$line" in
+    $'\x01T '*)
+      if [[ "${line#*T }" =~ $cd_re ]]; then
+        first_cd=true
+        base="$(resolve "$cwd" "$(dec "${BASH_REMATCH[1]}")")"
+      fi
+      ;;
+    $'\x01R '*)
+      raw="${line#*R }"
+      [[ "$raw" =~ ^[[:space:]]*$ || "$raw" == '%{' || "$raw" == '%}' ]] && continue
+      trigger "$raw"
+      if ! $seen && $first_cd && [[ "$tw" == cd ]]; then tw=""; fi
+      seen=true
+      [[ -n "$why" ]] || why="$tw"
+      ;;
+  esac
+done
+
 added=false
 env_cfg=""
-stack=()
-pd=()
 fdir=()
 fpath=()
-gitenv=false
 for ((n = 1; n < ${#lines[@]}; n++)); do
   seg="${lines[n]}"
   case "$seg" in
-    '%{') stack+=("$dir"); continue ;;
-    '%}') if ((${#stack[@]})); then dir="${stack[-1]}"; unset 'stack[-1]'; fi; continue ;;
+    $'\x01'* | '%{' | '%}') continue ;;
   esac
-  if [[ "$seg" =~ ^[[:space:]]*cd(([[:space:]]+-[LPe@]+)*|[[:space:]]+--)([[:space:]]+([^[:space:]]+))?[[:space:]]*$ ]]; then
-    target="$(dec "${BASH_REMATCH[4]:-~}")"
-    if [[ "$target" == - || "${lines[n + 1]:-}" == '%{' ]]; then dir="?"; else dir="$(resolve "$dir" "$target")"; fi
-    continue
-  fi
-  if [[ "$seg" =~ ^[[:space:]]*pushd([[:space:]]+--)?[[:space:]]+([^-+[:space:]][^[:space:]]*)[[:space:]]*$ ]]; then
-    pd+=("$dir")
-    dir="$(resolve "$dir" "$(dec "${BASH_REMATCH[2]}")")"
-    [[ "${lines[n + 1]:-}" != '%{' ]] || dir="?"
-    continue
-  fi
-  if [[ "$seg" =~ ^[[:space:]]*popd[[:space:]]*$ ]]; then
-    if ((${#pd[@]})); then dir="${pd[-1]}"; unset 'pd[-1]'; fi
-    continue
-  fi
-  # Any other cd, pushd or popd form, with a redirection or a flag, leaves the directory unknown.
-  if [[ "$seg" =~ ^[[:space:]]*(cd|pushd|popd)([[:space:]]|$) ]]; then
-    dir="?"
-    continue
-  fi
   low="${seg,,}"
   [[ "$low" =~ git_config_(parameters|count|key_[0-9]+|value_[0-9]+)= ]] && env_cfg+=" $low"
-  if [[ ! "$seg" =~ $g ]]; then
-    [[ "$seg" =~ (^|[[:space:]])GIT_(DIR|WORK_TREE)= ]] && gitenv=true
-    continue
-  fi
+  [[ "$seg" =~ $g ]] || continue
   ctx="$low$env_cfg"
   hooks_off=false
   [[ "$ctx" =~ $hooks_path ]] && hooks_off=true
@@ -490,18 +530,29 @@ for ((n = 1; n < ${#lines[@]}; n++)); do
     echo 'Blocked: git push with force, +refspec, --mirror, --no-verify, a forcing (+) push refspec or mirror override, or core.hooksPath is not allowed.' >&2
     exit 2
   fi
+  # A substitution right after the git word or a global option can spell the subcommand or the repo.
+  gitcmd "$base" "$seg"
+  if ((si < 0)) && [[ "${lines[n + 1]:-}" == '%{' ]]; then
+    notliteral "a substitution before the git subcommand"
+  fi
   if [[ "$seg" =~ ${g}(add|stage)([[:space:]]|$) ]]; then
     added=true
-    forced_add "$dir" "$seg"
+    forced_add "$base" "$seg"
   fi
-  if [[ "$seg" =~ ${g}commit([[:space:]]|$) ]]; then
+  creates_commit "$base" "$seg" || continue
+  [[ -z "$why" ]] || notliteral "$why"
+  ! $gd || notliteral "--git-dir or --work-tree"
+  ! { $gc && $first_cd; } || notliteral "cd and -C"
+  if [[ "${words[si]}" == commit ]]; then
     if [[ "$seg" =~ $commit_bad ]] || $hooks_off; then
       echo 'Blocked: git commit with -n, --no-verify or core.hooksPath is not allowed.' >&2
       exit 2
     fi
-    commit_scope "$dir" "$seg"
-    ! $gitenv || cdir="?"
-    scan "$cdir" "$wide" "$added"
+    commit_scope "$base" "$seg"
+  else
+    cdir="$gdir"
+    wide=false
   fi
+  scan "$cdir" "$wide" "$added"
 done
 exit 0
