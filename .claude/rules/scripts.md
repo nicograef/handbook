@@ -3,6 +3,8 @@ paths:
   - "scripts/**"
   - "templates/**"
   - "plugin/**/*.sh"
+  - "install.sh"
+  - "claude/*.sh"
 ---
 
 # Script and template conventions
