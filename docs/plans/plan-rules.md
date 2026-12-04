@@ -63,11 +63,11 @@
 
 ### Acceptance criteria
 
-- [ ] `d=$(mktemp -d) && printf '#!/usr/bin/env bash\nset -euo pipefail\n. %s/scripts/lib/test-harness.sh\nfail probe\n' "$PWD" > "$d/t.sh" && bash "$d/t.sh"; echo $?` prints `1` last.
-- [ ] `grep -rn '^finish$\|finish()' scripts/` prints nothing.
-- [ ] `grep -lE '^# +(Usage|What it does):' scripts/test-*.sh scripts/lib/*.sh` prints nothing.
-- [ ] `grep -c 'one exception to the global comment rule' .claude/rules/scripts.md` prints 1.
-- [ ] `make check test` exits 0.
+- [x] `d=$(mktemp -d) && printf '#!/usr/bin/env bash\nset -euo pipefail\n. %s/scripts/lib/test-harness.sh\nfail probe\n' "$PWD" > "$d/t.sh" && bash "$d/t.sh"; echo $?` prints `1` last.
+- [x] `grep -rn '^finish$\|finish()' scripts/` prints nothing.
+- [x] `grep -lE '^# +(Usage|What it does):' scripts/test-*.sh scripts/lib/*.sh` prints nothing.
+- [x] `grep -c 'one exception to the global comment rule' .claude/rules/scripts.md` prints 1.
+- [x] `make check test` exits 0.
 
 ## Phase 2: Self-check stages cover untracked files, fail on empty input, share one prose script
 
@@ -100,18 +100,18 @@
 
 ### Acceptance criteria
 
-- [ ] `d=$(mktemp -d) && git clone -q "$PWD" "$d" && git diff HEAD | git -C "$d" apply --allow-empty && printf 'Word %.0s' $(seq 21) > "$d/guides/scratch.md" && echo . >> "$d/guides/scratch.md" && "$d/scripts/check-repo.sh" prose; echo $?` prints `1` last.
-- [ ] `d=$(mktemp -d) && git clone -q "$PWD" "$d" && git diff HEAD | git -C "$d" apply --allow-empty && mkdir -p "$d/docs/plans" && printf 'Gr\303\274\303\237e\n' > "$d/docs/plans/x.md" && "$d/scripts/check-repo.sh" language; echo $?` prints `0` last.
-- [ ] `make help | grep '^contracts:'` prints `contracts: verify the cross-file contracts numbered in check_contracts`.
-- [ ] `grep -cF '[a-z0-9_]*' Makefile` prints 1.
-- [ ] `d=$(mktemp -d) && git clone -q "$PWD" "$d" && git diff HEAD | git -C "$d" apply --allow-empty && sed -i 's/^description: .*/description: >\n  folded text/' "$d/plugin/skills/prog/SKILL.md" && "$d/scripts/check-repo.sh" skills; echo $?` prints `1` last.
-- [ ] `d=$(mktemp -d) && git clone -q "$PWD" "$d" && git diff HEAD | git -C "$d" apply --allow-empty && git -C "$d" mv plugin/skills/prog plugin/skills/prog2 && "$d/scripts/check-repo.sh" skills 2>&1 | grep -c prog2` prints at least 1.
-- [ ] `d=$(mktemp -d) && git clone -q "$PWD" "$d" && git diff HEAD | git -C "$d" apply --allow-empty && sed -i 's|actions/checkout@[0-9a-f]*|actions/checkout@v4|' "$d/.github/workflows/check.yml" && "$d/scripts/check-repo.sh" contracts 2>&1 | grep -c 'not pinned to a 40-hex commit SHA'` prints 1.
-- [ ] `scripts/test-check-docs.sh` exits 0 and prints `test-check-docs: all checks passed`.
-- [ ] `grep -c 'prose_scan()' scripts/check-repo.sh` prints 0 and `grep -c 'check-docs.sh' scripts/check-repo.sh` prints at least 1.
-- [ ] `grep -rn 'enforced by check_prose\|stated in AGENTS.md' scripts plugin/scripts` prints nothing.
-- [ ] `s="$PWD/plugin/scripts/check-docs.sh" && d=$(mktemp -d) && printf 'Word %.0s' $(seq 21) > "$d/a.md" && echo . >> "$d/a.md" && (cd "$d" && "$s" a.md); echo $?` prints a `a.md:1:` line and `1`.
-- [ ] `make check test` exits 0.
+- [x] `d=$(mktemp -d) && git clone -q "$PWD" "$d" && git diff HEAD | git -C "$d" apply --allow-empty && printf 'Word %.0s' $(seq 21) > "$d/guides/scratch.md" && echo . >> "$d/guides/scratch.md" && "$d/scripts/check-repo.sh" prose; echo $?` prints `1` last.
+- [x] `d=$(mktemp -d) && git clone -q "$PWD" "$d" && git diff HEAD | git -C "$d" apply --allow-empty && mkdir -p "$d/docs/plans" && printf 'Gr\303\274\303\237e\n' > "$d/docs/plans/x.md" && "$d/scripts/check-repo.sh" language; echo $?` prints `0` last.
+- [x] `make help | grep '^contracts:'` prints `contracts: verify the cross-file contracts numbered in check_contracts`.
+- [x] `grep -cF '[a-z0-9_]*' Makefile` prints 1.
+- [x] `d=$(mktemp -d) && git clone -q "$PWD" "$d" && git diff HEAD | git -C "$d" apply --allow-empty && sed -i 's/^description: .*/description: >\n  folded text/' "$d/plugin/skills/prog/SKILL.md" && "$d/scripts/check-repo.sh" skills; echo $?` prints `1` last.
+- [x] `d=$(mktemp -d) && git clone -q "$PWD" "$d" && git diff HEAD | git -C "$d" apply --allow-empty && git -C "$d" mv plugin/skills/prog plugin/skills/prog2 && "$d/scripts/check-repo.sh" skills 2>&1 | grep -c prog2` prints at least 1.
+- [x] `d=$(mktemp -d) && git clone -q "$PWD" "$d" && git diff HEAD | git -C "$d" apply --allow-empty && sed -i 's|actions/checkout@[0-9a-f]*|actions/checkout@v4|' "$d/.github/workflows/check.yml" && "$d/scripts/check-repo.sh" contracts 2>&1 | grep -c 'not pinned to a 40-hex commit SHA'` prints 1.
+- [x] `scripts/test-check-docs.sh` exits 0 and prints `test-check-docs: all checks passed`.
+- [x] `grep -c 'prose_scan()' scripts/check-repo.sh` prints 0 and `grep -c 'check-docs.sh' scripts/check-repo.sh` prints at least 1.
+- [x] `grep -rn 'enforced by check_prose\|stated in AGENTS.md' scripts plugin/scripts` prints nothing.
+- [x] `s="$PWD/plugin/scripts/check-docs.sh" && d=$(mktemp -d) && printf 'Word %.0s' $(seq 21) > "$d/a.md" && echo . >> "$d/a.md" && (cd "$d" && "$s" a.md); echo $?` prints a `a.md:1:` line and `1`.
+- [x] `make check test` exits 0.
 
 ## Phase 3: AGENTS.md holds only repo-specific rules and names the gate as CI runs it
 
@@ -139,11 +139,11 @@
 
 ### Acceptance criteria
 
-- [ ] `grep -n 'make check test' AGENTS.md && grep -n 'make -k check test' .github/workflows/check.yml` print one line each.
-- [ ] `grep -c 'indexes every guide\|prose caps\|Verify against the source\|init.lua\|docs/plans\|## Layout\|One document kind' AGENTS.md` prints 0.
-- [ ] `grep -c 'are live\|Bash(<cmd>:\*)\|prompt-audit' AGENTS.md` prints 3.
-- [ ] `grep -c 'make test. runs the fixture tests' README.md` prints 1.
-- [ ] `make check` exits 0.
+- [x] `grep -n 'make check test' AGENTS.md && grep -n 'make -k check test' .github/workflows/check.yml` print one line each.
+- [x] `grep -c 'indexes every guide\|prose caps\|Verify against the source\|init.lua\|docs/plans\|## Layout\|One document kind' AGENTS.md` prints 0.
+- [x] `grep -c 'are live\|Bash(<cmd>:\*)\|prompt-audit' AGENTS.md` prints 3.
+- [x] `grep -c 'make test. runs the fixture tests' README.md` prints 1.
+- [x] `make check` exits 0.
 
 ## Phase 4: Stop hook checks the session's own worktree
 
@@ -164,10 +164,10 @@
 
 ### Acceptance criteria
 
-- [ ] `git log -n 20 --format=%B | grep -cE '^Stop-hook probe: (blocked|not blocked)$'` prints 1.
-- [ ] `jq -r '.hooks.Stop[0].hooks[0].command' .claude/settings.json | grep -c 'rev-parse --show-toplevel'` prints 1.
-- [ ] `w=$(mktemp -d)/wt && git worktree add -q --detach "$w" && printf 'Word %.0s' $(seq 21) > "$w/guides/scratch.md" && echo . >> "$w/guides/scratch.md" && git -C "$w" add guides/scratch.md && jq -n --arg c "$w" '{cwd:$c}' | CLAUDE_PROJECT_DIR="$PWD" bash -c "$(jq -r '.hooks.Stop[0].hooks[0].command' .claude/settings.json)" >/dev/null 2>&1; echo $?; git worktree remove --force "$w"` prints `2`.
-- [ ] `make check` exits 0.
+- [x] `git log -n 20 --format=%B | grep -cE '^Stop-hook probe: (blocked|not blocked)$'` prints 1.
+- [x] `jq -r '.hooks.Stop[0].hooks[0].command' .claude/settings.json | grep -c 'rev-parse --show-toplevel'` prints 1.
+- [x] `w=$(mktemp -d)/wt && git worktree add -q --detach "$w" && printf 'Word %.0s' $(seq 21) > "$w/guides/scratch.md" && echo . >> "$w/guides/scratch.md" && git -C "$w" add guides/scratch.md && jq -n --arg c "$w" '{cwd:$c}' | CLAUDE_PROJECT_DIR="$PWD" bash -c "$(jq -r '.hooks.Stop[0].hooks[0].command' .claude/settings.json)" >/dev/null 2>&1; echo $?; git worktree remove --force "$w"` prints `2`.
+- [x] `make check` exits 0.
 
 ## Phase 5: Rule files match the scripts and drop check-held clauses
 
@@ -194,12 +194,12 @@
 
 ### Acceptance criteria
 
-- [ ] `grep -c '^description' .claude/rules/*.md` prints `:0` for each file.
-- [ ] `grep -n '"claude/\*.sh"\|"install.sh"' .claude/rules/scripts.md` prints two lines.
-- [ ] `grep -c 'survive a failing command\|make test-dockerfiles' .claude/rules/scripts.md` prints 2, and `grep -c 'comments explain why\|Section ──' .claude/rules/scripts.md` prints 0.
-- [ ] `grep -c '150' .claude/rules/guides.md` prints 0.
-- [ ] `grep -n 'is the model\|State intent\|matches the directory\|model-invocable' .claude/rules/skills.md` prints nothing, and `grep -c "third person: what first\|keeps the owner's wording" .claude/rules/skills.md` prints 2.
-- [ ] `make check` exits 0.
+- [x] `grep -c '^description' .claude/rules/*.md` prints `:0` for each file.
+- [x] `grep -n '"claude/\*.sh"\|"install.sh"' .claude/rules/scripts.md` prints two lines.
+- [x] `grep -c 'survive a failing command\|make test-dockerfiles' .claude/rules/scripts.md` prints 2, and `grep -c 'comments explain why\|Section ──' .claude/rules/scripts.md` prints 0.
+- [x] `grep -c '150' .claude/rules/guides.md` prints 0.
+- [x] `grep -n 'is the model\|State intent\|matches the directory\|model-invocable' .claude/rules/skills.md` prints nothing, and `grep -c "third person: what first\|keeps the owner's wording" .claude/rules/skills.md` prints 2.
+- [x] `make check` exits 0.
 
 ## Phase 6: Global rules default subagents to opus and agree with the harness, the gate and real use
 
@@ -248,14 +248,14 @@ One commit per change; every text passes `make prose`.
 
 ### Acceptance criteria
 
-- [ ] `git log -n 40 --format=%B | grep -cE '^Subagent probe: Agent [a-z0-9-]+, Workflow [a-z0-9-]+$'` prints 1.
-- [ ] `a=$(git log -n 40 --format=%B | sed -n 's/^Subagent probe: Agent \([a-z0-9-]*\),.*/\1/p'); if [ "$a" = opus ]; then jq -e '.env.CLAUDE_CODE_SUBAGENT_MODEL=="opus" and .env.CLAUDE_CODE_WORKFLOW_SUBAGENT_MODEL=="opus"' claude/settings.json; else jq -e '.env | has("CLAUDE_CODE_SUBAGENT_MODEL") or has("CLAUDE_CODE_WORKFLOW_SUBAGENT_MODEL") | not' claude/settings.json; fi` prints `true`.
-- [ ] `grep -c 'runs only where I or the plan names it\|outlasts one turn\|pilots one unit\|Multi-source research' claude/global.md` prints 4.
-- [ ] `grep -c 'separate .sonnet. agent\|is a lead\|Slice work with disjoint files\|and ADRs\|make up\|Bluntness\|AI attribution\|one per section\|offer merge\|record the decision\|Waiting on your own\|drafts stay drafts\|^- Never write' claude/global.md` prints 0.
-- [ ] `grep -c "follow the code\|owns a branch\|where you looked\|what I must do first\|enforces it, else a line\|passed the ask test\|A finished branch lands\|copy command\|goes red\|.env.example\|Skip wiring\|instruction file approves" claude/global.md` prints 12.
-- [ ] `jq -r '.autoMode.environment[] | select(startswith("Additional context"))' claude/settings.json | grep -c 'owns a branch'` prints 1.
-- [ ] `test ! -e plugin/skills/debug && ! grep -rn 'nico:debug\|skills/debug' --exclude-dir=.git --exclude-dir=docs .` exits 0.
-- [ ] `make check` exits 0.
+- [x] `git log -n 40 --format=%B | grep -cE '^Subagent probe: Agent [a-z0-9-]+, Workflow [a-z0-9-]+$'` prints 1.
+- [x] `a=$(git log -n 40 --format=%B | sed -n 's/^Subagent probe: Agent \([a-z0-9-]*\),.*/\1/p'); if [ "$a" = opus ]; then jq -e '.env.CLAUDE_CODE_SUBAGENT_MODEL=="opus" and .env.CLAUDE_CODE_WORKFLOW_SUBAGENT_MODEL=="opus"' claude/settings.json; else jq -e '.env | has("CLAUDE_CODE_SUBAGENT_MODEL") or has("CLAUDE_CODE_WORKFLOW_SUBAGENT_MODEL") | not' claude/settings.json; fi` prints `true`.
+- [x] `grep -c 'runs only where I or the plan names it\|outlasts one turn\|pilots one unit\|Multi-source research' claude/global.md` prints 4.
+- [x] `grep -c 'separate .sonnet. agent\|is a lead\|Slice work with disjoint files\|and ADRs\|make up\|Bluntness\|AI attribution\|one per section\|offer merge\|record the decision\|Waiting on your own\|drafts stay drafts\|^- Never write' claude/global.md` prints 0.
+- [x] `grep -c "follow the code\|owns a branch\|where you looked\|what I must do first\|enforces it, else a line\|passed the ask test\|A finished branch lands\|copy command\|goes red\|.env.example\|Skip wiring\|instruction file approves" claude/global.md` prints 12.
+- [x] `jq -r '.autoMode.environment[] | select(startswith("Additional context"))' claude/settings.json | grep -c 'owns a branch'` prints 1.
+- [x] `test ! -e plugin/skills/debug && ! grep -rn 'nico:debug\|skills/debug' --exclude-dir=.git --exclude-dir=docs .` exits 0.
+- [x] `make check` exits 0.
 
 ## Phase 7: Machine rules and memory hold no duplicated rule
 
