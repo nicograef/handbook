@@ -12,7 +12,7 @@ Arguments: `$ARGUMENTS`. The output is a file, never code. `/nico:plan <task or 
 
 - The plan keeps the [skeleton](#plan-skeleton). implement-plan parses `## Phase`, `**Depends on**` and `- [ ]` lines.
 - Paths go in each phase's Context and What to build. The concurrency test compares them pairwise.
-- Phases meant to run in parallel touch disjoint files. Choke files (indexes, lockfiles, migrations) stay in one phase.
+- Phases meant to run in parallel touch disjoint files. Choke files stay in one phase; implement-plan's [concurrency test](../implement-plan/SKILL.md#concurrency-test) lists them.
 - A refactor that fans across the tree runs expand, migrate, contract. Expand adds the new form beside the old.
   Migrate phases are batched per package, parallel on disjoint files. Contract removes the old form and depends on every migrate phase.
 - Each criterion is verified by one targeted command. An existing gate, test or command output comes first.
