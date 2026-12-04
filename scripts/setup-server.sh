@@ -10,11 +10,13 @@
 # Rerun on a set-up host, as USERNAME in its handbook clone; root has no login by then.
 # The keys in authorized_keys and the user's password stay, so neither value is needed.
 # Every run records its host-shaping Configuration in /etc/handbook-host.env, and a rerun reuses it.
-# Pass a value only to change it, such as INSTALL_DOCKER=true; the run records the new value.
+# Pass a value only to change it; the run records the new value.
+# Narrowing EXTRA_UFW_PORTS or setting INSTALL_DOCKER=false on a set-up host is manual; the audit's FAIL line names the command.
 # Every run writes HOST_ROLE to /etc/handbook-role; a dev or agent server declares itself with HOST_ROLE=dev.
 # The rerun upgrades every package and restarts ssh, fail2ban and an upgraded Docker: run it in a maintenance window.
 #   git -C ~/r/handbook pull --ff-only && cd ~/r/handbook
 #   sudo scripts/setup-server.sh
+#   sudo INSTALL_DOCKER=true scripts/setup-server.sh   # changes one recorded value
 #
 # What it does:
 #   0. Write HOST_ROLE to /etc/handbook-role, which setup-dev-machine.sh refuses unless it says dev,
@@ -65,7 +67,7 @@ read_host_config() {
     if [[ "$value" == "''" ]]; then value=""; else value="${value//\\ / }"; fi
     if [[ -z "$key" || ! -v "HOST_CONFIG_PATTERN[$key]" || "$(printf '%s=%q' "$key" "$value")" != "$line" \
           || ! "$value" =~ ${HOST_CONFIG_PATTERN[$key]} ]]; then
-      HOST_CONFIG_ERROR="$file: $(printf '%q' "$line") is not a recorded Configuration value; fix or delete the file"
+      HOST_CONFIG_ERROR="$file: $(printf '%q' "$line") is not a recorded Configuration value; fix that line"
       return 1
     fi
     [[ -v "found[$key]" ]] || order+=("$key")
@@ -110,7 +112,7 @@ DRY_RUN="${DRY_RUN:-false}"                      # set to "true" or pass --dry-r
 REPORT_HEALTH_SRC="$SCRIPT_DIR/report-health.sh"   # installed as /usr/local/bin/report-health
 
 usage() {
-  printf 'usage: [HOST_ROLE=prod|dev] %s [--dry-run]; the header lists every Configuration value\n' "$0" >&2
+  printf 'usage: [sudo] [HOST_ROLE=prod|dev] [INSTALL_DOCKER=true|false] %s [--dry-run]; the header lists every Configuration value\n' "$0" >&2
 }
 
 log() { printf '\n\033[1;34m▸ %s\033[0m\n' "$1"; }

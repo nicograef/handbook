@@ -47,7 +47,7 @@ read_host_config() {
     if [[ "$value" == "''" ]]; then value=""; else value="${value//\\ / }"; fi
     if [[ -z "$key" || ! -v "HOST_CONFIG_PATTERN[$key]" || "$(printf '%s=%q' "$key" "$value")" != "$line" \
           || ! "$value" =~ ${HOST_CONFIG_PATTERN[$key]} ]]; then
-      HOST_CONFIG_ERROR="$file: $(printf '%q' "$line") is not a recorded Configuration value; fix or delete the file"
+      HOST_CONFIG_ERROR="$file: $(printf '%q' "$line") is not a recorded Configuration value; fix that line"
       return 1
     fi
     [[ -v "found[$key]" ]] || order+=("$key")
@@ -228,7 +228,7 @@ if needs_root "ufw"; then
   if [[ -z "$missing" && -z "$extra" ]]; then
     verdict ok "ufw rules" "expected $(paste -sd ',' <<<"$expected"), read the same"
   else
-    verdict FAIL "ufw rules" "missing: ${missing:-none}; not in EXTRA_UFW_PORTS: ${extra:-none}"
+    verdict FAIL "ufw rules" "missing: ${missing:-none}; not in EXTRA_UFW_PORTS: ${extra:-none}; remove one with sudo ufw delete allow <port>"
     printf '%s\n' "$rules" | raw
   fi
 fi
@@ -283,7 +283,7 @@ if [[ "$INSTALL_DOCKER" != true ]]; then
   if ! command -v docker >/dev/null; then
     verdict ok "docker" "expected absent (INSTALL_DOCKER=false), read no docker binary"
   elif [[ "$state" == active ]]; then
-    verdict FAIL "docker" "expected absent or inactive (INSTALL_DOCKER=false), read active"
+    verdict FAIL "docker" "expected absent or inactive (INSTALL_DOCKER=false), read active; stop it with sudo systemctl disable --now docker.socket docker containerd"
   else
     verdict ok "docker" "expected absent or inactive (INSTALL_DOCKER=false), read installed and ${state:-unknown}"
   fi
