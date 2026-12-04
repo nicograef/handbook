@@ -97,7 +97,7 @@ SNAPS=("node $NODE_CHANNEL" "go latest/stable" "nvim latest/stable")
 NPM_TOOLS=(pnpm)
 NPM_SERVERS=(typescript bash-language-server yaml-language-server vscode-langservers-extracted prettier tree-sitter-cli)
 UV_TOOLS=(ruff ty)
-GO_TOOLS=(golang.org/x/tools/gopls) # go install builds each into ~/go/bin
+GO_TOOLS=(golang.org/x/tools/gopls) # go install builds each into go_bin_dir
 declare -A GO_TOOL_LATEST=()
 NPM_ALLOW_SCRIPTS="pnpm,tree-sitter-cli" # their install scripts put the native binary in place
 
@@ -467,8 +467,15 @@ fix_uvtools() {
   done
 }
 
+# go_bin_dir — where go install puts binaries: GOBIN, else the first GOPATH entry's bin.
+go_bin_dir() {
+  local dir
+  dir="$(as_user go env GOBIN 2>/dev/null || true)"
+  if [[ -z "$dir" ]]; then dir="$(as_user go env GOPATH 2>/dev/null || true)" dir="${dir%%:*}/bin"; fi
+  printf '%s' "$dir"
+}
 # go_tool_version <tool> — the module version of the installed binary, empty when it is absent.
-go_tool_version() { as_user go version -m "$TARGET_HOME/go/bin/${1##*/}" 2>/dev/null | awk '$1 == "mod" {print $3}' || true; }
+go_tool_version() { as_user go version -m "$(go_bin_dir)/${1##*/}" 2>/dev/null | awk '$1 == "mod" {print $3}' || true; }
 check_gotools() {
   local t current latest
   if ! user_has go; then flag MISSING "go; install it first"; return; fi

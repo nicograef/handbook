@@ -145,6 +145,8 @@ case "$name" in
   go)
     case "$1" in
       install) t="${2%@*}"; mkdir -p "$FIX/home/go/bin"; ln -sf "$FIX/stub" "$FIX/home/go/bin/${t##*/}" ;;
+      # GOBIN is unset, so go install builds into GOPATH's bin.
+      env) [[ "$2" == GOPATH ]] && echo "$FIX/home/go" ;;
       version) if [[ "$2" == -m ]]; then [[ -e "$3" ]] && printf '\tmod\tgolang.org/x/tools/gopls\tv1.0.0\th1:x=\n'; exit 0; fi
         echo 'go version go1.99.0 linux/amd64' ;;
     esac ;;
@@ -230,7 +232,7 @@ export USER_PATH="$HOME_DIR/.local/bin:$FIX/usr-local/bin:$FIX/bin:$FIX/sysbin"
 SCRIPT="$CLONE/scripts/setup-dev-machine.sh"
 # What a --check on a fresh machine may call: reads only.
 READS='^(dpkg-query .*|apt list .*|snap (list|refresh --list).*|id .*|curl .*(pypi|api\.github|proxy\.golang\.org)[^ ]*'
-READS+='|git (-C [^ ]+ (rev-parse HEAD|remote get-url origin)|config --global [a-zA-Z.-]+)|fc-list .*|gh auth status( .*)?|pipx list --short|go version -m .*)$'
+READS+='|git (-C [^ ]+ (rev-parse HEAD|remote get-url origin)|config --global [a-zA-Z.-]+)|fc-list .*|gh auth status( .*)?|pipx list --short|go (version -m|env) .*)$'
 # What a fix calls: a rerun on a matching machine must call none of them.
 WRITES='^(apt-get (install|remove)|snap (install|refresh [a-z])|usermod|ssh-keygen|gh (auth (login|refresh)|ssh-key add)|pipx (install|upgrade)|npm (config set|install)|uv tool (install|upgrade)|go install|claude plugin (install|marketplace)|curl -fsSL|nvim --headless|git (config --global [a-zA-Z.-]+ .|remote set-url)|fc-cache)'
 
