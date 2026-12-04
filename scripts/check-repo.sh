@@ -75,10 +75,21 @@ while IFS= read -r -d '' path; do
   TRACKED[$path]=1
 done < <(git ls-files -z)
 
-# tracked prints every tracked path matching one of the globs $@, where * also matches /.
-tracked() {
+# The content stages read what a session wrote: tracked and untracked unignored paths on disk.
+# Untracked work files under docs/ wait until they are tracked.
+CONTENT_LIST=()
+while IFS= read -r -d '' path; do
+  [[ -e "$path" ]] || continue
+  [[ -v "TRACKED[$path]" || "$path" != docs/* ]] || continue
+  CONTENT_LIST+=("$path")
+done < <(git ls-files -z --cached --others --exclude-standard)
+
+# list_glob prints every path of array $1 matching one of the globs after it, where * also matches /.
+list_glob() {
+  local -n list="$1"
+  shift
   local path glob
-  for path in "${TRACKED_LIST[@]}"; do
+  for path in "${list[@]}"; do
     for glob; do
       # shellcheck disable=SC2053 # the right side is a glob on purpose
       if [[ "$path" == $glob ]]; then printf '%s\n' "$path"; break; fi
@@ -86,14 +97,22 @@ tracked() {
   done
 }
 
-tracked_md() {
-  tracked '*.md'
+tracked() {
+  list_glob TRACKED_LIST "$@"
 }
 
-# prose_md lists the Markdown files subject to the prose caps: tracked_md minus the
+content() {
+  list_glob CONTENT_LIST "$@"
+}
+
+content_md() {
+  content '*.md'
+}
+
+# prose_md lists the Markdown files subject to the prose caps: content_md minus the
 # transient plan artifacts under docs/plans/.
 prose_md() {
-  tracked_md | grep -v '^docs/plans/'
+  content_md | grep -v '^docs/plans/'
 }
 
 # strip_code blanks fenced code blocks and removes inline backtick spans from stdin so
@@ -168,7 +187,7 @@ check_links() {
         log "dead anchor in $file -> $target: no heading with slug #$anchor"
       fi
     done < <(md_links "$file")
-  done < <(tracked_md)
+  done < <(content_md)
 }
 
 ## lint: run shellcheck on every tracked shell script
@@ -177,11 +196,13 @@ check_lint() {
     log "shellcheck not installed"
     return
   fi
-  local script out scripts=()
-  while IFS= read -r script; do
-    [[ -e "$script" ]] && scripts+=("$script")
-  done < <(tracked 'scripts/*.sh' 'install.sh' 'claude/*.sh' 'templates/*.sh' \
+  local out scripts=()
+  mapfile -t scripts < <(content 'scripts/*.sh' 'install.sh' 'claude/*.sh' 'templates/*.sh' \
                     'dotfiles/.bash_aliases' 'plugin/scripts/*.sh' 'plugin/skills/*/*.sh')
+  if (( ${#scripts[@]} == 0 )); then
+    log "no shell script found to lint"
+    return
+  fi
   # One file per process, so each report reaches the pipe in one write; -x follows scripts/lib.
   if ! out="$(printf '%s\0' "${scripts[@]}" | xargs -0 -n1 -P"$(nproc)" shellcheck -x 2>&1)"; then
     log "shellcheck failed"
@@ -202,7 +223,7 @@ check_readme() {
     linked[$target]=1
   done < <(md_links "$readme")
 
-  # Every tracked file in an index dir must appear in the README, or its folder for INDEX_FOLDERS.
+  # Every file in an index dir must appear in the README, or its folder for INDEX_FOLDERS.
   local index_globs=()
   for d in "${INDEX_DIRS[@]}"; do index_globs+=("$d/*"); done
   while IFS= read -r file; do
@@ -210,7 +231,7 @@ check_readme() {
       [[ "$file" == "$d/"* ]] && continue 2
     done
     [[ -v "linked[$file]" ]] || log "not indexed in README.md: $file"
-  done < <(tracked "${index_globs[@]}")
+  done < <(content "${index_globs[@]}")
   for d in "${INDEX_FOLDERS[@]}"; do
     [[ -v "linked[$d/]" ]] || log "not indexed in README.md: $d/"
   done
@@ -509,7 +530,7 @@ check_language() {
     if LC_ALL=C.UTF-8 grep -qP '[äöüßÄÖÜ]' "$file" 2>/dev/null; then
       log "German prose (umlaut/eszett) outside allow-list: $file"
     fi
-  done < <(tracked_md)
+  done < <(content_md)
 }
 
 ## skills: verify every skill but audiobook stays model-invocable and its description within the cap
