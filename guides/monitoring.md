@@ -2,7 +2,7 @@
 
 Stand up external monitoring for a single-VPS stack on [Better Stack](https://betterstack.com/)'s free plan.
 One HTTPS uptime monitor watches the site; cron heartbeats watch backup, server health and TLS expiry.
-On-host history and a read-only report: [host-history.md](host-history.md), [host-report.md](host-report.md).
+On-host history and a read-only report: [linux-services.md](../reference/linux-services.md#resource-usage), [host-report.md](host-report.md).
 
 ## Prerequisites
 

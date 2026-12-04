@@ -323,6 +323,18 @@ if [[ "$(findmnt -no FSTYPE /tmp 2>/dev/null)" == tmpfs ]]; then
   verdict note "/tmp" "tmpfs: everything written there is RAM; for build or agent workloads mask tmp.mount"
 fi
 
+section "sysstat"
+for unit in sysstat.service sysstat-collect.timer; do
+  state="$(systemctl is-active "$unit" 2>/dev/null)"
+  [[ "$state" == active ]] && v=ok || v=FAIL
+  verdict "$v" "$unit" "expected active, read ${state:-unknown}"
+done
+dropin=/etc/systemd/system/sysstat-collect.timer.d/50-every-minute.conf
+grep -qsx 'OnCalendar=\*:\*:00' "$dropin" && v=ok || v=FAIL
+verdict "$v" "sysstat every minute" "expected OnCalendar=*:*:00 in $dropin, $([[ $v == ok ]] && echo found || echo 'read none')"
+grep -qsx 'HISTORY=28' /etc/sysstat/sysstat && v=ok || v=FAIL
+verdict "$v" "sysstat history" "expected HISTORY=28 in /etc/sysstat/sysstat, $([[ $v == ok ]] && echo found || echo 'read none')"
+
 section "locales"
 lang="$(awk -F= '$1 == "LANG" { gsub(/"/, "", $2); print $2 }' /etc/default/locale 2>/dev/null)"
 [[ "$lang" == "$SYSTEM_LOCALE" ]] && v=ok || v=FAIL

@@ -7,7 +7,7 @@ For that key the server runs one fixed command, never a shell, and the command a
 
 - A server provisioned per [provision-server.md](provision-server.md), with SSH as `<user>` and `sudo`.
 - report-health at `/usr/local/bin/report-health`, as provisioning installs it, for the `checks` request.
-- The sysstat record of [host-history.md](host-history.md), for the `history` request.
+- The sysstat record provisioning keeps ([linux-services.md](../reference/linux-services.md#resource-usage)), for the `history` request.
 - Your own login key behind a passphrase; [Why each client option](#why-each-client-option) says why.
 
 ## Set up the report key

@@ -42,7 +42,7 @@ The health-ping heartbeat alerts once `/var/run/reboot-required` is 14 days old;
    Expected: four rows with a `RECLAIMABLE` column. A large figure is the cue to run `docker image prune -af`, as [Update](deploy.md#update) does.
    The `postgres-data` volume is **not** reclaimable and stays.
 
-4. **Read the month's disk fill and memory** from the record of [host-history.md](host-history.md), the oldest kept day against today:
+4. **Read the month's disk fill and memory** from the [sysstat record](../reference/linux-services.md#resource-usage), the oldest kept day against today:
 
    ```bash
    oldest="$(ls -tr /var/log/sysstat/sa[0-9][0-9] | head -n 1)"

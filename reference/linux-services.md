@@ -25,7 +25,7 @@ Docker-published ports bypass UFW, so only the reverse proxy publishes ports ([D
 ## Resource usage
 
 The monthly check that reads these thresholds: [maintenance.md](../guides/maintenance.md#monthly-checklist).
-`iostat` and `sar` come with sysstat, installed per [host-history.md](../guides/host-history.md#record-every-minute).
+`iostat` and `sar` come with sysstat, installed by [setup-server.sh](../scripts/setup-server.sh).
 
 ```bash
 sudo apt install btop ncdu   # the live view and the disk browser; the rest ships with Debian and Ubuntu
@@ -41,7 +41,7 @@ sudo apt install btop ncdu   # the live view and the disk browser; the rest ship
 | Top processes     | `ps aux --sort=-%cpu \| head`  | `%CPU`, `RSS`               | one process pins a core for hours |
 | Everything live   | `btop`                         | one panel per resource      |                                   |
 
-History, once [host-history.md](../guides/host-history.md) records it; `-f /var/log/sysstat/saDD` reads day `DD`:
+History, which [setup-server.sh](../scripts/setup-server.sh) records every minute for 28 days; `-f /var/log/sysstat/saDD` reads day `DD`:
 
 | Resource | Command | Read | Act when |
 | --- | --- | --- | --- |

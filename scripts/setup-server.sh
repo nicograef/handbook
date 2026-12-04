@@ -24,6 +24,7 @@
 #   1. System update & base packages
 #   1b. Swapfile (auto-sized from RAM, capped at 8G); appends it to /etc/fstab
 #   1c. Locales: the system's LANG and those the operator's SSH client forwards
+#   1d. sysstat: an every-minute record kept 28 days, read with sar
 #   2. Create non-root user with sudo and lingering
 #   3. SSH hardening (pubkey only, no root login) via a drop-in
 #   4. UFW firewall
@@ -243,6 +244,40 @@ done
 run locale-gen
 # A stock image sets LANG=C.UTF-8 in /etc/default/locale.
 run update-locale "LANG=$SYSTEM_LOCALE"
+
+# ── 1d. Host history (sysstat) ──────────────────────────────────────────────
+# Records CPU, memory, load, disk, network and filesystem fill every minute for 28 days; sar reads it back.
+# A data file keeps the activities it was created with, so the settings go in before the install.
+#   HISTORY=28: four weeks to compare; above 28, sadc names files saYYYYMMDD instead of saDD.
+#   COMPRESSAFTER=31: sadf cannot read an xz file; past HISTORY, none is ever compressed.
+#   -S XDISK: adds the partition and filesystem statistics sar -F reads.
+#   Every minute: a ten-minute mean hides a one-minute spike. The empty OnCalendar= clears the shipped schedule.
+#   ENABLED: nothing collects until it is true. Once /etc/default/sysstat exists, it overrides the debconf answer.
+log "Configuring sysstat"
+run install -d -m 755 /etc/sysstat /etc/systemd/system/sysstat-collect.timer.d
+write_file /etc/sysstat/sysstat <<'EOF'
+HISTORY=28
+COMPRESSAFTER=31
+SADC_OPTIONS="-S XDISK"
+SA_DIR=/var/log/sysstat
+ZIP="xz"
+DELAY_RANGE=0
+UMASK=0022
+EOF
+write_file /etc/systemd/system/sysstat-collect.timer.d/50-every-minute.conf <<'EOF'
+[Timer]
+OnCalendar=
+OnCalendar=*:*:00
+EOF
+run debconf-set-selections <<<'sysstat sysstat/enable boolean true'
+apt_get install -y sysstat
+if ! grep -qsx 'ENABLED="true"' /etc/default/sysstat; then
+  run sed -i 's/^ENABLED=.*/ENABLED="true"/' /etc/default/sysstat
+  run dpkg-reconfigure -f noninteractive sysstat </dev/null
+fi
+run systemctl daemon-reload
+run systemctl restart sysstat-collect.timer
+run systemctl start sysstat.service
 
 # ── 2. Create non-root user ─────────────────────────────────────────────────
 log "Creating user '$USERNAME'"

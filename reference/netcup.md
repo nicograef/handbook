@@ -77,7 +77,7 @@ Whether `customScript` runs as root at first boot is unverified.
 | Shape | A map from an ISO-8601 timestamp to the values per CPU, disk or interface |
 | Covers | CPU, disk and network series |
 | Not covered | Memory, swap, filesystem fill and processes: the spec has no endpoint for them |
-| Inside view | sysstat on the host records them every minute: [host-history.md](../guides/host-history.md) |
+| Inside view | sysstat on the host records them every minute: [linux-services.md](linux-services.md#resource-usage) |
 
 ## Snapshots are not backups
 
