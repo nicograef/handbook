@@ -7,7 +7,6 @@ Two or more plans run as one programme. The orchestrator plans, dispatches, revi
 - Status rows move only in a landing commit or a commit that changes a plan. A dispatch, a re-slice or a note waits for the next such commit; the scratchpad holds it meanwhile. A Note cell names the blocker alone.
 - A lane agent returns at 30 minutes or where its phases end, with what verifies committed. Resume it by SendMessage.
 - The orchestrator reserves migration numbers in landing order and names them in each brief.
-- One gate per lane on one host exhausts memory. Wrap every gate in one host-wide `flock` and cap the test workers.
 - A committed append-only artefact can outgrow the git host's file-size cap. Shard it per key before the first landing.
 - Spend follows the [global irreversible-work rule](../../../claude/global.md#models-and-subagents). A diff the owner must read stays in its own commit until read.
 
@@ -21,7 +20,7 @@ Two or more plans run as one programme. The orchestrator plans, dispatches, revi
 6. Write `common.md` and one `<lane>/brief.md` per lane under `../<repo>-wt/w<wave>/`. Lane logs live there; a lane's report is its final message.
 7. Arm the [lead job](lead.md#upkeep). Spawn one `general-purpose` agent per lane on `opus` in one message. Its prompt names the two brief paths only.
 8. Review each lane report as [lead.md](lead.md#dispatch-and-review) says.
-9. Land in wave order, smallest surface first, as [lead.md](lead.md#landing) says. The gate runs detached, against the lane's store, under the lock.
+9. Land in wave order, smallest surface first, as [lead.md](lead.md#landing) says. The gate runs detached, against the lane's store.
 10. A rebase bringing a lower migration number re-initialises the lane's store.
 11. The landing commit flips the lane's Status rows with sha and migrations, and ticks the criteria the reviewed report proves.
 12. A lane waiting for another starts from the new base with its own brief.
