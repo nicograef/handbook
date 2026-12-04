@@ -43,8 +43,7 @@ case "$name" in
   dpkg-query)
     pkg="${*: -1}"
     if [[ "$*" == *Version* ]]; then [[ -f "$S/$pkg" ]] && printf '26.1.0-1nodesource1'; exit 0; fi
-    if [[ "$pkg" == neovim ]]; then printf 'unknown ok not-installed'
-    elif [[ -f "$S/$pkg" || ( " gh gitleaks nodejs docker-ce xwayland xserver-xorg-core " != *" $pkg "* && -f "$S/apt" ) ]]; then
+    if [[ -f "$S/$pkg" || ( " gh gitleaks nodejs neovim docker-ce xwayland xserver-xorg-core " != *" $pkg "* && -f "$S/apt" ) ]]; then
       printf 'install ok installed'
     else exit 1; fi ;;
   apt) echo 'Listing...'; cat "$S/upgradable" 2>/dev/null ;;
@@ -58,12 +57,14 @@ case "$name" in
     [[ -f "$S/nosnap" ]] && exit 127
     case "$1" in
       list)
-        [[ -f "$S/snaps" ]] || exit 1
-        channel=latest/stable; [[ "$2" == node ]] && channel=26/stable
+        [[ -f "$S/snap-$2" ]] || exit 1
+        # $S/nodechannel: the node snap tracks another channel.
+        channel=latest/stable; [[ "$2" == node ]] && channel="$(cat "$S/nodechannel" 2>/dev/null || echo 26/stable)"
         printf 'Name Version Rev Tracking Publisher Notes\n%s 1 1 %s pub classic\n' "$2" "$channel" ;;
       install|refresh)
         [[ "$2" == --list ]] && { echo 'All snaps up to date.'; exit 0; }
-        touch "$S/snaps"; [[ "$2" == node ]] && appear npm; [[ "$2" == nvim ]] && appear nvim; [[ "$2" == go ]] && appear go ;;
+        [[ "$1 $2" == "refresh node" ]] && rm -f "$S/nodechannel"
+        touch "$S/snap-$2"; [[ "$2" == node ]] && appear npm; [[ "$2" == nvim ]] && appear nvim; [[ "$2" == go ]] && appear go ;;
     esac ;;
   id)
     if [[ "$1" == -nG ]]; then [[ -f "$S/docker" ]] && echo "$2 docker" || echo "$2"; exit 0; fi
@@ -99,8 +100,9 @@ case "$name" in
     echo "ssh-ed25519 AAAAFIXTUREKEY fixture" > "$2.pub" ;;
   gh)
     # $S/scopes holds the active token's scopes, one per line, $S/otherscopes an inactive account's;
-    # login and refresh take them from -s, the last argument.
-    has() { grep -qx "$1" "$S/scopes" 2>/dev/null; }
+    # login and refresh take them from -s, the last argument; --remove-scopes drops them.
+    # has <family> [levels] — a scope of the family at one of the levels, read:/write:/admin: by default.
+    has() { grep -qxE "(${2:-read|write|admin}):$1" "$S/scopes" 2>/dev/null; }
     scopes() { paste -sd, "$1" 2>/dev/null | sed 's/,/, /g'; }
     # list_type <type> <scope> — one key type's rows, or gh's warning when the scope or $S/<type>down denies it.
     list_type() {
@@ -123,15 +125,19 @@ case "$name" in
           echo "  - Token scopes: $(sed "s/.*/'&'/" "$S/scopes" 2>/dev/null | paste -sd,)"
           [[ -f "$S/otherscopes" ]] && echo "  - Active account: false"$'\n'"  - Token scopes: $(sed "s/.*/'&'/" "$S/otherscopes" | paste -sd,)"
         fi ;;
-      "auth login"|"auth refresh") touch "$S/ghauth"; tr , '\n' <<<"${*: -1}" >> "$S/scopes" ;;
+      "auth login"|"auth refresh")
+        touch "$S/ghauth"
+        if [[ "${*: -2:1}" == --remove-scopes ]]; then
+          grep -vxF -f <(tr , '\n' <<<"${*: -1}") "$S/scopes" > "$S/scopes.new" || true; mv "$S/scopes.new" "$S/scopes"
+        else tr , '\n' <<<"${*: -1}" >> "$S/scopes"; fi ;;
       "ssh-key list")
         [[ -f "$S/listdown" ]] && { echo 'warning:  HTTP 502: Bad Gateway (https://api.github.com/user/keys)' >&2; exit 1; }
         fails=0
-        list_type authentication admin:public_key || fails=$((fails + 1))
-        list_type signing admin:ssh_signing_key || fails=$((fails + 1))
+        list_type authentication public_key || fails=$((fails + 1))
+        list_type signing ssh_signing_key || fails=$((fails + 1))
         [[ "$fails" -lt 2 ]] || exit 1 ;;
       "ssh-key add")
-        if [[ "$5" == signing ]]; then has admin:ssh_signing_key || exit 1; else has admin:public_key || exit 1; fi
+        if [[ "$5" == signing ]]; then has ssh_signing_key 'write|admin' || exit 1; else has public_key 'write|admin' || exit 1; fi
         printf 'title\tssh-ed25519 AAAAFIXTUREKEY\tdate\t1\t%s\n' "$5" >> "$S/keys" ;;
     esac ;;
   pipx)
@@ -338,16 +344,21 @@ run 'Fixture User\nfixture@example.com\n\n' --yes
 if [[ "$rc" -eq 0 ]]; then log "fresh --yes -> exit 0"; else fail "fresh --yes: rc $rc: $(cat "$OUT")"; fi
 in_order "apt-get install -y git" "xz-utils xclip" "apt-get install -y --no-upgrade docker.io docker-compose-v2 docker-buildx" \
   "apt-get install -y gh" "curl -fsSL https://github.com/gitleaks/gitleaks/releases/download/v$GL_VERSION/$GL_FILE" \
-  "snap install node --classic --channel=26/stable" \
+  "snap install node --classic --channel=26/stable" "snap install chromium --channel=latest/stable" \
   "usermod -aG docker" "ssh-keygen -t ed25519 -C fixture@example.com" \
-  "gh auth login -h github.com -p ssh --skip-ssh-key -s admin:public_key,admin:ssh_signing_key" "pipx install --force uv" \
+  "gh auth login -h github.com -p ssh --skip-ssh-key -s read:public_key,read:ssh_signing_key" "pipx install --force uv" \
   "npm config set prefix $HOME_DIR/.local" \
   "npm config set allow-scripts=pnpm,tree-sitter-cli --location=user" "uv tool install ruff" "go install golang.org/x/tools/gopls@latest" "curl -fsSL https://github.com/artempyanykh/marksman" "claude plugin install" \
+  "gh auth refresh -h github.com -s write:public_key,write:ssh_signing_key" \
   "gh ssh-key add $HOME_DIR/.ssh/id_ed25519.pub --type authentication" \
-  "gh ssh-key add $HOME_DIR/.ssh/id_ed25519.pub --type signing" "nvim --headless"
+  "gh ssh-key add $HOME_DIR/.ssh/id_ed25519.pub --type signing" \
+  "gh auth refresh -h github.com --remove-scopes write:public_key,write:ssh_signing_key" "nvim --headless"
 log "--yes -> fixes run in item order"
-if grep -q '^gh auth refresh' "$CALLS"; then fail "--yes asked for a second gh approval"
-else log "--yes -> the gh login carries the key scopes"; fi
+if [[ "$(grep -c '^gh auth refresh' "$CALLS")" -eq 2 && "$(sort "$STATE/scopes" | paste -sd' ')" == 'read:public_key read:ssh_signing_key' ]]; then
+  log "--yes -> write scopes only around the upload, the token keeps read"
+else fail "--yes gh scopes: $(grep '^gh auth refresh' "$CALLS"); token: $(paste -sd' ' "$STATE/scopes")"; fi
+if grep -q '^snap install chromium --classic' "$CALLS"; then fail "--yes installed chromium classic"
+else log "desktop --yes -> chromium strictly confined"; fi
 # The script's default USER_PATH is what .bash_aliases makes of Ubuntu's PATH; /usr/local/go/bin joins only where it exists.
 # shellcheck disable=SC2016 # the new shell expands $PATH
 path="$(env -i HOME="$HOME_DIR" PATH=/usr/local/bin:/usr/bin:/bin:/snap/bin bash -c '. ~/.bash_aliases >/dev/null 2>&1; echo "$PATH"')"
@@ -445,7 +456,7 @@ grep -F authentication "$STATE/keys" > "$STATE/keys.auth" && mv "$STATE/keys.aut
 printf 'repo\n' > "$STATE/scopes"
 rm -r "$HOME_DIR/.local/share/fonts/nerd"
 run '\n' --yes
-refreshes="$(grep -c '^gh auth refresh -h github.com -s admin:public_key,admin:ssh_signing_key$' "$CALLS" || true)"
+refreshes="$(grep -c '^gh auth refresh -h github.com -s read:public_key,read:ssh_signing_key$' "$CALLS" || true)"
 adds="$(grep '^gh ssh-key add' "$CALLS" || true)"
 if [[ "$rc" -eq 0 && "$refreshes" -eq 1 && "$adds" == *"--type signing"* && "$adds" != *authentication* ]] \
   && grep -q '^hostname' "$CALLS"; then
@@ -458,9 +469,9 @@ else fail "no new-login notice after the font fix: $(cat "$OUT")"; fi
 #     holding them: the row names the scopes, and --yes asks no title and adds nothing.
 for other in none scoped; do
   printf 'repo\n' > "$STATE/scopes"
-  if [[ "$other" == scoped ]]; then printf 'admin:public_key\nadmin:ssh_signing_key\n' > "$STATE/otherscopes"; fi
+  if [[ "$other" == scoped ]]; then printf 'read:public_key\nread:ssh_signing_key\n' > "$STATE/otherscopes"; fi
   run '' --check
-  if grep -qE '^WRONG .*lacks admin:public_key admin:ssh_signing_key' "$OUT"; then log "scopeless login, other account $other --check -> names the scopes"
+  if grep -qE '^WRONG .*lacks read:public_key read:ssh_signing_key' "$OUT"; then log "scopeless login, other account $other --check -> names the scopes"
   else fail "scopeless login, other account $other --check: $(cat "$OUT")"; fi
   run 'ne\n' --yes
   if [[ "$rc" -eq 0 ]] && ! grep -qE '^(gh ssh-key add|hostname)' "$CALLS"; then
@@ -526,6 +537,37 @@ else fail "old gitleaks --check: rc $rc: $(cat "$OUT")"; fi
 run '' --yes
 if [[ "$rc" -eq 0 && "$("$FIX/usr-local/bin/gitleaks" version)" == "$GL_VERSION" ]]; then log "old gitleaks --yes -> pinned release"
 else fail "old gitleaks --yes: rc $rc: $(cat "$OUT")"; fi
+
+# 5h. A token with only the read scopes, or a legacy admin one, lists the keys: GitHub keys ok, nothing refreshed.
+for scopes in 'read:public_key read:ssh_signing_key' 'admin:public_key admin:ssh_signing_key'; do
+  tr ' ' '\n' <<<"repo $scopes" > "$STATE/scopes"
+  run '' --yes
+  if [[ "$rc" -eq 0 ]] && grep -qE '^ok +GitHub keys' "$OUT" && ! grep -q '^gh auth refresh' "$CALLS"; then
+    log "token with $scopes -> GitHub keys ok, no refresh"
+  else fail "token with $scopes: rc $rc: $(cat "$OUT")"; fi
+done
+
+# 5i. An apt neovim beside the snap: WRONG, kept on an empty answer, removed after a yes.
+touch "$STATE/neovim"
+run '' --check
+if [[ "$rc" -eq 1 ]] && grep -qE '^WRONG +no apt neovim +apt neovim' "$OUT"; then log "apt neovim --check -> WRONG"
+else fail "apt neovim --check: rc $rc: $(cat "$OUT")"; fi
+run '' --yes
+if [[ "$rc" -eq 1 && -f "$STATE/neovim" ]] && ! grep -q '^apt-get remove' "$CALLS"; then log "apt neovim, no answer -> kept"
+else fail "apt neovim, no answer: rc $rc: $(cat "$OUT")"; fi
+run 'y\n' --yes
+if [[ "$rc" -eq 0 && ! -f "$STATE/neovim" ]] && grep -qx 'apt-get remove -y neovim' "$CALLS"; then log "apt neovim, yes -> removed"
+else fail "apt neovim, yes: rc $rc: $(cat "$OUT")"; fi
+
+# 5j. The node snap on another channel: WRONG with both channels, and --yes switches it.
+echo 24/stable > "$STATE/nodechannel"
+run '' --check
+if [[ "$rc" -eq 1 ]] && grep -qE '^WRONG +snaps +node tracks 24/stable, not 26/stable' "$OUT"; then log "node on 24/stable --check -> WRONG"
+else fail "node on 24/stable --check: rc $rc: $(cat "$OUT")"; fi
+run '' --yes
+if [[ "$rc" -eq 0 && ! -f "$STATE/nodechannel" ]] && grep -qx 'snap refresh node --channel=26/stable' "$CALLS"; then
+  log "node on 24/stable --yes -> switched to 26/stable"
+else fail "node on 24/stable --yes: rc $rc: $(cat "$OUT")"; fi
 
 # 6. A broken snap probe stops the run with its name, never silently.
 touch "$STATE/nosnap"
@@ -595,8 +637,8 @@ in_order "apt-get install -y git" "apt-get install -y --no-upgrade docker.io doc
   "usermod -aG docker" "pipx install --force uv" "npm config set prefix $HOME_DIR/.local" "nvim --headless"
 log "debian --yes -> fixes run in item order"
 if grep -q '^snap' "$CALLS"; then fail "debian --yes called snap"; else log "debian --yes -> no snap call"; fi
-if grep -qE 'xclip|nerd-fonts|^fc-cache' "$CALLS"; then fail "headless --yes installed xclip or the font"
-else log "headless --yes -> no xclip, no font"; fi
+if grep -qE 'xclip|nerd-fonts|^fc-cache|chromium' "$CALLS"; then fail "headless --yes installed xclip, the font or chromium"
+else log "headless --yes -> no xclip, no font, no chromium"; fi
 if [[ "$(readlink -f "$HOME_DIR/.local/bin/nvim")" == "$HOME_DIR/.local/nvim-linux-$NVIM_ARCH/bin/nvim" \
   && -x "$FIX/usr-local/go/bin/go" ]]; then log "debian --yes -> nvim in ~/.local, go in GO_ROOT"
 else fail "debian --yes: nvim or go not in place"; fi

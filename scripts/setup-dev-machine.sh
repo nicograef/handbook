@@ -19,7 +19,7 @@
 # /usr/local, Go from go.dev's tarball in /usr/local/go, and Neovim from the release tarball in ~/.local.
 # An apt nodejs, NodeSource's included, is removed after its own prompt, once the tarball is in place.
 # gitleaks on both distros: templates/ci.yml's pinned release in /usr/local/bin; an apt gitleaks goes once it is in place.
-# A host without a display server skips the Nerd Font and xclip; the client's terminal renders the font.
+# A host without a display server skips the Nerd Font, xclip and Chromium; the client's terminal renders the font.
 # Docker packages are installed, never upgraded: that restarts dockerd. A piped --yes skips the human steps.
 # A probe that fails stops the run with an ERROR line naming it; --check exits 1 when an item differs.
 #
@@ -142,7 +142,9 @@ GH_LIST="$ETC_DIR/apt/sources.list.d/github-cli.list"
 GH_LIST_LINE="deb [arch=$ARCH signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main"
 GH_UU="$ETC_DIR/apt/apt.conf.d/52unattended-upgrades-gh"
 GH_UU_LINE='Unattended-Upgrade::Origins-Pattern { "origin=gh,codename=stable"; };'
-GH_KEY_SCOPES="admin:public_key,admin:ssh_signing_key" # to list and add both key types
+# Listing both key types needs read:, adding them write:; a write: or admin: scope covers read:.
+GH_READ_SCOPES="read:public_key,read:ssh_signing_key"
+GH_WRITE_SCOPES="write:public_key,write:ssh_signing_key"
 NODE_MAJOR="${NODE_CHANNEL%%/*}"
 NODE_KEYS="$(tr -s ' \n' '  ' <<<"$NODE_KEYS")"
 NODE_KEYRING_URL="https://github.com/nodejs/release-keys/raw/HEAD/gpg-only-active-keys/pubring.kbx"
@@ -304,7 +306,9 @@ fix_snaps() {
     if snap list "$name" >/dev/null 2>&1; then
       snap refresh "$name" --channel="$channel"
     else
-      snap install "$name" --classic --channel="$channel"
+      # chromium is strictly confined; the toolchain snaps need classic confinement.
+      if [[ "$name" == chromium ]]; then snap install "$name" --channel="$channel"
+      else snap install "$name" --classic --channel="$channel"; fi
     fi
   done
 }
@@ -532,10 +536,10 @@ check_ghauth() {
   if ! user_has gh; then flag MISSING "gh not installed"; return; fi
   if ! gh_logged_in; then flag MISSING "not logged in"; fi
 }
-# The GitHub keys item uploads the key; the scopes it needs come with this login.
+# The GitHub keys item lists the keys with the read scopes this login asks for.
 fix_ghauth() {
   interactive || { printf 'The gh login needs a terminal for the browser approval.\n'; return 1; }
-  as_user gh auth login -h github.com -p ssh --skip-ssh-key -s "$GH_KEY_SCOPES"
+  as_user gh auth login -h github.com -p ssh --skip-ssh-key -s "$GH_READ_SCOPES"
 }
 
 # The dev machine runs pipx's uv at PyPI's latest; a project's required-version is only a floor.
@@ -634,14 +638,15 @@ fix_sshconfig() {
   as_user chmod 600 "$TARGET_HOME/.ssh/config"
 }
 
-# missing_scopes — the key scopes the active gh login lacks, space-separated; without them the key list fails.
+# missing_scopes — the read scopes the active gh login lacks, space-separated; without them the key list fails.
 # The text status lists every account's scopes, so only the active account's JSON entry counts.
 missing_scopes() {
   local scopes scope out=""
   scopes="$(as_user gh auth status --active -h github.com --json hosts \
     --jq '.hosts["github.com"][]? | select(.active) | .scopes // ""' 2>/dev/null || true)"
-  for scope in ${GH_KEY_SCOPES//,/ }; do
-    if ! in_list "$scope" "${scopes//,/ }"; then out+="$scope "; fi
+  for scope in ${GH_READ_SCOPES//,/ }; do
+    if ! in_list "$scope" "${scopes//,/ }" && ! in_list "write:${scope#read:}" "${scopes//,/ }" \
+      && ! in_list "admin:${scope#read:}" "${scopes//,/ }"; then out+="$scope "; fi
   done
   printf '%s' "$out"
 }
@@ -676,11 +681,14 @@ check_ghkeys() {
 fix_ghkeys() {
   local type types title=""
   interactive || { printf 'The GitHub keys need a terminal for the key title and the browser approval.\n'; return 1; }
-  if [[ -n "$(missing_scopes)" ]]; then as_user gh auth refresh -h github.com -s "$GH_KEY_SCOPES"; fi
+  if [[ -n "$(missing_scopes)" ]]; then as_user gh auth refresh -h github.com -s "$GH_READ_SCOPES"; fi
   if ! types="$(missing_key_types)"; then printf 'Cannot list the GitHub keys: %s\n' "${types:-gh failed}"; return 1; fi
   if [[ -z "$types" ]]; then printf 'GitHub already has both keys.\n'; return 0; fi
   title="$(ask "Key title on GitHub [$(hostname)]:")" || true
   title="${title:-$(hostname)}"
+  # The write scopes live only for the upload, failed or not; the token keeps read access.
+  as_user gh auth refresh -h github.com -s "$GH_WRITE_SCOPES"
+  trap 'as_user gh auth refresh -h github.com --remove-scopes write:public_key,write:ssh_signing_key' EXIT
   for type in $types; do
     as_user gh ssh-key add "$KEY.pub" --type "$type" --title "$title"
   done
@@ -773,7 +781,8 @@ else
 fi
 # A desktop has a display server; a headless host (a VPS, even one booting graphical.target) has neither package.
 DESKTOP=false
-if installed xwayland || installed xserver-xorg-core; then DESKTOP=true APT_PACKAGES+=(xclip); fi
+# Chromium serves the web-researcher's browser tools.
+if installed xwayland || installed xserver-xorg-core; then DESKTOP=true APT_PACKAGES+=(xclip) SNAPS+=("chromium latest/stable"); fi
 if [[ "$MODE" != check && "$SETUP_ALLOW_NONROOT" != true ]]; then
   [[ "$EUID" -eq 0 ]] || die "run with sudo, or pass --check to report only"
   [[ -n "${SUDO_USER:-}" && "$SUDO_USER" != root ]] || die "run with sudo from your own account, not as root"

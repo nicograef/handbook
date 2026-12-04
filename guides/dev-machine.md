@@ -41,8 +41,9 @@ A dev or agent server declares it with one [setup-server.sh](../scripts/setup-se
    | `git user.name:` / `git user.email:` | Your git identity |
    | `Enter passphrase` | A passphrase for `~/.ssh/id_ed25519`, or empty |
    | `gh auth login` | Log in with a web browser |
-   | `gh auth refresh`, only for an older login | Approve the key scopes in the browser |
+   | `gh auth refresh`, only for a login without the key read scopes | Approve them in the browser |
    | `Key title on GitHub` | This machine's name; Enter takes the hostname |
+   | `gh auth refresh`, twice around a key upload | Approve the write scopes, then their removal |
 
 3. **New login** — log out and back in. The session then has the `docker` group, and the terminal finds the Nerd Font.
 
