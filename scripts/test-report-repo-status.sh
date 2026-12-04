@@ -45,6 +45,11 @@ git -C "$ROOT/clean" commit -q --allow-empty -m release
 git -C "$ROOT/clean" tag v1
 git -C "$ROOT/clean" push -q origin v1
 git -C "$ROOT/clean" checkout -q main
+# A lane dir counts as held when a worktree sits anywhere below it.
+pushed_repo "$ROOT/nested"
+mkdir -p "$ROOT/nested-wt/w4"
+git -C "$ROOT/nested" worktree add -q "$ROOT/nested-wt/w4/lane" -b lane
+git -C "$ROOT/nested-wt/w4/lane" push -q origin lane
 run_status "$ROOT" || fail "clean root exited non-zero"
 expect_line "All repos under $ROOT are pushed and clean."
 
@@ -98,6 +103,44 @@ expect_line "a/b/deep: no remote"
 grep -qF "broken: git status failed" "$OUT" || fail "unreadable repo not reported; got: $(cat "$OUT")"
 grep -q '^clean' "$OUT" && fail "clean repo or worktree reported: $(grep '^clean' "$OUT")"
 grep -qF "pushed and clean" "$OUT" && fail "dirty root reported clean"
+
+log "non-repos and leftovers are reported"
+LEFT="$FIX/leftover"
+mkdir -p "$LEFT/notes" "$LEFT/x-wt"
+pushed_repo "$LEFT/done"
+mkdir -p "$LEFT/done/docs/plans"
+printf -- '- [x] one\n' > "$LEFT/done/docs/plans/plan-done.md"
+printf -- '- [x] one\n- [ ] two\n' > "$LEFT/done/docs/plans/plan-open.md"
+git -C "$LEFT/done" add docs
+git -C "$LEFT/done" commit -q -m plans
+git -C "$LEFT/done" push -q
+run_status "$LEFT" || fail "leftover root exited non-zero"
+expect_line "notes: not a repository"
+expect_line "Leftovers:"
+expect_line "done/docs/plans/plan-done.md: fully ticked plan"
+expect_line "x-wt: no linked worktree"
+grep -qF "plan-open" "$OUT" && fail "open plan reported: $(cat "$OUT")"
+grep -qF "pushed and clean" "$OUT" && fail "leftover root reported clean"
+
+log "a stamped repo reports template drift and stays clean"
+HB="$FIX/handbook"
+git init -q -b main "$HB"
+mkdir -p "$HB/templates" "$HB/docs"
+for file in templates/a docs/b templates/c templates/d; do
+  touch "$HB/$file"
+  git -C "$HB" add "$file"
+  git -C "$HB" commit -q -m "$file"
+done
+STAMPED="$FIX/stamped"
+mkdir -p "$STAMPED"
+pushed_repo "$STAMPED/app"
+git -C "$HB" rev-parse HEAD~3 > "$STAMPED/app/.handbook-rev"
+git -C "$STAMPED/app" add .handbook-rev
+git -C "$STAMPED/app" commit -q -m stamp
+git -C "$STAMPED/app" push -q
+HANDBOOK="$HB" run_status "$STAMPED" || fail "stamped root exited non-zero"
+expect_line "app: templates: 2 commits behind"
+expect_line "All repos under $STAMPED are pushed and clean."
 
 log "a missing root exits 1"
 if run_status "$FIX/missing"; then

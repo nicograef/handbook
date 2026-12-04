@@ -36,7 +36,7 @@ A web app on a fresh server chains Fresh server, Deploy (which schedules the bac
 | [dotfiles/nvim/parsers.txt](dotfiles/nvim/parsers.txt)                                         | Tree-sitter parsers init.lua and setup-dev-machine.sh install                                                     |
 | [templates/ssh_config](templates/ssh_config)                                                   | `~/.ssh/config` defaults: agent, keep-alive, hashed known_hosts                                                   |
 | [guides/neovim.md](guides/neovim.md)                                                           | Neovim for prose and code: plugins, language servers, keys                                                        |
-| [scripts/report-repo-status.sh](scripts/report-repo-status.sh)                                 | Repos under `~/r` with unpushed, uncommitted or stashed work; `repo-status`                                       |
+| [scripts/report-repo-status.sh](scripts/report-repo-status.sh)                                 | Repos under `~/r` with unpushed, uncommitted or stashed work, leftover plans and lanes, template drift; `repo-status` |
 
 ## Project
 

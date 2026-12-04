@@ -9,6 +9,9 @@
 #   2. Reports uncommitted changes per worktree, and per repo stashes, missing remotes and commits
 #      no remote-tracking ref contains, from any branch or worktree HEAD
 #   3. Reports a repo git cannot read, and exits 1 when the root is not a directory
+#   4. Reports each top-level directory that is neither a repo nor a `*-wt` lane directory
+#   5. Lists leftovers: fully ticked docs/plans/plan-*.md files and `<repo>-wt` dirs without a worktree
+#   6. Prints template drift for a repo whose .handbook-rev names a handbook commit; this keeps the clean message
 #
 # Git remotes are the only durable copy on a machine without backup; anything listed is lost with the disk.
 set -euo pipefail
@@ -21,7 +24,9 @@ if [[ ! -d "$ROOT" ]]; then
 fi
 # git prints worktree paths resolved, so the root must be too for names to come out relative.
 ROOT="$(cd "$ROOT" && pwd -P)"
+HANDBOOK="${HANDBOOK:-$(dirname "$(dirname "$(readlink -f "$0")")")}"
 dirty=0
+leftovers=()
 
 # report prints one line for a path with issues: report <path> [issue...]
 report() {
@@ -68,6 +73,20 @@ while IFS= read -r gitdir; do
 
   report "$repo" ${issues[@]+"${issues[@]}"}
 
+  for plan in "$repo"/docs/plans/plan-*.md; do
+    [[ -f "$plan" ]] || continue
+    grep -qF -- '- [ ]' "$plan" || leftovers+=("$plan")
+  done
+
+  if [[ -f "$repo/.handbook-rev" ]]; then
+    rev="$(<"$repo/.handbook-rev")"
+    if behind="$(git -C "$HANDBOOK" rev-list --count "$rev..HEAD" -- templates/ 2>/dev/null)"; then
+      [[ "$behind" -eq 0 ]] || printf '%s: templates: %s commits behind\n' "${repo#"$ROOT"/}" "$behind"
+    else
+      printf '%s: templates: rev %s not found in %s\n' "${repo#"$ROOT"/}" "$rev" "$HANDBOOK"
+    fi
+  fi
+
   # Entries after the first are linked worktrees; a missing directory holds nothing to lose.
   while IFS= read -r wt; do
     [[ -d "$wt" ]] || continue
@@ -78,6 +97,32 @@ while IFS= read -r gitdir; do
     fi
   done < <(sed -n 's/^worktree //p' <<<"$worktrees" | tail -n +2)
 done < <(find "$ROOT" -maxdepth 4 -type d -name .git -prune 2>/dev/null)
+
+for dir in "$ROOT"/*/; do
+  dir="${dir%/}"
+  [[ -d "$dir" && ! -e "$dir/.git" ]] || continue
+  if [[ "$dir" != *-wt ]]; then
+    report "$dir" "not a repository"
+    continue
+  fi
+  # A lane dir holds worktrees of the repo beside it, at any depth below it.
+  held=0
+  while IFS= read -r wt; do
+    if [[ "$wt" == "$dir"/* ]]; then held=1; fi
+  done < <(git -C "${dir%-wt}" worktree list --porcelain 2>/dev/null | sed -n 's/^worktree //p')
+  [[ $held -eq 1 ]] || leftovers+=("$dir")
+done
+
+if [[ ${#leftovers[@]} -gt 0 ]]; then
+  printf 'Leftovers:\n'
+  for left in "${leftovers[@]}"; do
+    if [[ "$left" == *.md ]]; then
+      report "$left" "fully ticked plan"
+    else
+      report "$left" "no linked worktree"
+    fi
+  done
+fi
 
 if [[ $dirty -eq 0 ]]; then
   printf '\033[1;32mAll repos under %s are pushed and clean.\033[0m\n' "$ROOT"
