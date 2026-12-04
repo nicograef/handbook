@@ -9,7 +9,7 @@ The old volume stays untouched as the fallback until the new version has proven 
 
 - The stack passes [deploy.md#verify](deploy.md#verify): a clone under `/opt/<project>`, owned by the deploy user.
 - The [Daily backup](backup-restore.md#daily-backup) runs, so `scripts/backup-postgres.sh` and `/opt/backups/postgres` exist.
-- A maintenance window: the backend is down from the dump until the final deploy.
+- A maintenance window that ends before 03:00, when the backup cron runs: the backend is down from the dump until the final deploy.
 
 ## Change the version in git
 
@@ -21,9 +21,15 @@ The old volume stays untouched as the fallback until the new version has proven 
 
    Expected: after the edit, the same command prints nothing.
 
-2. **Give the data volume a new name** in `docker-compose.prod.yml`. The service keeps its `postgres-data` key:
+2. **Give the data volume a new name** in `docker-compose.prod.yml`. The service keeps its `postgres-data` key.
+   From an old major of 17 or lower, the mount also moves to `/var/lib/postgresql`, where the 18+ images keep their data:
 
    ```diff
+    services:
+      postgres:
+        volumes:
+   -      - postgres-data:/var/lib/postgresql/data
+   +      - postgres-data:/var/lib/postgresql
     volumes:
    -  postgres-data:
    +  postgres-data:
