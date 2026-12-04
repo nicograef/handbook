@@ -287,7 +287,7 @@ heredoc_body() {
 }
 
 # server_audit_contract keeps host-audit.sh's expectations equal to what setup-server.sh
-# configures; both are fetched standalone, so they cannot source one shared file.
+# configures.
 # shellcheck disable=SC2016 # the patterns match a literal $VAR in the scripts' source
 server_audit_contract() {
   local s=scripts/setup-server.sh line var want got keys key log_keys probe kind body rot v6
@@ -377,7 +377,7 @@ server_audit_contract() {
 
 ## contracts: verify the cross-file contracts numbered in check_contracts
 check_contracts() {
-  local hit file path table line pinned actual name market entry mpath default theme slug
+  local hit file path table line name market entry mpath default theme slug
   local candidate resolved want got
 
   # 1. Every handbook raw URL names a tracked path.
@@ -394,17 +394,10 @@ check_contracts() {
     fi
   done < <(git grep -IoE -e "$RAW_URL_RE" || true)
 
-  # 2. setup-server.sh installs report-health.sh only if it matches this digest.
-  pinned="$(sed -n 's/^REPORT_HEALTH_SHA256="\([0-9a-f]*\)"$/\1/p' scripts/setup-server.sh)"
-  actual="$(sha256sum scripts/report-health.sh | cut -d' ' -f1)"
-  if [[ "$pinned" != "$actual" ]]; then
-    log "REPORT_HEALTH_SHA256 in scripts/setup-server.sh is '$pinned'; scripts/report-health.sh hashes to $actual"
-  fi
-
-  # 3. host-audit.sh expects the defaults and values setup-server.sh applies.
+  # 2. host-audit.sh expects the defaults and values setup-server.sh applies.
   server_audit_contract
 
-  # 4. The install table's pre-flight passes.
+  # 3. The install table's pre-flight passes.
   if ! table="$(scripts/install-dotfiles.sh --check 2>/dev/null)"; then
     table=""
     log "install-dotfiles.sh --check failed; ~/.claude script paths not resolved"
@@ -413,7 +406,7 @@ check_contracts() {
     done < <(scripts/install-dotfiles.sh --check 2>&1 >/dev/null)
   fi
 
-  # 5. The marketplace lists the plugin at its own root, and the global settings register
+  # 4. The marketplace lists the plugin at its own root, and the global settings register
   #    that marketplace by directory and enable the plugin from it.
   name="$(jq -r '.name // ""' "$PLUGIN_MANIFEST")"
   market="$(jq -r '.name // ""' "$PLUGIN_MARKETPLACE")"
@@ -439,7 +432,7 @@ check_contracts() {
   [[ "$mpath" == /*/plugin ]] \
     || log "claude/settings.json: marketplace '$market' needs a directory source whose path ends in /plugin, got '$mpath'"
 
-  # 6. A CLAUDE_PLUGIN_ROOT default and every absolute plugin path in a Bash allow rule name
+  # 5. A CLAUDE_PLUGIN_ROOT default and every absolute plugin path in a Bash allow rule name
   #    the marketplace path.
   while IFS= read -r hit; do
     default="${hit#*:-}"
@@ -451,7 +444,7 @@ check_contracts() {
     done < <(jq -r '.permissions.allow[]? | capture("^Bash\\((?<p>/[^:)]*/plugin/[^:)]*)").p' "$file")
   done
 
-  # 7. Every script a hook command or a Bash allow rule names exists.
+  # 6. Every script a hook command or a Bash allow rule names exists.
   for file in "${HOOK_FILES[@]}"; do
     while IFS= read -r candidate; do
       [[ -z "$candidate" ]] && continue

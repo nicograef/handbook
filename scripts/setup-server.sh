@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # setup-server.sh – provision a fresh Debian / Ubuntu VPS
 #
-# Usage (run as root on the new server, passing config inline over SSH, from a handbook clone):
-#   git pull --ff-only && REF="$(git rev-parse HEAD)"   # a pushed commit; report-health.sh comes from it
+# Usage (copy the scripts from a handbook clone, then run the copy as root on the new server):
 #   HASH="$(mkpasswd -m yescrypt)"   # prompts for the password; mkpasswd ships in the whois package
-#   ssh root@host "HANDBOOK_REF=$REF SSH_PUBLIC_KEY='ssh-ed25519 AAAA...' USERNAME=nico USER_PASSWORD_HASH='$HASH' bash -s" < scripts/setup-server.sh
-#   ssh root@host "HANDBOOK_REF=$REF SSH_PUBLIC_KEY='ssh-ed25519 AAAA...' USER_PASSWORD_HASH='$HASH' bash -s -- --dry-run" < scripts/setup-server.sh   # preview only
+#   scp -r scripts root@host:handbook-scripts
+#   ssh root@host "SSH_PUBLIC_KEY='ssh-ed25519 AAAA...' USERNAME=nico USER_PASSWORD_HASH='$HASH' bash handbook-scripts/setup-server.sh"
+#   ssh root@host "SSH_PUBLIC_KEY='ssh-ed25519 AAAA...' USER_PASSWORD_HASH='$HASH' bash handbook-scripts/setup-server.sh --dry-run"   # preview only
 #
 # Rerun on a set-up host, as USERNAME in its handbook clone; root has no login by then.
 # The keys in authorized_keys and the user's password stay, so neither value is needed.
@@ -22,7 +22,6 @@
 #   1. System update & base packages
 #   1b. Swapfile (auto-sized from RAM, capped at 8G); appends it to /etc/fstab
 #   1c. Locales: the system's LANG and those the operator's SSH client forwards
-#   1d. Take report-health.sh from the clone, or fetch it at HANDBOOK_REF when piped; abort unless its sha256 matches
 #   2. Create non-root user with sudo and lingering
 #   3. SSH hardening (pubkey only, no root login) via a drop-in
 #   4. UFW firewall
@@ -32,6 +31,10 @@
 #   7. Unattended upgrades (stock distro origins) + daily health ping
 
 set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# No apt or dpkg prompt waits on a terminal that is not there.
+export DEBIAN_FRONTEND=noninteractive
 
 # ── Recorded configuration ──────────────────────────────────────────────────
 # host-audit.sh holds an identical copy from HOST_CONFIG_PATTERN to the function's end; check-repo compares them.
@@ -99,19 +102,12 @@ HEALTH_PING_URL="${HEALTH_PING_URL:-}"           # optional: daily dead-man heal
 SWAP_SIZE_GB="${SWAP_SIZE_GB:-auto}"             # swapfile size in GB; "auto" = RAM capped at 8; "0" skips swap
 SYSTEM_LOCALE="${SYSTEM_LOCALE:-en_US.UTF-8}"     # the system's LANG, for cron, services and sessions that send none
 EXTRA_LOCALES="${EXTRA_LOCALES:-en_GB.UTF-8}"     # space-separated; the other LANG/LC_* your SSH client sends
-HANDBOOK_REF="${HANDBOOK_REF:-}"                 # piped runs only: the 40-hex handbook commit this script came from
 HOST_ROLE="${HOST_ROLE:-prod}"                   # "prod" or "dev"; only a dev server takes setup-dev-machine.sh
 INSTALL_DOCKER="${INSTALL_DOCKER:-true}"           # "false" skips Docker on a host that runs no containers, such as a backup target
 DRY_RUN="${DRY_RUN:-false}"                      # set to "true" or pass --dry-run
 # ─────────────────────────────────────────────────────────────────────────────
 
-# sha256 of scripts/report-health.sh in the same commit; check-repo's contracts stage keeps it in sync.
-REPORT_HEALTH_SHA256="241ba2b526dd949c19220a2f1b8aa324ecb240c89489143018677504e90f14f7"
-# Run from a clone, the sibling report-health.sh is installed; a piped run (bash -s) has no file beside it.
-LOCAL_REPORT_HEALTH=""
-if [[ -n "${BASH_SOURCE[0]:-}" && -f "$(dirname "${BASH_SOURCE[0]}")/report-health.sh" ]]; then
-  LOCAL_REPORT_HEALTH="$(dirname "${BASH_SOURCE[0]}")/report-health.sh"
-fi
+REPORT_HEALTH_SRC="$SCRIPT_DIR/report-health.sh"   # installed as /usr/local/bin/report-health
 
 usage() {
   printf 'usage: [HOST_ROLE=prod|dev] %s [--dry-run]; the header lists every Configuration value\n' "$0" >&2
@@ -127,6 +123,11 @@ run() {
   else
     "$@"
   fi
+}
+
+# apt_get keeps every changed conffile and reads no stdin, so no package step can stall or eat input.
+apt_get() {
+  run apt-get -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold "$@" </dev/null
 }
 
 write_file() {
@@ -196,10 +197,7 @@ SUDOERS_LINE="$USERNAME ALL=(ALL) NOPASSWD:ALL"
 HAS_PASSWORD=false
 if [[ "$(passwd -S "$USERNAME" 2>/dev/null | awk '{print $2}' || true)" == P ]]; then HAS_PASSWORD=true; fi
 
-# A commit URL never changes, so the fetched file is the one this script's digest names.
-if [[ -z "$LOCAL_REPORT_HEALTH" && ! "$HANDBOOK_REF" =~ ^[0-9a-f]{40}$ ]]; then
-  die "a piped run needs HANDBOOK_REF, a full commit sha: git rev-parse HEAD in a pushed handbook clone"
-fi
+[[ -f "$REPORT_HEALTH_SRC" ]] || die "$REPORT_HEALTH_SRC is missing. Copy the whole scripts directory, then rerun."
 
 if [[ "$PASSWORDLESS_SUDO" != "true" ]]; then
   if [[ -z "$USER_PASSWORD_HASH" && "$HAS_PASSWORD" != true ]]; then
@@ -234,9 +232,9 @@ run chmod 644 "$HOST_CONFIG_FILE"
 
 # ── 1. System update & base packages ────────────────────────────────────────
 log "Updating system"
-run apt update -y
-run apt full-upgrade -y
-run apt install -y \
+apt_get update
+apt_get full-upgrade -y
+apt_get install -y \
   curl wget git make vim unzip \
   ca-certificates \
   jq lsof cron locales rsync bind9-dnsutils \
@@ -288,30 +286,6 @@ done
 run locale-gen
 # A stock image sets LANG=C.UTF-8 in /etc/default/locale.
 run update-locale "LANG=$SYSTEM_LOCALE"
-
-# ── 1d. Fetch report-health ─────────────────────────────────────────────────
-# Fetched and verified before any account, SSH or firewall change, so a bad ref aborts a clean host.
-if [[ -n "$LOCAL_REPORT_HEALTH" ]]; then
-  log "Verifying $LOCAL_REPORT_HEALTH"
-  REPORT_HEALTH_SOURCE="$LOCAL_REPORT_HEALTH"
-else
-  log "Fetching report-health.sh at $HANDBOOK_REF"
-  REPORT_HEALTH_SOURCE="https://raw.githubusercontent.com/nicograef/handbook/${HANDBOOK_REF}/scripts/report-health.sh"
-fi
-if [[ "$DRY_RUN" == "true" ]]; then
-  dry "copy $REPORT_HEALTH_SOURCE and verify sha256 $REPORT_HEALTH_SHA256"
-else
-  REPORT_HEALTH_TMP="$(mktemp)"
-  trap 'rm -f "$REPORT_HEALTH_TMP"' EXIT
-  if [[ -n "$LOCAL_REPORT_HEALTH" ]]; then
-    cp "$LOCAL_REPORT_HEALTH" "$REPORT_HEALTH_TMP"
-  elif ! curl -fsSL "$REPORT_HEALTH_SOURCE" -o "$REPORT_HEALTH_TMP"; then
-    die "cannot fetch $REPORT_HEALTH_SOURCE. Is HANDBOOK_REF pushed?"
-  fi
-  if ! sha256sum --quiet -c <<< "$REPORT_HEALTH_SHA256  $REPORT_HEALTH_TMP"; then
-    die "$REPORT_HEALTH_SOURCE does not match this script's REPORT_HEALTH_SHA256. Use the setup-server.sh of the same commit."
-  fi
-fi
 
 # ── 2. Create non-root user ─────────────────────────────────────────────────
 log "Creating user '$USERNAME'"
@@ -437,8 +411,8 @@ Architectures: $(dpkg --print-architecture)
 Signed-By: /etc/apt/keyrings/docker.asc
 EOF
 
-  run apt update -y
-  run apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+  apt_get update
+  apt_get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 
   run usermod -aG docker "$USERNAME"
 
@@ -488,7 +462,7 @@ fi
 
 # ── 7. Unattended upgrades & health ping ─────────────────────────────────────
 log "Configuring unattended upgrades"
-run apt install -y unattended-upgrades
+apt_get install -y unattended-upgrades
 
 # The stock 50unattended-upgrades origins apply. No Automatic-Reboot: reboots stay manual and the
 # health ping surfaces a pending one.
@@ -498,11 +472,7 @@ APT::Periodic::Unattended-Upgrade "1";
 EOF
 
 log "Installing daily health ping"
-if [[ "$DRY_RUN" == "true" ]]; then
-  dry "install the verified report-health.sh as /usr/local/bin/report-health (executable)"
-else
-  install -m 0755 "$REPORT_HEALTH_TMP" /usr/local/bin/report-health
-fi
+run install -m 0755 "$REPORT_HEALTH_SRC" /usr/local/bin/report-health
 
 # The URL is a secret: anyone holding it can fake a healthy ping.
 if [[ -n "$HEALTH_PING_URL" ]]; then

@@ -10,7 +10,7 @@ Collect a value for every variable in the Configuration block at the top of
 [`scripts/setup-server.sh`](../scripts/setup-server.sh) before running. The steps
 also use placeholders not in that block:
 
-- A handbook clone on your laptop, at a commit pushed to GitHub
+- A handbook clone on your laptop
 - `<host>` — server IP or hostname (SSH target)
 - `<username>` — the `USERNAME` the script creates
 - `<name>` and `<fqdn>` — the host's short name and domain, such as `staging` and `staging.example.com`
@@ -25,9 +25,9 @@ The script runs as root over SSH.
 
    Expected: `ssh root@<host> true` succeeds without a password prompt.
 
-2. **Pipe the script to root over SSH from the clone.** The invocation is in the header comment of
+2. **Copy the scripts to the server and run the copy as root.** The invocation is in the header comment of
    [`scripts/setup-server.sh`](../scripts/setup-server.sh). The script creates `<username>` and disables root login.
-   It installs `report-health.sh` from the clone's commit, `HANDBOOK_REF`, after a sha256 check.
+   It installs the copied `report-health.sh` beside it.
 
    Expected: the run prints the `Setup complete` summary.
 
