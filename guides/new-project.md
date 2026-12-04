@@ -38,7 +38,7 @@ A React repository skips [Copy the production files](#copy-the-production-files)
 1. Create the repository with `main` as its default branch and enter it. Expected: `git status` prints `On branch main`.
    ```bash
    gh repo create <github-owner>/<project-name> --<visibility> --clone && cd <project-name>
-   # without a remote: git init -b main <project-name> && cd <project-name>
+   # without a remote: git init -b main <project-name> && cd <project-name>, then skip steps 2 and 3
    ```
 2. Require SHA-pinned actions, so a tag reference fails the run. Expected: the call prints nothing.
    ```bash
@@ -52,7 +52,7 @@ A React repository skips [Copy the production files](#copy-the-production-files)
     "rules": [{"type": "non_fast_forward"}, {"type": "deletion"}]}
    EOF
    ```
-   It requires no status checks, so a direct push to `main` still lands. A private repository needs GitHub Pro, Team or Enterprise for [rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets).
+   It requires no status checks, so a direct push to `main` still lands. A free private repository skips this step: [rulesets](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/about-rulesets) need GitHub Pro, Team or Enterprise.
 
 ## Copy the base files
 
