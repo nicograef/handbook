@@ -33,7 +33,7 @@ Lead with the answer or the problem. Sentences ≤ 20 words, one claim each. Par
 - Before implementing, ask how it ships fast and lean. Batch checks instead of verifying each small step.
 - Debugging: build a command that shows the symptom and goes red, name the root cause, then fix it there. Change one thing at a time; after two failed fixes, question the design.
 - Review feedback: verify each item against the code before implementing it. Push back with the specific reason when a suggestion is wrong. Reply to inline PR comments in their thread.
-- A finished branch: run the project's gate for the touched modules, then offer merge, PR, keep or discard. Delete a branch only after merge or discard.
+- A finished branch lands; delete a branch only after merge or discard.
 - Isolated work lives in `../<repo>-wt/<branch>`, via the project's worktree target where it has one, else `git worktree add`. A sibling directory keeps linters that walk `.` out of the lanes.
 - Other sessions may share the repo. `~/.claude/agent-bus.sh peers` lists them; with a peer present, follow the parallel-sessions skill.
 - No autonomous outbound actions: no emails, posts or external submissions; drafts stay drafts. Committing and pushing are exempt.
