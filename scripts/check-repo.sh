@@ -533,13 +533,19 @@ check_language() {
   done < <(content_md)
 }
 
-## skills: verify every skill but audiobook stays model-invocable and its description within the cap
+## skills: verify every skill but audiobook stays model-invocable, its name equals its directory, and its description is one line within the cap
 check_skills() {
   local -a skills=()
   local skill
   mapfile -t skills < <(tracked 'plugin/skills/*/SKILL.md')
 
+  (( ${#skills[@]} )) || log "no plugin/skills/*/SKILL.md found"
+  local name dir
   for skill in "${skills[@]}"; do
+    dir="$(basename "$(dirname "$skill")")"
+    name="$(awk 'NR == 1 && /^---/ { fm = 1; next } fm && /^---/ { exit }
+      fm && sub(/^name:[ \t]*/, "") { print; exit }' "$skill")"
+    [[ "$name" == "$dir" ]] || log "skill name '$name' differs from its directory $dir: $skill"
     [[ "$skill" == plugin/skills/audiobook/SKILL.md ]] && continue
     if grep -q '^disable-model-invocation:' "$skill"; then
       log "skill blocks model invocation: $skill"
