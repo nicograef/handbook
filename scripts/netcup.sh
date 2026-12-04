@@ -257,11 +257,11 @@ cmd_firewall_attach() {
 }
 
 cmd_snapshot_create() {
-  local id body checks uuid
+  local id body uuid
   id="$(server_id "$1")"
   body="$(jq -nc --arg n "$2" '{name: $n, onlineSnapshot: true}')"
-  checks="$(api POST "/servers/$id/snapshots:dryrun" '{"onlineSnapshot":true}')"
-  [[ "$(jq 'length' <<<"$checks")" -eq 0 ]] || error "snapshot not possible: $checks"
+  # An impossible snapshot answers HTTP 400, which api reports with netcup's reasons.
+  api POST "/servers/$id/snapshots:dryrun" '{"onlineSnapshot":true}' >/dev/null
   uuid="$(api POST "/servers/$id/snapshots" "$body" | jq -r '.uuid')"
   log "snapshot '$2' of server $id: task $uuid"
   wait_task "$uuid"

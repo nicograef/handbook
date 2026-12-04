@@ -62,7 +62,7 @@ Paths sit under `/scp-core/api/v1`. A mutation answers `202` with a TaskInfo; po
 | Server firewall | `GET`, `PUT /servers/{serverId}/interfaces/{mac}/firewall` | Body `copiedPolicies` and `userPolicies` as `[{id}]`, `active`; `GET ?consistencyCheck=true` fills `consistent` |
 | Server firewall | `POST …/firewall:reapply` | After an update timed out behind a long storage write |
 | Servers | `GET /servers`, `GET /servers/{serverId}` | Detail: state, IPs, `exportCount`, `rescueSystemActive`, `serverLiveInfo.interfaces[].mac` |
-| Snapshots | `GET`, `POST /servers/{serverId}/snapshots`; `POST …/snapshots:dryrun` | The dry run answers an empty list when a snapshot is possible |
+| Snapshots | `GET`, `POST /servers/{serverId}/snapshots`; `POST …/snapshots:dryrun` | The dry run answers HTTP 400 when a snapshot is impossible |
 | Tasks | `GET /tasks`, `GET /tasks/{uuid}`, `PUT /tasks/{uuid}:cancel` | States `PENDING`, `RUNNING`, `FINISHED`, `ERROR`, `WAITING_FOR_CANCEL`, `CANCELED`, `ROLLBACK` |
 
 ## Snapshots are not backups
