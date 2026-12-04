@@ -46,7 +46,7 @@ The dumps sit on the disk they protect, so losing the server loses them too.
 ## Restore
 
 A restore replaces the live database with a dump. Use it after data loss or for a [roll back](deploy.md#roll-back).
-A netcup snapshot is no backup ([why](../reference/netcup.md#snapshots-are-not-backups)). Take one from your laptop with `scripts/netcup.sh snapshot-create` as the step back right before risky host work.
+A netcup snapshot is no backup ([why](../reference/netcup.md#snapshots-are-not-backups)). Take one from your laptop with `scripts/netcup.sh snapshot-create <server> <name>` as the step back right before risky host work.
 
 1. **Pick the dump:** the newest one taken before the loss, or the pre-update dump a failed deploy printed.
 
@@ -106,7 +106,7 @@ CI's `upgrade-path` job in [templates/ci.yml](../templates/ci.yml) proves the mi
 2. **Restore it into a throwaway database:**
 
    ```bash
-   docker compose exec postgres sh -c 'createdb -U "$POSTGRES_USER" restore_drill'
+   docker compose exec postgres sh -c 'dropdb -U "$POSTGRES_USER" --if-exists restore_drill && createdb -U "$POSTGRES_USER" restore_drill'
    docker compose exec -T postgres sh -c 'pg_restore -U "$POSTGRES_USER" -d restore_drill --exit-on-error' < "$DUMP"
    ```
 
@@ -119,7 +119,7 @@ CI's `upgrade-path` job in [templates/ci.yml](../templates/ci.yml) proves the mi
      psql -U "$POSTGRES_USER" -d "$db" -At -c "SELECT count(*) FROM <table>;"; done'
    ```
 
-   Expected: two non-zero counts; the live one differs only by a day of writes.
+   Expected: two non-zero counts; the live one differs only by the writes since the dump.
 
 4. **Record the outcome** next to the backups:
 

@@ -1,10 +1,10 @@
 # Server Maintenance
 
-The monthly checklist: apply upgrades, reboot, reclaim disk, then check that everything came back.
+The four-weekly checklist: apply upgrades, reboot, reclaim disk, then check that everything came back.
 Image updates and roll back happen at deploy time: [deploy.md#update](deploy.md#update).
 
 Unattended-upgrades installs patches but never reboots (see [`setup-server.sh`](../scripts/setup-server.sh)).
-Kernel and libc updates take effect only after a reboot, so the monthly reboot is unconditional.
+Kernel and libc updates take effect only after a reboot, so the four-weekly reboot is unconditional.
 The health-ping heartbeat alerts once `/var/run/reboot-required` is 14 days old; the reboot clears it.
 
 ## Prerequisites
@@ -12,9 +12,9 @@ The health-ping heartbeat alerts once `/var/run/reboot-required` is 14 days old;
 - SSH access as `<username>` to a server that passed [provision-server.md#verify](provision-server.md#verify).
 - The app deployed per [deploy.md](deploy.md) in `/opt/<project>`, whose `.env` sets `COMPOSE_FILE`.
 - A low-traffic window: the reboot drops all connections for about a minute.
-- On netcup: [`scripts/netcup.sh`](../scripts/netcup.sh) logged in on your laptop, and `<server>`, the server's id or name.
+- On netcup: the laptop's netcup CLI logged in ([netcup.md](../reference/netcup.md#auth)), and `<server>`, the server's id or name.
 
-## Monthly checklist
+## Four-weekly checklist
 
 1. **Rerun the provisioning**, which applies every pending upgrade, including held-back ones, and reinstalls `report-health`:
 
@@ -42,7 +42,7 @@ The health-ping heartbeat alerts once `/var/run/reboot-required` is 14 days old;
    Expected: four rows with a `RECLAIMABLE` column. A large figure is the cue to run `docker image prune -af`, as [Update](deploy.md#update) does.
    The `postgres-data` volume is **not** reclaimable and stays.
 
-4. **Read the month's disk fill and memory** from the [sysstat record](../reference/linux-services.md#resource-usage), the oldest kept day against today:
+4. **Read four weeks of disk fill and memory** from the [sysstat record](../reference/linux-services.md#resource-usage), the oldest kept day against today:
 
    ```bash
    oldest="$(ls -tr /var/log/sysstat/sa[0-9][0-9] | head -n 1)"
@@ -51,30 +51,33 @@ The health-ping heartbeat alerts once `/var/run/reboot-required` is 14 days old;
    ```
 
    Expected: a `%ufsused` per mount and a `kbavail`, then and now.
-   A mount that will pass 80 % before next month, or a `kbavail` that keeps falling, needs action now.
-   The thresholds and fixes: [linux-services.md](../reference/linux-services.md#resource-usage).
+   A mount that will reach the [disk threshold](../reference/linux-services.md#resource-usage) before the next pass needs action now.
+   So does a `kbavail` that keeps falling; the same section names the fixes.
 
 5. **Quarterly: run the [restore drill](backup-restore.md#restore-drill)** into a throwaway database.
 
-   Expected: the throwaway database's row counts match the live one. An actual disaster uses [Restore](backup-restore.md#restore) instead.
+   Expected: each drill step's own Expected. An actual disaster uses [Restore](backup-restore.md#restore) instead.
 
 ## Verify
 
-Run each check on the server, in `/opt/<project>`; run the HTTPS and netcup checks from your own machine.
+Run the server block on the server, in `/opt/<project>`, and the laptop block in a handbook clone on your machine.
 Sharp edges of these commands: [linux-services.md](../reference/linux-services.md).
 
 ```bash
 test -f /var/run/reboot-required && echo "reboot required" || echo "no flag set"
 systemctl --failed
 docker compose ps
-curl -sI https://<domain> | head -1
-# netcup only, from a handbook clone
-scripts/netcup.sh firewall-get <server> | jq '{policies: [(.copiedPolicies + .userPolicies)[].name], ingressImplicitRule, egressImplicitRule, consistent}'
 df -h /
 # in your home, beside the last audit; the pulled clone's checks follow the handbook
 cd ~
 git -C ~/r/handbook pull --ff-only && sudo ~/r/handbook/scripts/host-audit.sh | tee "audit-$(hostname)-$(date +%F).txt"
 diff <last-audit-file> "audit-$(hostname)-$(date +%F).txt"
+```
+
+```bash
+curl -sI https://<domain> | head -1
+# netcup only; its refresh token dies after 30 days unused, then needs scripts/netcup.sh login
+scripts/netcup.sh firewall-get <server> | jq '{policies: [(.copiedPolicies + .userPolicies)[].name], ingressImplicitRule, egressImplicitRule, consistent}'
 ```
 
 | Check | Passes when | Otherwise |
@@ -84,11 +87,10 @@ diff <last-audit-file> "audit-$(hostname)-$(date +%F).txt"
 | `docker compose ps` | Every service `Up`, `postgres` `(healthy)`; none `Restarting` or `Exit` | `docker compose logs <service>` |
 | HTTPS | `HTTP/2 200`, or the deliberate `301`/`308` of a redirecting root | `docker compose logs reverse-proxy`; a hang means the proxy is down |
 | netcup firewall | The netcup default policies, then `web-server` (`ssh-only` on a host serving nothing); `DROP_ALL` ingress, `ACCEPT_ALL` egress; `consistent` `true` | Re-run `firewall-attach` as [provision-server.md](provision-server.md#provision-over-ssh) does |
-| `df -h /` | `Use%` under 80 % | Run `docker image prune -af`, or grow the volume the same day |
+| `df -h /` | `Use%` under the [disk threshold](../reference/linux-services.md#resource-usage) | Run `docker image prune -af`, or grow the volume the same day |
 | `host-audit.sh` | Ends with `no FAIL` | Rerun step 1; a `FAIL` line that names a command needs that command |
 | `diff` | Only the timestamp line and readings you changed on purpose | Read the changed lines: a new key, login user or public port nobody added is an incident |
 
-Run the netcup read at least every four weeks: its refresh token dies after 30 days unused, then needs `scripts/netcup.sh login`.
 A full disk stops Postgres writes and breaks certificate renewal.
 
 The audit's `/tmp` note matters on a box running builds or agents: `sudo systemctl mask tmp.mount`, then reboot.

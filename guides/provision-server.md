@@ -87,7 +87,7 @@ Project repos clone with the read-only deploy keys of [deploy.md](deploy.md#firs
 
 ## Rerun
 
-The script reruns on a set-up host as step 1 of the [maintenance checklist](maintenance.md#monthly-checklist).
+The script reruns on a set-up host as step 1 of the [maintenance checklist](maintenance.md#four-weekly-checklist).
 
 ## Verify
 

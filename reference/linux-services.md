@@ -24,7 +24,8 @@ Docker-published ports bypass UFW, so only the reverse proxy publishes ports ([D
 
 ## Resource usage
 
-The monthly check that reads these thresholds: [maintenance.md](../guides/maintenance.md#monthly-checklist).
+The four-weekly check that reads these thresholds: [maintenance.md](../guides/maintenance.md#four-weekly-checklist).
+Act at 80 % `Use%` in `df`; `sar -F` `%ufsused` reads higher by the root reserve.
 `iostat` and `sar` come with sysstat, installed by [setup-server.sh](../scripts/setup-server.sh).
 
 ```bash
@@ -35,7 +36,7 @@ sudo apt install btop ncdu   # the live view and the disk browser; the rest ship
 | ----------------- | ------------------------------ | --------------------------- | --------------------------------- |
 | CPU               | `uptime`                       | load average (1, 5, 15 min) | above `nproc` for 15 min          |
 | RAM               | `free -h`                      | `available` column only     | swap `used` keeps growing         |
-| Disk space        | `df -h`                        | `Use%`                      | ≥ 80 %                            |
+| Disk space        | `df -h`                        | `Use%`                      | at the threshold above            |
 | What fills a disk | `sudo ncdu -x /`               | largest folders first       | one folder grows unexpectedly     |
 | Disk I/O          | `iostat -xz 2`                 | `%util`                     | near 100 for minutes              |
 | Top processes     | `ps aux --sort=-%cpu \| head`  | `%CPU`, `RSS`               | one process pins a core for hours |
@@ -48,7 +49,7 @@ History, which [setup-server.sh](../scripts/setup-server.sh) records every minut
 | CPU | `sar -u` | `%iowait`, `%steal` | `%steal` stays high for hours: other guests take the host's CPU |
 | RAM | `sar -r` | `kbavail` | falls day over day |
 | Load | `sar -q` | `ldavg-15` | above `nproc` for hours |
-| Disk space | `sar -F MOUNT` | `%ufsused`, which counts the root reserve as used | ≥ 80 % |
+| Disk space | `sar -F MOUNT` | `%ufsused`, which counts the root reserve as used | at the threshold above |
 | Memory pressure | `cat /proc/pressure/memory` | `some` and `full` `avg60`: the share of time one or all tasks stalled on memory | `full` above 0 for minutes on end |
 | Any of them as JSON | `sadf -j -- -u -r -q -F` | one object per sample | |
 
