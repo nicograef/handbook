@@ -283,19 +283,42 @@ notlit() { # notlit <command> [cwd]
 }
 O="$FIX/other"
 for cmd in "git --git-dir $O/.git commit -m x" "git --work-tree $O commit -m x" \
-  "pushd $O && git commit -m x" "pushd $O; popd; git commit -m x" "(cd $O && git commit -m x)" \
-  "(cd $O && ls) && git commit -m x" "x=\$(cd $O && pwd); git commit -m x" "x=\`cd $O\`; git commit -m x" \
-  "echo \"\$(cd $O)\"; git commit -m x" 'bash -c "git commit -m \"a -n b\""' 'bash -c "git add -A; git commit -m x"' \
+  "pushd $O && git commit -m x" "pushd $O; popd; git commit -m x" \
   "cd $O 2>/dev/null && git commit -m x" "pushd $O >/dev/null && git commit -m x" "cd $O; cd $WORK; cd -; git commit -m x" \
   "export GIT_DIR=$O/.git; git commit -m x" "GIT_DIR=$O/.git GIT_WORK_TREE=$O git commit -m x" \
   "{ cd $O; }; git commit -m x" "if cd $O; then git commit -m x; fi" "while cd $O; do git commit -m x; break; done" \
   "for d in 1; do cd $O; done; git commit -m x" "f() { cd $O; }; f; git commit -m x" "! cd $O; git commit -m x" \
   "command cd $O; git commit -m x" "builtin cd $O; git commit -m x" "time cd $O; git commit -m x" \
   "env -C $O git commit -m x" "cd $O | cat; git commit -m x" "GIT_DIR=$O/.git git -C $WORK commit -m x" \
-  "bash <<< \"cd $O && git commit -m x\"" "cd $O && git -C sub commit -m x" "git -C \$(echo $O) commit -m x" \
-  "cd $O && git rebase --continue; cd $WORK; git merge --continue"; do
+  "git -C \$(echo $O) commit -m x"; do
   notlit "$cmd"
 done
+expect 2 "-C below a cd into a missing dir" "cd $O && git -C sub commit -m x"
+# A literal cd sequence, subshells, substitutions and child shells scan the repo the commit runs in.
+scans() { # scans <command> <repo>...: the scans cover exactly these repos
+  local want got
+  run "$1"
+  want="$(printf '%s\n' "${@:2}" | sort -u)"
+  got="$(sed 's/.* -- //; s/| .*//' "$CALLS" | sort -u)"
+  if [[ "$rc" -eq 0 && "$got" == "$want" ]]; then log "$1 -> scans ${*:2}"; else fail "$1: rc $rc, scans: $got"; fi
+}
+scans "(cd $O && git commit -m x)" "$O"
+scans "(cd $O && ls) && git commit -m x" "$WORK"
+scans "x=\$(cd $O && pwd); git commit -m x" "$WORK"
+scans "x=\`cd $O\`; git commit -m x" "$WORK"
+scans "echo \"\$(cd $O)\"; git commit -m x" "$WORK"
+scans 'bash -c "git commit -m \"a -n b\""' "$WORK"
+scans 'bash -c "git add -A; git commit -m x"' "$WORK"
+scans "bash -c 'cd $O'; git commit -m x" "$WORK"
+scans "bash <<< \"cd $O && git commit -m x\"" "$O"
+scans "cd $O && git rebase --continue; cd $WORK; git merge --continue" "$O" "$WORK"
+scans "set -e; cd $O && git commit -qm x && git merge --ff-only lane/x" "$O"
+scans "cd $O; git commit -qm x" "$O"
+scans 'git commit -qm x && cd sub' "$WORK"
+# shellcheck disable=SC2016 # the guard sees the unexpanded $f
+scans 'for f in a b; do echo $f; done; git commit -qm x' "$WORK"
+scans 'bash -n x.sh && git commit -qm x' "$WORK"
+expect 0 "merge --ff-only inside if" 'if git merge --ff-only lane/x; then echo ok; fi'
 # shellcheck disable=SC2016 # the guard sees the unexpanded $R
 notlit 'R=/tmp/x; cd $R && git commit -qm x'
 HOME="$WORK" notlit "cd \`echo $O\` && git commit -m x"
