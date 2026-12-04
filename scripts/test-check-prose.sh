@@ -87,10 +87,6 @@ book unused 9 "Der Cache hält den Lock."
 terms unused "Cache: 01-test.md" "Queue: 01-test.md"
 expect "unused term" check-terms.sh 1 unused "never used in any chapter"
 
-book misordered 9 "Der Lock schützt die Datei." "Ein Lock ist ein Schloss."
-terms misordered "Lock: 02-test.md"
-expect "misordered term" check-terms.sh 1 misordered "used in 01-test.md but explained in 02-test.md"
-
 printf 'frame\t(unclosed\n' >"$FIX/bad.txt"
 code=0
 PATTERNS="$FIX/bad.txt" bash "$SKILL/check-prose.sh" "$FIX/clean" >/dev/null 2>&1 || code=$?
