@@ -39,21 +39,19 @@ ensure_cmd go "Install Go (see .devcontainer/devcontainer.json features)."
 GO_BIN_PATH="$(go env GOPATH)/bin"
 export PATH="$GO_BIN_PATH:$PATH"
 
-# CI's golangci-lint step reads GOLANGCI_LINT_VERSION from this file. Built from source: a prebuilt
-# binary lags the Go version it can analyze, and some proxies block GitHub release downloads.
+# CI's golangci-lint action reads GOLANGCI_LINT_VERSION from this file and installs the same prebuilt binary.
 GOLANGCI_LINT_VERSION="v2.15.0"
-GO_TOOLCHAIN="go<project-go-version>" # the `go` directive from backend/go.mod, e.g. 1.27.1
 
 info "Ensuring golangci-lint ($GOLANGCI_LINT_VERSION)..."
 if [ "v$(golangci-lint version --short 2>/dev/null | sed 's/^v//')" = "$GOLANGCI_LINT_VERSION" ]; then
   info "golangci-lint already installed: $GOLANGCI_LINT_VERSION"
 else
-  GOTOOLCHAIN="$GO_TOOLCHAIN" GOBIN="$GO_BIN_PATH" \
-    go install "github.com/golangci/golangci-lint/v2/cmd/golangci-lint@${GOLANGCI_LINT_VERSION}"
+  # Upstream's install script: https://golangci-lint.run/docs/welcome/install/local/
+  curl -sSfL https://golangci-lint.run/install.sh | sh -s -- -b "$GO_BIN_PATH" "$GOLANGCI_LINT_VERSION"
   hash -r
 fi
 
-# goimports, sqlc and govulncheck are go.mod tools, pinned in go.mod and run through `go tool`.
+# goimports, sqlc, govulncheck and deadcode are go.mod tools, pinned in go.mod and run through `go tool`.
 
 echo "  go:             $(go version)"
 echo "  golangci-lint:  $(golangci-lint --version | head -n 1)"
