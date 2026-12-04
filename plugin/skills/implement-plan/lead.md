@@ -16,13 +16,13 @@ This file serves a single-plan run, a [programme](programme.md) and any other le
 Record the harness message verbatim in the handoff. Match it by kind, not by wording.
 
 - Session or weekly usage limit: it stops the lead too and spans all models. At the reset, `TaskStop` what must not rerun and resume the rest with `resumeFromRunId`.
-- Model-specific limit: it stops that model's workers. Commit the handoff and name the reset time; a worker never changes model.
+- Model-specific limit: it stops that model's workers. Write the handoff to the scratchpad and name the reset time; a worker never changes model.
 - Subagent ended by an API error: its `agent()` returned `null`, and its branch keeps its commits. Re-dispatch from `git log <branch>`, never from scratch.
 
 ## Dispatch and review
 
 - In a plan run, cap writers at 4. A lane has one writer and one worktree, with its own install and fold; no sub-writers or scratch clones. Read-only scouts and reviewers run at the runtime's cap.
-- Wide fan-out is welcome: split independent work across several workflows instead of queueing it in one.
+- Read-only fan-out is welcome: split independent scouting and review across several workflows instead of queueing it in one. Writers stay capped.
 - Set a tier per phase before dispatch. Redoable work gets the gate plus one batched review. Paid or slow reruns get one probe first. Prototype or local-tool work skips review agents, security review and the upkeep job. A look at the running result and any fast gate replace them.
 - Irreversible work follows the [global irreversible-work rule](../../../claude/global.md#models-and-subagents).
 - Per criterion, run the one targeted check the plan names. The full gate runs only after a critical change; other changes run the project's lint stage.

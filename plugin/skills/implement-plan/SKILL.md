@@ -54,7 +54,7 @@ Two phases run concurrently only if all hold:
 
 Forced: update the scratchpad, report, hand back.
 
-- A code conflict: abort in the owning worktree and report paths and classes. A plan or docs conflict: take the base side, reapply your own lines, re-verify. A declared `.gitattributes` merge driver also resolves automatically.
+- A code conflict: abort in the owning worktree and report paths and classes. A plan or docs conflict: take the base side, reapply your own lines, re-verify. A file a peer owns goes to that peer. A declared `.gitattributes` merge driver also resolves automatically.
 - Verification fails twice for one reason after root-cause debugging.
 - A step needs a [hazard command](lead.md#git-hazards), or a branch, worktree or file the run did not create.
 - A foreign dirty worktree or `index.lock` blocks the path.
