@@ -15,9 +15,9 @@
 #   5. Blocks commits with -n, --no-verify or a core.hooksPath override.
 #   6. Blocks an alias from -c or GIT_CONFIG_*, and git config writes of core.hooksPath,
 #      alias.*, remote.*.push or remote.*.mirror.
-#   7. Blocks mutating stash, --autostash on pull or rebase, reset --hard, whole-tree checkout or
-#      restore, checkout -f, switch -f or --discard-changes, clean -f, and worktree remove --force.
-#      Single-path discards and restore --staged pass.
+#   7. Blocks mutating stash, --autostash on pull or rebase, reset --hard, checkout -f, switch -f
+#      or --discard-changes, clean -f, and worktree remove --force. A checkout or restore passes
+#      only when every path is a plain relative path strictly below the cwd; restore --staged passes.
 #   8. Allows a commit-creating command (commit, commit-tree, merge, cherry-pick, revert, am, rebase,
 #      pull, any --continue) in three shapes only: in the payload cwd, as git -C <literal path>, or
 #      after a first segment cd <literal path> &&. Any other cd-like, env, wrapper, compound or
@@ -356,9 +356,41 @@ has() { # has <regex>
   return 1
 }
 
+# True for a relative path that stays strictly below the cwd: no absolute path, glob, ~,
+# :-magic, or . or .. that reaches the cwd or above.
+plain() { # plain <word>
+  local p part d=0 parts=()
+  p="$(dec "$1")"
+  [[ -n "$p" && "$p" != /* && "$p" != :* && "$p" != \~* && "$p" != *[\*\?\[]* ]] || return 1
+  IFS=/ read -ra parts <<< "$p"
+  for part in "${parts[@]}"; do
+    case "$part" in
+      '' | .) ;;
+      ..) d=$((d - 1)); ((d >= 0)) || return 1 ;;
+      *) d=$((d + 1)) ;;
+    esac
+  done
+  ((d > 0))
+}
+
+# True when every argument word of a checkout or restore is a plain path or a ref; option
+# values are skipped, and --pathspec-from-file counts as whole-tree.
+plain_args() {
+  local w i
+  for ((i = si + 1; i < ${#words[@]}; i++)); do
+    w="${words[i]}"
+    case "$w" in
+      --pathspec-from-file*) return 1 ;;
+      -b | -B | --orphan | -s | --source | --conflict) i=$((i + 1)) ;;
+      -?*) ;;
+      *) plain "$w" || return 1 ;;
+    esac
+  done
+}
+
 # Blocks a git call that hides or discards work.
 hazard() { # hazard <segment>
-  local force='^(-[A-Za-z]*f[A-Za-z]*|--f(o(r(ce?)?)?)?)$' tree='^(\./?|:/\.?|\*|\./\*|:/\*|-A)$' why="" wide=false
+  local force='^(-[A-Za-z]*f[A-Za-z]*|--f(o(r(ce?)?)?)?)$' why="" wide=false
   gitcmd . "$1"
   ((si >= 0)) || return 0
   case "${words[si]}" in
@@ -373,10 +405,10 @@ hazard() { # hazard <segment>
       case "${words[si]}" in
         clean) has "$force" && wide=true ;;
         switch) { has "$force" || has '^--di(s(c(a(r(d(-(c(h(a(n(g(es?)?)?)?)?)?)?)?)?)?)?)?)?$'; } && wide=true ;;
-        checkout) { has "$force" || has "$tree"; } && wide=true ;;
+        checkout) { has "$force" || ! plain_args; } && wide=true ;;
         # --staged alone only unstages; --worktree or -W with it still discards.
         restore)
-          has "$tree" && { ! has '^(--st(a(g(ed?)?)?)?|-[A-Za-z]*S[A-Za-z]*)$' ||
+          ! plain_args && { ! has '^(--st(a(g(ed?)?)?)?|-[A-Za-z]*S[A-Za-z]*)$' ||
             has '^(--w(o(r(k(t(r(ee?)?)?)?)?)?)?|-[A-Za-z]*W[A-Za-z]*)$'; } && wide=true ;;
       esac
       ! $wide || why='Blocked: a whole-tree discard loses work. Commit, then git revert; single-path discards stay allowed.'

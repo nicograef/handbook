@@ -154,6 +154,13 @@ expect 2 "checkout -- quoted *" "git checkout -- '*'"
 expect 2 "switch -f" 'git switch -f main'
 expect 2 "switch --discard-changes" 'git switch --discard-changes main'
 expect 2 "restore --staged --worktree ." 'git restore --staged --worktree .'
+expect 2 "checkout -- .. from a subdir" 'git checkout -- ..' "$WORK/sub"
+expect 2 "checkout -- ./." 'git checkout -- ./.' "$WORK/sub"
+expect 2 "checkout of the absolute repo root" "git checkout -- $WORK" "$WORK/sub"
+expect 2 "checkout -- :(top)" "git checkout -- ':(top)'" "$WORK/sub"
+expect 2 "checkout -- :!x" "git checkout -- ':!x'" "$WORK/sub"
+expect 2 "checkout -- **" "git checkout -- '**'" "$WORK/sub"
+expect 2 "restore a/.." 'git restore a/..'
 
 # 2. Calls the guard lets through.
 expect 0 "quoted -f in a commit message" 'git commit -m "drop the -f flag"'
@@ -189,6 +196,9 @@ expect 0 "plain worktree remove" 'git worktree remove ../x'
 expect 0 "clean -n" 'git clean -n'
 expect 0 "checkout -b" 'git checkout -b feature'
 expect 0 "restore --staged ." 'git restore --staged .'
+expect 0 "checkout of a branch" 'git checkout main'
+expect 0 "checkout of a nested path from a ref" 'git checkout HEAD~1 -- src/a.txt'
+expect 0 "restore --source of one path" 'git restore --source HEAD a.txt'
 expect 0 "plain switch" 'git switch main'
 
 # 3. A command without git never reaches jq or gitleaks.
