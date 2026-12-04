@@ -52,8 +52,7 @@ Lead with the answer or the problem. Sentences ≤ 20 words, one claim each. Par
   3. a real database or subprocess, kept fast, for SQL, migrations and process boundaries;
   4. end to end only for a cross-stack flow no lower level reaches.
 - Extend the nearest test file or table before creating one. Parametrize instead of copying. Expected values are literals.
-- Never write wiring, re-export, constructor or setter tests, nor tests of framework behaviour or type-proven shape.
-- Never write field-mapping tests an integration test covers, one mock-error test per handler, or tests of one-off scripts.
+- Skip wiring, re-export, constructor, setter, field-mapping and per-handler mock-error tests, and tests of framework behaviour, type-proven shape or one-off scripts.
 - An assertion that passes when the code does nothing is no test.
 - Delete duplicates, tests that assert no output, and tests of internals a tested interface covers.
 
