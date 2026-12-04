@@ -1,4 +1,5 @@
-# ubuntu-latest ships every tool the targets call: shellcheck, docker compose, jq, perl.
+# ubuntu-latest ships shellcheck, docker compose, jq and perl. actionlint runs from the image
+# templates/Makefile pins by digest; with CI set, check-repo.sh fails instead of skipping it.
 # The `changes` job selects the areas of scripts/areas a push touched, as `make check` does locally;
 # the self-check runs on every push. The schedule and a manual dispatch test every area.
 name: Check
