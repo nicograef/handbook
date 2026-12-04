@@ -548,32 +548,39 @@ check_compose() {
   done < <(tracked 'templates/docker-compose*.yml')
 }
 
-# actionlint <dir>: runs ACTIONLINT_IMAGE over <dir>/.github/workflows; logs each finding.
+# actionlint_ready <stage>: sets ACTIONLINT_IMAGE from templates/Makefile; returns 1 when actionlint cannot run.
+actionlint_ready() {
+  ACTIONLINT_IMAGE="$(sed -n 's/^ACTIONLINT_IMAGE := //p' templates/Makefile)"
+  if [[ -z "$ACTIONLINT_IMAGE" ]]; then
+    log "templates/Makefile sets no ACTIONLINT_IMAGE"
+    return 1
+  fi
+  # The Stop hook runs these stages too: no daemon, or no image offline, must not fail every turn.
+  if ! command -v docker >/dev/null 2>&1 || ! docker info >/dev/null 2>&1; then
+    printf 'check-repo: %s: docker daemon not reachable; actionlint skipped\n' "$1" >&2
+    return 1
+  fi
+  if ! docker image inspect "$ACTIONLINT_IMAGE" >/dev/null 2>&1 \
+     && ! docker pull -q "$ACTIONLINT_IMAGE" >/dev/null 2>&1; then
+    printf 'check-repo: %s: %s not cached and not pullable; actionlint skipped\n' "$1" "$ACTIONLINT_IMAGE" >&2
+    return 1
+  fi
+}
+
+# actionlint <dir> <label> [file...]: runs ACTIONLINT_IMAGE in <dir> over the files, else over
+# <dir>/.github/workflows; logs each finding.
 actionlint() {
-  local out
-  if ! out="$(docker run --rm --network none --user "$(id -u):$(id -g)" -v "$1:/repo:ro" -w /repo "$ACTIONLINT_IMAGE" -no-color 2>&1)"; then
-    log "actionlint failed on ${2}:"
+  local out dir="$1" label="$2"
+  shift 2
+  if ! out="$(docker run --rm --network none --user "$(id -u):$(id -g)" -v "$dir:/repo:ro" -w /repo "$ACTIONLINT_IMAGE" -no-color "$@" 2>&1)"; then
+    log "actionlint failed on ${label}:"
     printf '%s\n' "$out" >&2
   fi
 }
 
 ## workflows: run actionlint over .github/workflows and the CI templates (needs Docker; skipped without it)
 check_workflows() {
-  ACTIONLINT_IMAGE="$(sed -n 's/^ACTIONLINT_IMAGE := //p' templates/Makefile)"
-  if [[ -z "$ACTIONLINT_IMAGE" ]]; then
-    log "templates/Makefile sets no ACTIONLINT_IMAGE"
-    return
-  fi
-  # The Stop hook runs this stage too: no daemon, or no image offline, must not fail every turn.
-  if ! command -v docker >/dev/null 2>&1 || ! docker info >/dev/null 2>&1; then
-    printf 'check-repo: workflows: docker daemon not reachable; actionlint skipped\n' >&2
-    return
-  fi
-  if ! docker image inspect "$ACTIONLINT_IMAGE" >/dev/null 2>&1 \
-     && ! docker pull -q "$ACTIONLINT_IMAGE" >/dev/null 2>&1; then
-    printf 'check-repo: workflows: %s not cached and not pullable; actionlint skipped\n' "$ACTIONLINT_IMAGE" >&2
-    return
-  fi
+  actionlint_ready workflows || return 0
   [[ -z "$(content '.github/workflows/*')" ]] || actionlint "$REPO_ROOT" ".github/workflows"
   # A git project with the templates where a project copies them, so release.yml's ./.github/workflows/ci.yml resolves.
   local stage
