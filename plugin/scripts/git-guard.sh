@@ -31,6 +31,7 @@
 #      GIT_DIR/GIT_WORK_TREE/GIT_INDEX_FILE word, a here-string or --git-dir blocks it as not literal.
 #      A word before git that is no assignment (timeout, nice, sudo, nohup, flock, find -exec ...)
 #      blocks it, and a checkout, restore, switch, clean, reset or stash too.
+#      A rebase --exec or submodule foreach command that creates a commit blocks too.
 #   9. Runs gitleaks git on each allowed one, at the top level of its repo. It scans the staged
 #      diff. -a or paths add tracked changes; an earlier git add also untracked files, and an
 #      earlier git add -f the ignored files it names.
@@ -496,6 +497,44 @@ creates_commit() { # creates_commit <base> <segment>
   [[ "${words[si]}" =~ ^(commit|commit-tree|merge|cherry-pick|revert|am|rebase|pull)$ ]] || has '^--continue$'
 }
 
+# True when a command string run by git rebase --exec or git submodule foreach creates a commit.
+runs_commit() { # runs_commit <encoded word>
+  local v x seen=false cmds
+  v="$(dec "$1")"
+  read -ra cmds <<< "${v//[;&|()]/ }"
+  for x in "${cmds[@]}"; do
+    [[ "$x" =~ (^|/)git$ ]] && seen=true
+    $seen && [[ "$x" =~ ^(commit|commit-tree|merge|cherry-pick|revert|am|rebase|pull|--continue)$ ]] && return 0
+  done
+  return 1
+}
+
+# Blocks a git rebase --exec or git submodule foreach whose command creates a commit unscanned.
+nested() { # nested, after gitcmd
+  local w i
+  for ((i = si + 1; si >= 0 && i < ${#words[@]}; i++)); do
+    w="${words[i]}"
+    if [[ "${words[si]}" == submodule && "$w" == foreach ]]; then
+      for w in "${words[@]:i+1}"; do
+        if runs_commit "$w"; then notliteral "git submodule foreach runs a commit"; fi
+      done
+      return 0
+    fi
+    [[ "${words[si]}" == rebase ]] || continue
+    if [[ "$w" =~ ^-[A-Za-z]*x$ ]] || { [[ "$w" != *=* ]] && abbr "$w" --exec 4; }; then
+      i=$((i + 1))
+      w="${words[i]:-}"
+    elif [[ "$w" =~ ^-[A-Za-z]*x(.+)$ ]]; then
+      w="${BASH_REMATCH[1]}"
+    elif [[ "$w" == --e*=* ]] && abbr "$w" --exec 4; then
+      w="${w#*=}"
+    else
+      continue
+    fi
+    if runs_commit "$w"; then notliteral "git rebase --exec runs a commit"; fi
+  done
+}
+
 # Blocks a commit the guard cannot scan.
 unscanned() { # unscanned <cause> [output]
   printf 'git-guard: commit not scanned (%s). Install the pinned gitleaks with scripts/setup-dev-machine.sh, or commit in a call of its own from a literal repo path.\n' "$1" >&2
@@ -653,6 +692,7 @@ for ((n = 1; n < ${#lines[@]}; n++)); do
     { [[ -n "$wrap" ]] && creates_commit "$base" "$seg"; }; then
     notliteral "git under $wrap"
   fi
+  nested
   if [[ "$seg" =~ ${g}(add|stage)([[:space:]]|$) ]]; then
     added=true
     forced_add "$base" "$seg"

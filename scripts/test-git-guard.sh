@@ -305,6 +305,13 @@ for cmd in 'timeout 60 git commit -m x' 'nice -n 5 git commit -m x' 'stdbuf -oL 
 done
 expect 2 "find -exec checkout" 'find . -name a.txt -exec git checkout -- {} \;'
 expect 2 "find -execdir restore" 'find . -execdir git restore {} +'
+# A commit nested in rebase --exec or submodule foreach runs unscanned.
+for cmd in "git rebase -x 'git commit --amend -m x' main" 'git rebase --exec "git commit -am y" HEAD~2' \
+  "git rebase --exe='git merge --continue' main" "git submodule foreach 'git commit -am x'" \
+  "git submodule foreach --recursive 'make && git pull'"; do
+  notlit "$cmd"
+done
+expect 0 "rebase --exec of a test command" "git rebase -x 'make test' main"
 expect 0 "timeout around a read-only git call" 'timeout 60 git log -1'
 expect 0 "GIT_EDITOR prefix on rebase --continue" 'GIT_EDITOR=true git rebase --continue'
 expect 0 "commit -F file" 'git commit -F msg.txt'
