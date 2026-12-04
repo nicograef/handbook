@@ -43,7 +43,6 @@ fe:            ## Start frontend dev server
 
 # ── Code Quality ──
 
-# Each gate runs its stack's ci.yml checks, so a green `make check` predicts a green CI.
 # Each stack block adds its gate to `check`.
 
 .PHONY: check
@@ -65,20 +64,22 @@ be-check:      ## Backend: uv gate (sync, lint, format, types, imports, tests, a
 # <<< stack: python
 
 # >>> stack: go
-# # `sqlc diff` fails on stale generated code, as ci.yml's drift check does, but ignores a dirty tree.
-# .PHONY: be-check
+# .PHONY: be-check be-integration
 # check: be-check
 #
-# be-check:      ## Backend: Go gate (modules, generated code, format, vet, lint, build, tests, vulns)
+# be-check:      ## Backend: Go gate (toolchain, modules, generated code, vet, lint and format, build, tests, vulns)
+# 	cd $(BACKEND_DIR) && ! grep -q '^toolchain ' go.mod || { echo 'go.mod has a toolchain line: run go get toolchain@none'; exit 1; }
 # 	cd $(BACKEND_DIR) && go mod verify
 # 	cd $(BACKEND_DIR) && go mod tidy -diff
 # 	cd $(BACKEND_DIR) && go tool sqlc diff
-# 	cd $(BACKEND_DIR) && go tool goimports -l . | (! grep .)
 # 	cd $(BACKEND_DIR) && go vet ./...
 # 	cd $(BACKEND_DIR) && golangci-lint run
 # 	cd $(BACKEND_DIR) && go build ./...
-# 	cd $(BACKEND_DIR) && go test -race ./...
+# 	cd $(BACKEND_DIR) && go test -shuffle=on -race ./...
 # 	cd $(BACKEND_DIR) && go tool govulncheck ./...
+#
+# be-integration: ## Backend: Go integration tests against the running database (make db)
+# 	cd $(BACKEND_DIR) && go test -tags=integration -count=1 -shuffle=on -race ./...
 # <<< stack: go
 
 # >>> stack: frontend
@@ -160,7 +161,7 @@ db-shell:      ## Open psql shell in running PostgreSQL container (needs the .en
 
 # Every documented target stands in exactly one CLASS_* list, and `make help` prints the
 # lists as its sections. A target in none prints under UNCLASSIFIED.
-CLASS_developer := db be fe be-check fe-check check up down logs db-shell help
+CLASS_developer := db be fe be-check be-integration fe-check check up down logs db-shell help
 CLASS_production := prod-deploy prod-down prod-logs prod-release
 
 HELP_WIDTH ?= 96
