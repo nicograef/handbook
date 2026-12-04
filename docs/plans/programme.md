@@ -56,15 +56,15 @@ Wave 6 briefs pass each plan by absolute path, since a lane worktree does not co
 
 | Phase | Wave | Lane | Status | Note |
 | --- | --- | --- | --- | --- |
-| orchestration 1 | 2 | orchestration | waiting |  |
-| orchestration 2 | 2 | orchestration | waiting |  |
-| orchestration 3 | 2 | orchestration | waiting |  |
-| orchestration 4 | 2 | orchestration | waiting |  |
-| orchestration 5 | 2 | orchestration | waiting |  |
-| orchestration 6 | 2 | orchestration | waiting |  |
-| orchestration 7 | 2 | orchestration | waiting |  |
-| orchestration 8 | 2 | orchestration | waiting |  |
-| orchestration 9 | 2 | orchestration | waiting |  |
+| orchestration 1 | 2 | orchestration | landed |  |
+| orchestration 2 | 2 | orchestration | landed |  |
+| orchestration 3 | 2 | orchestration | landed |  |
+| orchestration 4 | 2 | orchestration | landed |  |
+| orchestration 5 | 2 | orchestration | landed |  |
+| orchestration 6 | 2 | orchestration | landed |  |
+| orchestration 7 | 2 | orchestration | landed |  |
+| orchestration 8 | 2 | orchestration | landed |  |
+| orchestration 9 | 2 | orchestration | landed |  |
 | skills 1 | 2 | skills | waiting |  |
 | skills 2 | 2 | skills | waiting |  |
 | skills 3 | 2 | skills | waiting |  |

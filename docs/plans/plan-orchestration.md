@@ -83,13 +83,13 @@ None.
 
 ### Acceptance criteria
 
-- [ ] `git grep -nE 'check-agents|agent-bus' -- ':!docs/plans'` prints nothing.
-- [ ] `git grep -nE 'radar|announce|agent-bus.sh sweep' -- plugin claude` prints nothing.
-- [ ] `jq -e '.hooks.SessionStart == null' plugin/hooks/hooks.json` prints `true`.
-- [ ] `grep -n 'two file mounts' guides/unattended-agents.md` prints one line.
-- [ ] `grep -n 'stage paths by name' claude/global.md` prints one line.
-- [ ] After landing, `grep -cE 'check-agents.sh|agent-bus.sh' ~/.claude/rules/machine.md` prints 0.
-- [ ] `make check test` exits 0.
+- [x] `git grep -nE 'check-agents|agent-bus' -- ':!docs/plans'` prints nothing.
+- [x] `git grep -nE 'radar|announce|agent-bus.sh sweep' -- plugin claude` prints nothing.
+- [x] `jq -e '.hooks.SessionStart == null' plugin/hooks/hooks.json` prints `true`.
+- [x] `grep -n 'two file mounts' guides/unattended-agents.md` prints one line.
+- [x] `grep -n 'stage paths by name' claude/global.md` prints one line.
+- [x] After landing, `grep -cE 'check-agents.sh|agent-bus.sh' ~/.claude/rules/machine.md` prints 0.
+- [x] `make check test` exits 0.
 
 ## Phase 2: Delete the plan-run Stop guard
 
@@ -103,7 +103,7 @@ None.
 - `scripts/check-repo.sh` — lines "# shellcheck source=scripts/lib/skill-hooks.sh" and ". scripts/lib/skill-hooks.sh"; `check_contracts()` `mapfile … tracked 'plugin/skills/*/SKILL.md'` into `files`; `script_candidates()` `.md` branch; comments "plugin skills add their frontmatter hooks" and "A SKILL.md contributes its frontmatter hook commands."
 - `plugin/skills/implement-plan/SKILL.md` — frontmatter `hooks:` block; gotcha "Invoking this skill arms a session-long Stop hook."
 - `plugin/skills/implement-plan/programme.md` — gotchas "The Stop hook reads the `## Status` table" and "A Status cell of `waiting` or `running` blocks a stop".
-- `plugin/skills/plan/SKILL.md` — "; the `plan-run-guard.sh` Stop hook parses the `- [ ]` lines".
+- `plugin/skills/plan/SKILL.md` — "; the `plan-run-guard.sh` Stop hook parses the `- [x]` lines".
 - `plugin/hooks/hooks.json` — `description` clause "and the implement-plan skill's Stop hook" and "since exit 2 on Stop would trap the session".
 - `README.md` — rows `plugin/scripts/plan-run-guard.sh`, `scripts/test-plan-run-guard.sh`, `scripts/lib/skill-hooks.sh`.
 
@@ -112,15 +112,15 @@ None.
 - Delete the guard, its test, `scripts/lib/skill-hooks.sh` and the three README rows.
 - implement-plan: delete the `hooks:` frontmatter block and the Stop-hook gotcha.
 - programme.md: delete both Stop-hook gotchas.
-- plan/SKILL.md first bullet ends "implement-plan parses `## Phase`, `**Depends on**` and `- [ ]` lines."
+- plan/SKILL.md first bullet ends "implement-plan parses `## Phase`, `**Depends on**` and `- [x]` lines."
 - hooks.json `description`: "Fail closed: a missing or failing git guard blocks the Bash call (exit 2). The Python check warns instead (exit 1) when its script is missing."
 - check-repo.sh: drop the source lines; contract 7 loops over `HOOK_FILES` only; `script_candidates()` reads JSON only; both comments drop their SKILL.md clause.
 
 ### Acceptance criteria
 
-- [ ] `git grep -nE 'plan-run-guard|skill-hooks|skill_hook' -- ':!docs/plans'` prints nothing.
-- [ ] Contract 7 still bites: `d=$(mktemp -d)`, then `git clone -b plan/orchestration "$(git rev-parse --show-toplevel)" "$d"`. Point one `$d` hooks.json command at `${CLAUDE_PLUGIN_ROOT}/scripts/nope.sh`; `make -C "$d" check` fails naming `nope.sh`.
-- [ ] `make check test` exits 0.
+- [x] `git grep -nE 'plan-run-guard|skill-hooks|skill_hook' -- ':!docs/plans'` prints nothing.
+- [x] Contract 7 still bites: `d=$(mktemp -d)`, then `git clone -b plan/orchestration "$(git rev-parse --show-toplevel)" "$d"`. Point one `$d` hooks.json command at `${CLAUDE_PLUGIN_ROOT}/scripts/nope.sh`; `make -C "$d" check` fails naming `nope.sh`.
+- [x] `make check test` exits 0.
 
 ## Phase 3: Lead upkeep, failures, resume record and prototype tier
 
@@ -162,11 +162,11 @@ implement-plan/SKILL.md:
 
 ### Acceptance criteria
 
-- [ ] `grep -nE 'free -m|Recovery, hourly|agent-bus|Throttling|Server error|two fixed' plugin/skills/implement-plan/lead.md` prints nothing.
-- [ ] `git grep -n 'Run state' -- plugin/skills` prints nothing.
-- [ ] `grep -n 'lead-<slug>.md' plugin/skills/implement-plan/lead.md` and `grep -n 'Prototype or local-tool' plugin/skills/implement-plan/lead.md` each print one line.
-- [ ] `grep -n 'lead job' plugin/skills/implement-plan/programme.md` prints step 7.
-- [ ] `make check test` exits 0.
+- [x] `grep -nE 'free -m|Recovery, hourly|agent-bus|Throttling|Server error|two fixed' plugin/skills/implement-plan/lead.md` prints nothing.
+- [x] `git grep -n 'Run state' -- plugin/skills` prints nothing.
+- [x] `grep -n 'lead-<slug>.md' plugin/skills/implement-plan/lead.md` and `grep -n 'Prototype or local-tool' plugin/skills/implement-plan/lead.md` each print one line.
+- [x] `grep -n 'lead job' plugin/skills/implement-plan/programme.md` prints step 7.
+- [x] `make check test` exits 0.
 
 ## Phase 4: Landing and peer rules as practised
 
@@ -200,11 +200,11 @@ parallel-sessions:
 
 ### Acceptance criteria
 
-- [ ] `grep -n 'claim' plugin/skills/parallel-sessions/SKILL.md plugin/skills/implement-plan/lead.md` prints nothing.
-- [ ] `git grep -nE 'tie-break|later branch rebases|merge --ff-only. into the base|refused fast-forward' -- plugin/skills` prints nothing.
-- [ ] `grep -nE 'permissions.allow|report and stop|base branch' plugin/skills/parallel-sessions/SKILL.md` prints nothing.
-- [ ] `grep -n 'Remote Control' plugin/skills/parallel-sessions/SKILL.md`, `grep -n 'In a plan run' plugin/skills/implement-plan/lead.md` and `grep -n 'git cherry' plugin/skills/implement-plan/lead.md` and `grep -n 'several workflows' plugin/skills/implement-plan/lead.md` each print one line.
-- [ ] `make check test` exits 0.
+- [x] `grep -n 'claim' plugin/skills/parallel-sessions/SKILL.md plugin/skills/implement-plan/lead.md` prints nothing.
+- [x] `git grep -nE 'tie-break|later branch rebases|merge --ff-only. into the base|refused fast-forward' -- plugin/skills` prints nothing.
+- [x] `grep -nE 'permissions.allow|report and stop|base branch' plugin/skills/parallel-sessions/SKILL.md` prints nothing.
+- [x] `grep -n 'Remote Control' plugin/skills/parallel-sessions/SKILL.md`, `grep -n 'In a plan run' plugin/skills/implement-plan/lead.md` and `grep -n 'git cherry' plugin/skills/implement-plan/lead.md` and `grep -n 'several workflows' plugin/skills/implement-plan/lead.md` each print one line.
+- [x] `make check test` exits 0.
 
 ## Phase 5: Programme lane return and retirement
 
@@ -224,9 +224,9 @@ parallel-sessions:
 
 ### Acceptance criteria
 
-- [ ] `grep -n 'group is the unit' plugin/skills/implement-plan/programme.md` prints nothing.
-- [ ] `grep -n 'git rm' plugin/skills/implement-plan/programme.md` prints step 13.
-- [ ] `make check` exits 0.
+- [x] `grep -n 'group is the unit' plugin/skills/implement-plan/programme.md` prints nothing.
+- [x] `grep -n 'git rm' plugin/skills/implement-plan/programme.md` prints step 13.
+- [x] `make check` exits 0.
 
 ## Phase 6: implement-plan and plan rules that compete or misfire
 
@@ -258,12 +258,12 @@ plan/SKILL.md:
 
 ### Acceptance criteria
 
-- [ ] `grep -c merge-tree plugin/skills/implement-plan/SKILL.md` prints 0.
-- [ ] `grep -nE 'Pin the base once|is the only automatic resolution' plugin/skills/implement-plan/SKILL.md` prints nothing.
-- [ ] `grep -nE "kept or unticked|plan or docs conflict|repo's worktree target|header decision" plugin/skills/implement-plan/SKILL.md` prints four lines.
-- [ ] `grep -nE 'full gate runs once|once per phase|opus' plugin/skills/plan/SKILL.md` prints nothing, and `grep -n 'no workflow' plugin/skills/plan/SKILL.md` prints one line.
-- [ ] `grep -n 'decision lists' plugin/skills/implement-plan/SKILL.md`, `grep -n 'concurrency-test' plugin/skills/plan/SKILL.md` and `grep -n 'exit 1' plugin/skills/implement-plan/lead.md` each print one line.
-- [ ] `make check` exits 0.
+- [x] `grep -c merge-tree plugin/skills/implement-plan/SKILL.md` prints 0.
+- [x] `grep -nE 'Pin the base once|is the only automatic resolution' plugin/skills/implement-plan/SKILL.md` prints nothing.
+- [x] `grep -nE "kept or unticked|plan or docs conflict|repo's worktree target|header decision" plugin/skills/implement-plan/SKILL.md` prints four lines.
+- [x] `grep -nE 'full gate runs once|once per phase|opus' plugin/skills/plan/SKILL.md` prints nothing, and `grep -n 'no workflow' plugin/skills/plan/SKILL.md` prints one line.
+- [x] `grep -n 'decision lists' plugin/skills/implement-plan/SKILL.md`, `grep -n 'concurrency-test' plugin/skills/plan/SKILL.md` and `grep -n 'exit 1' plugin/skills/implement-plan/lead.md` each print one line.
+- [x] `make check` exits 0.
 
 ## Phase 7: decide greps the decision home first
 
@@ -280,8 +280,8 @@ plan/SKILL.md:
 
 ### Acceptance criteria
 
-- [ ] `grep -n 'rewritten in place' plugin/skills/decide/SKILL.md` prints one line, and `grep -c 'plan file, task, or memory' plugin/skills/decide/SKILL.md` prints 0.
-- [ ] `make check` exits 0.
+- [x] `grep -n 'rewritten in place' plugin/skills/decide/SKILL.md` prints one line, and `grep -c 'plan file, task, or memory' plugin/skills/decide/SKILL.md` prints 0.
+- [x] `make check` exits 0.
 
 ## Phase 8: prog trims and rule retirement
 
@@ -303,9 +303,9 @@ plan/SKILL.md:
 
 ### Acceptance criteria
 
-- [ ] `grep -cE 'release cut|programme|opus|sonnet' plugin/skills/prog/SKILL.md` prints 0.
-- [ ] `grep -oE 'git cherry|states a rule|a check holds it|state files hold the rest' plugin/skills/prog/SKILL.md | sort -u | wc -l` prints 4.
-- [ ] `make check` exits 0.
+- [x] `grep -cE 'release cut|programme|opus|sonnet' plugin/skills/prog/SKILL.md` prints 0.
+- [x] `grep -oE 'git cherry|states a rule|a check holds it|state files hold the rest' plugin/skills/prog/SKILL.md | sort -u | wc -l` prints 4.
+- [x] `make check` exits 0.
 
 ## Phase 9: Lean lanes and gates
 
@@ -329,6 +329,6 @@ plan/SKILL.md:
 
 ### Acceptance criteria
 
-- [ ] `grep -c 'host-wide' plugin/skills/implement-plan/programme.md plugin/skills/implement-plan/lead.md plugin/skills/implement-plan/SKILL.md | grep -c ':[1-9]'` prints 0.
-- [ ] `grep -ohE 'critical change|sub-writer|CI passed' plugin/skills/implement-plan/*.md | sort -u | wc -l` prints 3.
-- [ ] `make check` exits 0.
+- [x] `grep -c 'host-wide' plugin/skills/implement-plan/programme.md plugin/skills/implement-plan/lead.md plugin/skills/implement-plan/SKILL.md | grep -c ':[1-9]'` prints 0.
+- [x] `grep -ohE 'critical change|sub-writer|CI passed' plugin/skills/implement-plan/*.md | sort -u | wc -l` prints 3.
+- [x] `make check` exits 0.
