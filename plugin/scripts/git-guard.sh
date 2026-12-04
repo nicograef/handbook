@@ -329,6 +329,7 @@ config_write() { # config_write <segment>
       --get* | -l | --list | --unset* | --remove-section | --rename-section | -e | --edit | \
         get | list | unset | remove-section | rename-section | edit) return 1 ;;
       -f | --file | --blob | --type | --default | --comment | --value | --url) i=$((i + 1)) ;;
+      [0-9]\>* | \>* | \<*) break ;;
       set | -*) ;;
       *) ((n++)) || key="$(dec "$w")" ;;
     esac

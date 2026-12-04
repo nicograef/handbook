@@ -131,6 +131,7 @@ expect 2 "git config writes core.hooksPath" 'git config core.hooksPath /dev/null
 expect 2 "git config set core.hooksPath" 'git config set core.hooksPath /dev/null'
 expect 2 "git config writes an alias" 'git config alias.pf "push -f"; git pf origin main'
 expect 2 "git config writes a push refspec" 'git -C x config --add remote.origin.push +HEAD:main'
+expect 2 "git config writes core.hooksPath, then redirects" 'git config core.hooksPath /dev/null 2>&1'
 
 # 2. Calls the guard lets through.
 expect 0 "quoted -f in a commit message" 'git commit -m "drop the -f flag"'
@@ -152,6 +153,8 @@ expect 0 "alias.<x>= in a commit message" 'git commit -m "alias.co=checkout is h
 expect 0 "core.hooksPath= in a commit message" 'git commit -m "core.hooksPath=/dev/null skips hooks"'
 expect 0 "remote mirror key in a push option" 'git push -o "remote.origin.mirror=true" origin main'
 expect 0 "git config reads core.hooksPath" 'git config core.hooksPath'
+expect 0 "git config reads core.hooksPath with a redirection" 'git config core.hooksPath 2>&1'
+expect 0 "git config reads core.hooksPath into a file" 'git config core.hooksPath >out'
 expect 0 "git config --get core.hooksPath" 'git config --get core.hooksPath'
 expect 0 "git config --unset core.hooksPath" 'git config --unset core.hooksPath'
 expect 0 "git config reads an alias" 'git config --get alias.pf'
