@@ -48,7 +48,9 @@ Expected: Claude Code starts in auto mode. A command matching an `ask` rule retu
 - A `429` for a spend limit or exhausted usage credits still fails at once. Source: [Environment variables](https://code.claude.com/docs/en/env-vars).
 - Set it on the command line, not in settings, so attended sessions keep failing fast.
 - Rules match the usual command form only: `Bash(git push *)` misses `git -C . push`.
-- The plugin's git guard sees through `-C`, global options, flag clusters and abbreviations, not aliases, scripts or interpreters.
+- The plugin's git guard stops accidental and casual spellings and fails closed on structure it cannot read.
+- Deliberate shell obfuscation, aliases, scripts and interpreters stay outside it.
+- The backstop is push-time scanning: the `secrets` job of [templates/ci.yml](../templates/ci.yml) runs gitleaks on every push.
 - It scans a commit only in the cwd, as `git -C <path>`, or after a leading `cd <path> &&`; other shapes block.
 - The guard fails closed. While it is missing, every Bash call is blocked; while it crashes, every call that names git is.
 - The settings turn off `includeGitInstructions`, which also drops the gitStatus snapshot from the session context.

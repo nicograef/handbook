@@ -37,7 +37,10 @@
 #      earlier git add -f the ignored files it names.
 #  10. Blocks the commit when gitleaks is absent or fails, or its repo is not a git repo.
 #
-# Catches accidental misuse, not evasion; aliases, scripts and interpreters stay outside it.
+# Threat model: it stops accidental and casual spellings and fails closed on any structure it
+# cannot read. Deliberate shell obfuscation beyond that, aliases, scripts and interpreters stay
+# outside it. The backstop is push-time scanning: the secrets job in templates/ci.yml runs
+# gitleaks on every push.
 
 set -euo pipefail
 
