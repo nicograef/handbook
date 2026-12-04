@@ -9,7 +9,7 @@ Nico Gräf, full-stack developer at gyva (AugRep GmbH, Freiburg), since 2026-09-
 - Makefiles are the dev interface; `make help` lists the targets.
 - EditorConfig: spaces except Go, Makefile and Caddyfile (tabs), LF, UTF-8.
 - Conventional Commits. A multi-file change gets a bullet body; PR bodies are bullet lists.
-- Commit every completed task without asking, `main` included. Push feature branches and `main`.
+- Commit every completed task without asking. The session that owns a branch pushes it once the touched modules' gate is green. In my own repositories that includes `main`; elsewhere land work as the repository's history and instructions show.
 - No AI attribution in commits or PRs: no `Co-Authored-By: Claude`, no "Generated with" trailers.
 - The proper fix is the only fix. No quick fix that leaves the cause, no TODO in place of asked work. No test weakened or skipped to go green. No workaround without naming and fixing what forced it. A real problem found mid-task gets fixed in its own commit. Too large for that: finish the task, then report it with evidence.
 
