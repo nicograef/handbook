@@ -12,7 +12,7 @@ paths:
 
 ## Guides
 
-- One task per runbook, 50 to 150 lines.
+- One task per runbook.
 - **Prerequisites** before the first step, numbered steps, every command in a fenced `bash` block, `diff` blocks for config changes. A **Verify** section (command plus expected output) follows the steps; **Troubleshooting**, if any, comes after it.
 - Each step is one action plus its expected result.
 - Headings name tasks, never numbers. Links target headings, never another file's step number.
