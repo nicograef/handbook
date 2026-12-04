@@ -58,12 +58,14 @@ A React repository skips [Copy the production files](#copy-the-production-files)
 
 ## Copy the base files
 
-1. Copy the editor, Claude Code, git and make files. Expected: `make help` prints the DEVELOPER and PRODUCTION sections.
+1. Copy the editor, Claude Code, git and make files, and install the pre-push hook. Expected: `make help` prints the DEVELOPER and PRODUCTION sections, and `.git/hooks/pre-push` links to `scripts/pre-push.sh`.
    ```bash
    HANDBOOK=<handbook>
    cp "$HANDBOOK"/templates/{.editorconfig,.gitignore,Makefile} . && mkdir -p .vscode .claude scripts
    cp "$HANDBOOK/templates/vscode-settings.json" .vscode/settings.json && cp "$HANDBOOK/templates/make-help.awk" scripts/ && cp "$HANDBOOK/templates/claude-settings.json" .claude/settings.json   # the hook formats each edited Go or frontend file
+   cp "$HANDBOOK/templates/pre-push.sh" scripts/ && make hooks
    ```
+   `make check` also scans the Markdown prose when `HANDBOOK` names a handbook clone; without one it skips the scan.
 
 ## Scaffold the stack
 
@@ -126,7 +128,7 @@ A React repository skips [Copy the production files](#copy-the-production-files)
 2. Fill the names and versions. Expected: the `grep` prints nothing.
    ```bash
    PROJECT=<project-name> OWNER=<github-owner> DB=<database-name> MARKER=<pytest-marker> GOV=<project-go-version> UV=<uv-version> PY=<project-python-version> NODE=<node-major>
-   GOMINOR=${GOV%.*} FILES=$(ls Makefile docker-compose*.yml .devcontainer/* scripts/setup-dev-tools.sh .github/*.yml .github/workflows/*.yml */Dockerfile 2>/dev/null)
+   GOMINOR=${GOV%.*} FILES=$(ls Makefile docker-compose*.yml .devcontainer/* scripts/setup-dev-tools.sh .github/*.yml .github/workflows/*.yml */Dockerfile backend/.golangci.yml 2>/dev/null)
    sed -i -e "s|<owner>|$OWNER|g; s|<project>|$PROJECT|g; s|<name>|$PROJECT|g; s|<package>|backend|g; s|<database-name>|$DB|g; s|<marker>|$MARKER|g" \
      -e "s|<go-minor>|$GOMINOR|g; s|<uv-version>|$UV|g; s|<project-python-version>|$PY|g; s|<node-major>|$NODE|g; s|my-project-dev|$PROJECT-dev|" $FILES
    sed -i "s|^name: [a-z]*|name: $PROJECT|" docker-compose*.yml
