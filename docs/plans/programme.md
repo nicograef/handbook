@@ -1,26 +1,22 @@
 # Programme: handbook evaluation
 
-Seven plans in `docs/plans/` run as one programme. The lead is one session; it follows `plugin/skills/implement-plan/programme.md` and `lead.md`.
+The handbook plans in `docs/plans/` run as one programme. The lead is one session; it follows `plugin/skills/implement-plan/programme.md` and `lead.md`.
 The sibling-repository plans are local files under `docs/plans/repos/` and run as wave 6; their status table is the local `docs/plans/repos/programme.md`.
 
 ## Waves and lanes
 
 | Wave | Lanes, in parallel | Starts when |
 | --- | --- | --- |
-| 0 | lead only: browser probe P1; Debian 13 snap probe; owner reads | the owner says start |
-| 1 | `rules` (phases 1-6); rules 7 by the lead after the lane lands | wave 0 probes and owner reads are recorded |
-| 2 | `orchestration` (1-8), `skills` (1-6) | rules has landed |
+| 2 | `orchestration` (1-8), `skills` (1-6) | running |
 | 3 | `harness` (1-10), `ops` (1-13) | orchestration has landed |
 | 4 | `code-gates` (1-12), `scaffolding-a` (scaffolding 1-7) | harness and ops have landed |
 | 5 | `scaffolding-b` (scaffolding 8-15) | code-gates and scaffolding-a have landed; the lead's memory step is done |
-| 6 | one lane per sibling repository, each in its own repository | phases without a handbook dependency start with wave 1 (6a); the rest once the handbook phase they name has landed (6b) |
+| 6 | one lane per sibling repository, in its own repository | a repository phase starts once every handbook phase it names has landed |
 
 - Each lane is one `opus` writer in `../handbook-wt/w<wave>/<lane>` on branch `lane/<lane>`, phases in plan order. A criterion naming `plan/<slug>` means the lane's branch.
 - Owner ruling 2026-12-04: run everything that can run in parallel. The writer cap is 8 (8 cores, 60 GB); handbook waves stay ordered, since each builds on files the previous one rewrites.
-- A probe that fails voids its phase as the plan says: P1 failure deletes scaffolding 4 and harness 8, and skills 3 drops the browser tools.
-- P1 (`PLAYWRIGHT_MCP_EXECUTABLE_PATH=/snap/bin/chromium`, one `browser_navigate`) is recorded on `main` before wave 1 in a commit whose body line is exactly `Probe P1: success` or `Probe P1: fail`. `success` reads as pass for harness 8 and scaffolding 4.
-- Owner reads are collected in wave 0: ops 6 `stat -c %W /run/reboot-required` on the Debian 13 host, ops 13 `sshd -T` on the live host. The lead pastes both outputs into their Context in a plan-change commit before wave 3.
-- Before dispatching the rules lane, the lead runs the rules 4 Stop-hook probe and the rules 6 subagent-model probe, each in a fresh session. The rules brief carries both result lines.
+- Probe P1 passed (commit 0486b08 body `Probe P1: success`): harness 8 and scaffolding 4 run.
+- A lane never writes repository settings; the lead runs such a command after the lane lands.
 - After wave 2 lands, the lead re-reads the implement-plan `SKILL.md`, `lead.md` and `programme.md` from `main` and follows that version: no bus, radar, claim or `check-agents.sh`, the upkeep jobs it names, landing as it says. A `plan-run-guard.sh` error at a stop is the stale session hook.
 - Code-gates returns after phase 11 and keeps its phase 1 scaffold under the lane's wave directory. The lead resumes it for phase 12 once 24 h have passed since phase 1's `uv lock`; wave 5 does not wait for phase 12.
 
@@ -41,16 +37,15 @@ A file two lanes of one wave touch belongs to the lane that lands first; the oth
 
 ## Landing order
 
-rules; orchestration, skills; harness, ops; scaffolding-a, code-gates; scaffolding-b. Sibling repositories land in their own repositories as each lane finishes.
+orchestration, skills; harness, ops; scaffolding-a, code-gates; scaffolding-b. Sibling repositories land in their own repositories as each lane finishes.
 Within a wave the smaller diff lands first unless the table above names the first lane.
 Wave 6 briefs pass each plan by absolute path, since a lane worktree does not contain it.
 
 ## Stores, migrations, spend
 
 - No database, port or migration sequence. The gate is `make check test`, run under one host-wide `flock /tmp/handbook-gate.lock`.
-- No paid provider call. Wave 0 changes one remote host: snapd and one classic snap on the owner-named Debian 13 host.
+- No paid provider call.
 - Outside the repo, done by the lead:
-  - after wave 1 lands: rules 7 in full;
   - after wave 2 lands: remove the `~/.claude/check-agents.sh` and `~/.claude/agent-bus.sh` links and both names from the `machine.md` Claude Code state line (orchestration 1);
   - after wave 4 lands, before wave 5: delete the `minimal-artifacts-no-rule-ledgers` and `agent-fanout-preference` memory entries with their index lines.
 
@@ -58,13 +53,6 @@ Wave 6 briefs pass each plan by absolute path, since a lane worktree does not co
 
 | Phase | Wave | Lane | Status | Note |
 | --- | --- | --- | --- | --- |
-| rules 1 | 1 | rules | landed |  |
-| rules 2 | 1 | rules | landed |  |
-| rules 3 | 1 | rules | landed |  |
-| rules 4 | 1 | rules | landed |  |
-| rules 5 | 1 | rules | landed |  |
-| rules 6 | 1 | rules | landed |  |
-| rules 7 | 1 | lead | landed |  |
 | orchestration 1 | 2 | orchestration | waiting |  |
 | orchestration 2 | 2 | orchestration | waiting |  |
 | orchestration 3 | 2 | orchestration | waiting |  |
