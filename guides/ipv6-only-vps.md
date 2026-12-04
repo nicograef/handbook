@@ -39,31 +39,11 @@ For full control, tunnel via WireGuard to one of your dual-stack hosts instead.
 
 ## Check Docker IPv6
 
-[`setup-server.sh`](../scripts/setup-server.sh) already enabled IPv6 in the Docker daemon.
-Its `default-network-opts` make every new network, Compose's included, IPv6-only.
-
-- ULA subnets are NAT66-masqueraded; `ip6tables` is on by default (Docker 27+).
-- Container DNS goes through the host, so the DNS64 resolvers also cover IPv4-only registries and APIs inside containers.
-- The **default bridge keeps IPv4**, which Docker cannot disable there.
-- Plain `docker run` without `--network` still prefers the dead IPv4 path against dual-stack targets. The step 6b comment in [setup-server.sh](../scripts/setup-server.sh) explains why.
-- Use a user-defined network for anything real. In Compose, `enable_ipv6: true` + `enable_ipv4: false` set the same per network.
+[`setup-server.sh`](../scripts/setup-server.sh) makes every new Docker network IPv6-only, and [`host-audit.sh`](../scripts/host-audit.sh) checks it.
+Plain `docker run` needs a user-defined network, since the default bridge keeps a dead IPv4 path.
+Existing networks change only when `docker compose down && docker compose up -d` recreates them.
 
 Source: <https://docs.docker.com/engine/daemon/ipv6/>
-
-1. **Confirm the daemon config:**
-
-   ```bash
-   cat /etc/docker/daemon.json
-   ```
-
-   Expected: `"ipv6": true` and the `default-network-opts` block beside `"max-size": "10m"`.
-   If the file predates the script, merge the keys from its step 6b by hand, then restart Docker:
-
-   ```bash
-   sudo systemctl restart docker
-   ```
-
-   Existing networks keep their options until `docker compose down && docker compose up -d` recreates them.
 
 ## Limits (no on-box workaround)
 
@@ -71,8 +51,6 @@ Source: <https://docs.docker.com/engine/daemon/ipv6/>
   Front HTTP(S) with Cloudflare proxying (free tier); other ports have no easy equivalent.
 - **GitHub-hosted Actions runners have no outbound IPv6**, so CI cannot SSH or rsync to the box directly.
   Use a self-hosted runner or a tunnel such as Tailscale or Cloudflare Tunnel.
-- **netcup cannot add IPv4 later:** an IPv6-only server stays IPv6-only.
-  Real IPv4 requires the IPv4+IPv6 tariff from the start (<https://helpcenter.netcup.com/en/wiki/server/ip>).
 
 ## Verify
 
