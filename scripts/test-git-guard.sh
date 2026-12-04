@@ -257,7 +257,7 @@ if grep -q -- "-- $FIX/my repo\$" "$CALLS"; then log "quoted cd -> scans it"; el
 # 7b. Every other shape of a commit-creating call blocks: its repo is not literal.
 notlit() { # notlit <command> [cwd]
   run "$1" "${2:-}"
-  if [[ "$rc" -eq 2 ]] && grep -q 'repo not literal' "$ERR"; then
+  if [[ "$rc" -eq 2 ]] && grep -qE 'repo not literal|non-literal command' "$ERR"; then
     log "$1 -> repo not literal"
   else
     fail "$1: expected exit 2 with 'repo not literal', got $rc: $(cat "$ERR")"
@@ -281,6 +281,21 @@ done
 # shellcheck disable=SC2016 # the guard sees the unexpanded $R
 notlit 'R=/tmp/x; cd $R && git commit -qm x'
 HOME="$WORK" notlit "cd \`echo $O\` && git commit -m x"
+# A call that names git fails closed on a structure the guard cannot read.
+# shellcheck disable=SC2016 # the guard sees the unexpanded words
+for cmd in 'git${IFS}commit -m x' 'g=git; $g commit -m x' '$(echo git) commit -m x' '`echo git` commit -m x' \
+  'gi? commit -m x' 'gi[t] commit -m x' '{git,} commit -m x' '{g,}it commit -m x' 'git ${c} -m x' 'git {commit,} -m x' 'git $c -m x' \
+  "trap 'cd /x' DEBUG; git commit -m x" 'printf -v c commit; git "$c" -m x' 'declare -n r=x; git commit -m x' \
+  'export $v; git commit -m x' 'git push origin $b'; do
+  notlit "$cmd"
+done
+expect 0 "GIT_EDITOR prefix on rebase --continue" 'GIT_EDITOR=true git rebase --continue'
+expect 0 "commit -F file" 'git commit -F msg.txt'
+expect 0 "make check, then commit" 'make check && git commit -m x'
+# shellcheck disable=SC2016 # the guard sees the unexpanded $HOME
+expect 0 "a variable outside git" 'echo "$HOME"; git status'
+expect 0 "a glob outside git" 'ls *.md'
+
 # A GIT_DIR= text outside an assignment or export is no trigger.
 expect 0 "GIT_DIR= in an echo" 'echo "GIT_DIR=x"; git commit -m x'
 

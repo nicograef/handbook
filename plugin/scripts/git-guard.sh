@@ -10,6 +10,11 @@
 #      into one word. A command substitution inside double quotes or a heredoc is checked like a
 #      top-level command. A heredoc body is data unless a shell reads it or its line pipes it into one.
 #   3. Finds git behind a path, env, command or global options, per command segment.
+#      In a call that names git, or whose glob or brace command word can expand to git, it blocks
+#      a command word or git argument holding $, a backtick, a glob or a brace expansion, a word
+#      glued to a substitution, and any builtin outside the keywords, cd, pushd, popd, echo, true,
+#      false, test, [, pwd, : and set. Literal external commands pass. Message, file and exec
+#      values are data, and a quoted glob, brace or single-quoted $ is literal.
 #   4. Blocks pushes and send-packs with force, +refspec, --mirror, --no-verify, a forcing (+)
 #      push refspec or mirror override, or a core.hooksPath override. Abbreviated long options count.
 #   5. Blocks commits with -n, --no-verify or a core.hooksPath override.
@@ -37,7 +42,8 @@ payload="$(cat)"
 # Quotes, backslashes and JSON \n escapes can split the git word; $'..' escapes can spell it.
 stripped="${payload//\\n/}"
 stripped="${stripped//[\\\'\"]/}"
-[[ "$stripped" == *git* || "$payload" == *"\$'"* ]] || exit 0
+# A glob or brace expansion can spell it too.
+[[ "$stripped" == *git* || "$payload" == *"\$'"* || "$payload" =~ [*?[]|\{[^{}\":]*,[^{}\":]*\} ]] || exit 0
 command -v jq >/dev/null 2>&1 || { echo 'git-guard: jq not found; Bash is blocked until it is installed.' >&2; exit 2; }
 
 # Prints the payload cwd, then one command segment per line. A payload that is not JSON is
@@ -71,10 +77,14 @@ def step:
 def fix: . as $c | step | if . == $c then . else fix end;
 def hex: [(. / 16 | floor), (. % 16)] | map("0123456789ABCDEF"[.:. + 1]) | add;
 # Codepoints: tab to carriage return, space, % & ( ) ; ` |.
-def enc:
+def encx($x):
   if . == "" then "%E"
-  else [explode[] | if IN(9, 10, 11, 12, 13, 32, 37, 38, 40, 41, 59, 96, 124) then "%" + hex | explode[] else . end]
+  else [explode[] | if IN(9, 10, 11, 12, 13, 32, 37, 38, 40, 41, 59, 96, 124, $x[]) then "%" + hex | explode[] else . end]
     | implode end;
+def enc: encx([]);
+# A quoted or escaped glob or brace character is literal, and so is a $ outside double quotes.
+# Inside double quotes $ stays bare and a backtick becomes $(, so the expansion stays visible.
+def lits: [42, 63, 91, 123, 125];
 # Lexer tokens: an opener, a heredoc operator with its delimiter, a run of characters
 # that no context treats specially, or one character.
 def tok:
@@ -116,11 +126,12 @@ def scan_cmd:
     def close($c):
       if n == 2 then
         .k[1].c as $q
-        | .ed += [[.qa, after($c), ({($q): cut([.qa[0], .qa[1] + .qo]; at)} | unq | enc)]]
+        | ({($q): cut([.qa[0], .qa[1] + .qo]; at)} | unq) as $u
+        | .ed += [[.qa, after($c), (if $q == "d" then $u | gsub("`"; "$(") | encx(lits) else $u | encx(lits + [36]) end)]]
         | .k |= .[:-1]
       else pop | cmd($c) end;
     def lit($ch):
-      (if top == "base" then .ed += [[[.l, .p - 1], after($ch), (if $ch == "\n" then "" else $ch | enc end)]]
+      (if top == "base" then .ed += [[[.l, .p - 1], after($ch), (if $ch == "\n" then "" else $ch | encx(lits + [36]) end)]]
        else . end)
       | cmd($ch);
     def here($c):
@@ -205,6 +216,7 @@ def rsegs: scan_cmd | (.t | split_t), (.o[] | rsegs);
 | (if $j == null then $raw else ($j.tool_input.command // "") end) as $c
 | ($j.cwd // ""),
   ("\u0001T " + ($c | scan_cmd | .t | gsub("\n"; " ; "))),
+  ("\u0001G " + ($c | gsub("[\\\\'\"\n]"; "") | if test("git") then "1" else "0" end)),
   ($c | rsegs | split("\n")[] | "\u0001R " + .),
   ($c | segs)
 JQ
@@ -532,6 +544,50 @@ for line in "${lines[@]:1}"; do
       ;;
   esac
 done
+
+# Fail closed on a structure the guard cannot read, in a call whose text names git: a command
+# word or git argument with an expansion, glob or brace expansion, a word glued to a
+# substitution, or a builtin that can change what a later command means.
+nonlit_re='[$`*?[]|\{[^{}]*(,|\.\.)[^{}]*\}'
+builtins=" alias bind builtin caller command compgen complete compopt coproc declare dirs disown enable eval exec export fc getopts hash history jobs kill let local mapfile printf read readarray readonly return shift shopt source . trap type typeset ulimit umask unalias unset "
+struct=""
+gitcall=false
+prev=""
+for line in "${lines[@]:1}"; do
+  case "$line" in
+    $'\x01G 1') gitcall=true; continue ;;
+    $'\x01'*) continue ;;
+    '%{') prev=""; continue ;;
+    '%}') prev="%}"; continue ;;
+  esac
+  [[ "$prev" != "%}" || ! "$line" =~ [^[:space:]] ]] || struct="${struct:-a word glued to a substitution}"
+  prev="$line"
+  read -ra ws <<< "$line"
+  for ((i = 0; i < ${#ws[@]}; i++)); do
+    [[ "${ws[i]}" =~ ^[A-Za-z_][A-Za-z0-9_]*= ]] || break
+  done
+  cw="${ws[i]:-}"
+  [[ -n "$cw" ]] || continue
+  if [[ "$cw" != '[' && "$cw" != '[[' && "$cw" =~ $nonlit_re ]]; then
+    struct="${struct:-command word $cw}"
+    # A glob or brace command word that can expand to git makes this a git call.
+    # shellcheck disable=SC2053 # the right side is a glob on purpose
+    if [[ "$cw" =~ \{[^{}]*,[^{}]*\} ]] || { [[ "$cw" != *[\$\`]* ]] && [[ git == $cw ]]; }; then gitcall=true; fi
+  fi
+  [[ "$builtins" != *" $cw "* ]] || struct="${struct:-builtin $cw}"
+  [[ "$line" =~ $g ]] || continue
+  for ((i = 0; i < ${#ws[@]}; i++)); do
+    sw="${ws[i]}"
+    # A message, file or exec value is data; the heredoc message idiom puts $( there.
+    if [[ "$sw" =~ ^(--message|--file|--exec|-x|-[A-Za-z]*[mF])$ ]]; then i=$((i + 1)); continue; fi
+    [[ ! "$sw" =~ ^(--message=|--file=|--exec=|-[A-Za-z]*m.) ]] || continue
+    if [[ "$sw" =~ $nonlit_re ]]; then struct="${struct:-git argument $sw}"; fi
+  done
+done
+if $gitcall && [[ -n "$struct" ]]; then
+  printf 'Blocked: non-literal command structure (%s). Spell the call with literal words, or quote the word.\n' "$struct" >&2
+  exit 2
+fi
 
 added=false
 env_cfg=""
