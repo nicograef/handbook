@@ -306,3 +306,29 @@ plan/SKILL.md:
 - [ ] `grep -cE 'release cut|programme|opus|sonnet' plugin/skills/prog/SKILL.md` prints 0.
 - [ ] `grep -oE 'git cherry|states a rule|a check holds it|state files hold the rest' plugin/skills/prog/SKILL.md | sort -u | wc -l` prints 4.
 - [ ] `make check` exits 0.
+
+## Phase 9: Lean lanes and gates
+
+**Depends on**: 1
+
+### Context
+
+- Owner ruling 2026-12-04: lanes, worktrees and gates stay as simple and lean as possible, in every repository; the full gate runs only after critical changes.
+- Evidence: one host-wide gate lock queued 26 runs (over an hour) across five lanes with sub-writers; load stayed near 4 on 8 cores, so the lock, not CPU, was the limit.
+- `plugin/skills/implement-plan/lead.md` — "Cap writers at 4, ...", "The gate runs once where the change is, ...".
+- `plugin/skills/implement-plan/SKILL.md` — step 8 "One targeted check per criterion, ...; the full gate once per phase."
+- `plugin/skills/implement-plan/programme.md` — the gotcha "One gate per lane on one host exhausts memory. Wrap every gate in one host-wide `flock` ...".
+
+### What to build
+
+- One writer and one worktree per lane; no sub-writers or scratch clones.
+- Per criterion, the one targeted check the plan names. The full gate runs only after a critical change: a path the project's instruction file names as critical, else any executable code, build, CI or settings file. Other changes run the project's lint stage.
+- No host-wide gate lock; a lock only around a step that shares a host resource (Docker images, ports, a database).
+- Where the repository has CI on branch pushes, the lead pushes the rebased branch and lands the commit CI passed; that run replaces the local landing gate.
+- The flock gotcha and "full gate once per phase" go; the writer cap stays.
+
+### Acceptance criteria
+
+- [ ] `grep -c 'host-wide' plugin/skills/implement-plan/programme.md plugin/skills/implement-plan/lead.md plugin/skills/implement-plan/SKILL.md | grep -c ':[1-9]'` prints 0.
+- [ ] `grep -ohE 'critical change|sub-writer|CI passed' plugin/skills/implement-plan/*.md | sort -u | wc -l` prints 3.
+- [ ] `make check` exits 0.

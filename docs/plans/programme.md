@@ -7,7 +7,7 @@ The sibling-repository plans are local files under `docs/plans/repos/` and run a
 
 | Wave | Lanes, in parallel | Starts when |
 | --- | --- | --- |
-| 2 | `orchestration` (1-8), `skills` (1-6) | running |
+| 2 | `orchestration` (1-9), `skills` (1-6) | running |
 | 3 | `harness` (1-10), `ops` (1-13) | harness: orchestration has landed; ops: running |
 | 4 | `code-gates` (1-12), `scaffolding-a` (scaffolding 1-7) | running |
 | 5 | `scaffolding-b` (scaffolding 8-15) | code-gates and scaffolding-a have landed; the lead's memory step is done |
@@ -64,6 +64,7 @@ Wave 6 briefs pass each plan by absolute path, since a lane worktree does not co
 | orchestration 6 | 2 | orchestration | waiting |  |
 | orchestration 7 | 2 | orchestration | waiting |  |
 | orchestration 8 | 2 | orchestration | waiting |  |
+| orchestration 9 | 2 | orchestration | waiting |  |
 | skills 1 | 2 | skills | waiting |  |
 | skills 2 | 2 | skills | waiting |  |
 | skills 3 | 2 | skills | waiting |  |
