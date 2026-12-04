@@ -110,5 +110,5 @@ stop "stop again, dirty failing file" 0 "$REPO" true "ruff: LINT_FAIL"
 rm "$REPO/bad.py"
 echo 'x = 1' > "$REPO/good.py"
 stop "stop, dirty clean file" 0 "$REPO" false
-calls "stop, dirty clean file" "ruff format --force-exclude --quiet $REPO/good.py
-ruff check --force-exclude --quiet $REPO/good.py"
+calls "stop, dirty clean file" "ruff check --force-exclude --quiet $REPO/good.py
+ruff format --check --force-exclude --quiet $REPO/good.py"

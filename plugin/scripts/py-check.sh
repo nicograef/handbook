@@ -10,6 +10,7 @@
 #   2. Walks up from each file to the nearest ancestor holding .venv/bin/ruff, the root. Without one, a
 #      pyproject.toml on the path that names ruff fails with "run uv sync --locked"; else the file is skipped.
 #   3. From each root runs ruff format, then ruff check and, if .venv/bin/ty exists, ty check, all with --force-exclude.
+#      At a stop it only checks: ruff check, ruff format --check and ty, so it never rewrites a peer's file.
 #      No ruff check --fix: F401 would delete an import one edit adds and the next edit uses.
 #   4. On any failure prints the findings to stderr and exits 2. With stop_hook_active set it
 #      exits 0 after printing them, so a file it cannot fix never traps the session.
@@ -67,8 +68,13 @@ run() { # run <cmd...>: append the output of a failing command to out
 for root in "${!by_root[@]}"; do
   mapfile -t group <<< "${by_root[$root]%$'\n'}"
   cd "$root"
-  run .venv/bin/ruff format --force-exclude --quiet "${group[@]}"
-  run .venv/bin/ruff check --force-exclude --quiet "${group[@]}"
+  if [[ -n "$file" ]]; then
+    run .venv/bin/ruff format --force-exclude --quiet "${group[@]}"
+    run .venv/bin/ruff check --force-exclude --quiet "${group[@]}"
+  else
+    run .venv/bin/ruff check --force-exclude --quiet "${group[@]}"
+    run .venv/bin/ruff format --check --force-exclude --quiet "${group[@]}"
+  fi
   if [[ -x .venv/bin/ty ]]; then run .venv/bin/ty check --force-exclude "${group[@]}"; fi
 done
 

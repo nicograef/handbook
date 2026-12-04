@@ -113,7 +113,7 @@ A web app on a fresh server chains Fresh server, Deploy (which schedules the bac
 | [plugin/agents/web-researcher.md](plugin/agents/web-researcher.md)               | Web research agent, `nico:web-researcher`                                                                         |
 | [plugin/themes/catppuccin.json](plugin/themes/catppuccin.json)                   | Claude Code theme `custom:nico:catppuccin`: `dark-ansi` with a selection that keeps every palette colour readable |
 | [plugin/scripts/git-guard.sh](plugin/scripts/git-guard.sh)                       | PreToolUse hook that blocks force pushes, skipped hooks and commits gitleaks flags                                |
-| [plugin/scripts/py-check.sh](plugin/scripts/py-check.sh)                         | Hook that formats and checks Python with the project's ruff and ty, after each Edit/Write and on dirty files at every stop |
+| [plugin/scripts/py-check.sh](plugin/scripts/py-check.sh)                         | Hook that formats and checks Python with the project's ruff and ty after each Edit/Write, and checks dirty files at every stop |
 
 ## Handbook upkeep
 
