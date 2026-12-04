@@ -9,16 +9,16 @@
 #   2. Walks the NN-slug.md chapters in filename order, finds each first use.
 #   3. Fails when a term appears before the chapter that explains it.
 #   4. Fails when the declaring chapter does not contain the term at all.
+#   5. Fails when a term appears in no chapter.
 #
-# Matching is whole-word and case-insensitive: "API" matches "api", not
-# "Kapitel" or "APIs".
+# Matching is exact-form and case-insensitive, bounded by non-word characters:
+# "API" matches "api", not "Kapitel" or "APIs"; "C++" and ".NET" match as written.
 # See plugin/skills/audiobook/SKILL.md.
 
 set -euo pipefail
 
 log() { printf '\033[1;34m▸ %s\033[0m\n' "$1"; }
 fail() { printf '\033[1;31m✗ %s\033[0m\n' "$1" >&2; }
-warn() { printf '\033[1;33m! %s\033[0m\n' "$1" >&2; }
 die() { printf '\033[1;31mERROR: %s\033[0m\n' "$1" >&2; exit 2; }
 
 SRC_DIR="${1:-}"
@@ -52,7 +52,6 @@ position() {
 log "Checking terms from $TERMS_FILE against ${#CHAPTERS[@]} chapter(s)"
 
 ERRORS=0
-WARNINGS=0
 CHECKED=0
 
 while IFS= read -r line; do
@@ -79,7 +78,7 @@ while IFS= read -r line; do
   first_file=""
   i=1
   for chapter in "${CHAPTERS[@]}"; do
-    if grep -qiP -- "\b\Q${term}\E\b" "$SRC_DIR/$chapter"; then
+    if grep -qiP -- "(?<!\w)\Q${term}\E(?!\w)" "$SRC_DIR/$chapter"; then
       first_pos="$i"
       first_file="$chapter"
       break
@@ -88,8 +87,8 @@ while IFS= read -r line; do
   done
 
   if [[ "$first_pos" == "0" ]]; then
-    warn "$term: never used in any chapter — stale entry in terms.yml?"
-    WARNINGS=$((WARNINGS + 1))
+    fail "$term: never used in any chapter"
+    ERRORS=$((ERRORS + 1))
   elif [[ "$first_pos" -lt "$declared_pos" ]]; then
     fail "$term: used in $first_file but explained in $declared"
     ERRORS=$((ERRORS + 1))
@@ -102,8 +101,8 @@ done < "$TERMS_FILE"
 [[ "$CHECKED" -gt 0 ]] || die "no 'term: chapter.md' entries parsed from $TERMS_FILE"
 
 if [[ "$ERRORS" -gt 0 ]]; then
-  fail "$CHECKED term(s) checked, $ERRORS ordering error(s), $WARNINGS warning(s)"
+  fail "$CHECKED term(s) checked, $ERRORS error(s)"
   exit 1
 fi
 
-log "$CHECKED term(s) checked, no term used before it is explained ($WARNINGS warning(s))"
+log "$CHECKED term(s) checked, no exact term form used before it is explained"

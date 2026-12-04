@@ -1,6 +1,6 @@
 # slop-de.txt – patterns check-prose.sh flags in audiobook chapters
 #
-# One "<category><TAB><PCRE>" per line, matched case-insensitively per line of Markdown.
+# One "<category><TAB><PCRE>" per line, matched case-insensitively per paragraph of Markdown.
 # Reviewers see the hits; writers never see this file, since naming a phrase primes it.
 # frame, meta, closer and mannered are measured LLM tells (Graphite Opus 5.5 tells,
 # de.wikipedia "Anzeichen fuer KI-generierte Inhalte"); tts marks text ElevenReader misreads.
@@ -47,4 +47,5 @@ tts	\bv?\d+\.\d+(\.\d+)*\b
 tts	\b(z\.\s?B|d\.\s?h|u\.\s?a|bzw|ca|usw|evtl|ggf|inkl|vgl|bspw|sog|etc)\.
 tts	\([^()]*\)|[()]
 tts	\w/\w
+tts	[^\W_]_[^\W_]
 tts	…|\.\.\.

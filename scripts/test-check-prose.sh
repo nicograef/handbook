@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# test-check-prose.sh – fixture test for plugin/skills/audiobook/check-prose.sh.
+# test-check-prose.sh – fixture test for the audiobook skill's check-prose.sh and check-terms.sh.
 
 set -euo pipefail
 
 # shellcheck source=scripts/lib/test-harness.sh
 . "$(dirname "${BASH_SOURCE[0]}")/lib/test-harness.sh"
 
-CHECK="$REPO_ROOT/plugin/skills/audiobook/check-prose.sh"
+SKILL="$REPO_ROOT/plugin/skills/audiobook"
 
 # book <dir> <minutes> <chapter text>...: one NN-test.md per text, budget in meta.yml
 book() {
@@ -20,12 +20,19 @@ book() {
   done
 }
 
-# expect <name> <code> <dir> [output-substring], at 100 characters per minute
+# terms <dir> <line>...: terms.yml in a book dir, one `term: chapter-file.md` per line
+terms() {
+  local dir="$FIX/$1"
+  shift
+  printf '%s\n' "$@" >"$dir/terms.yml"
+}
+
+# expect <name> <script> <code> <dir> [output-substring], at 100 characters per minute
 expect() {
   local code=0 out
-  out="$(CPM=100 CHAPTER_MAX=3 bash "$CHECK" "$FIX/$3" 2>&1)" || code=$?
-  if [[ "$code" -ne "$2" ]]; then fail "$1: expected exit $2, got $code ($out)"; return; fi
-  if [[ -n "${4:-}" && "$out" != *"$4"* ]]; then fail "$1: output lacks '$4': $out"; return; fi
+  out="$(CPM=100 CHAPTER_MAX=3 bash "$SKILL/$2" "$FIX/$4" 2>&1)" || code=$?
+  if [[ "$code" -ne "$3" ]]; then fail "$1: expected exit $3, got $code ($out)"; return; fi
+  if [[ -n "${5:-}" && "$out" != *"$5"* ]]; then fail "$1: output lacks '$5': $out"; return; fi
   log "$1 -> exit $code"
 }
 
@@ -35,27 +42,51 @@ Der Cache weiß nichts vom Lock. Übrigens schreibt der Job zweihundert Zeilen p
 LONG="$(printf 'Der Job schreibt eine Zeile. %.0s' {1..12})"
 
 book clean 2 "$CLEAN"
-expect "clean book in budget" 0 clean "Within budget"
+expect "clean book in budget" check-prose.sh 0 clean "Within budget"
 
 book over 1 "$CLEAN" "$CLEAN"
-expect "book over budget" 1 over "budget 1 min"
+expect "book over budget" check-prose.sh 1 over "budget 1 min"
 
 book quoted "'1'  # Hörzeit" "$CLEAN" "$CLEAN"
-expect "quoted budget with comment" 1 quoted "budget 1 min"
+expect "quoted budget with comment" check-prose.sh 1 quoted "budget 1 min"
 
 book nobudget "" "$CLEAN"
 sed -i '/^minutes:/d' "$FIX/nobudget/meta.yml"
-expect "missing budget" 1 nobudget "no whole-number 'minutes:'"
+expect "missing budget" check-prose.sh 1 nobudget "no whole-number 'minutes:'"
 
 book cap 9 "$LONG"
-expect "chapter over cap" 1 cap "01-test.md: over the 3-minute chapter cap"
+expect "chapter over cap" check-prose.sh 1 cap "01-test.md: over the 3-minute chapter cap"
 
 book slop 9 "Abschließend ist das Rückgrat des Systems spannend.
 Die Antwort kommt nach 200 ms, z. B. beim Login (meistens). Zudem spielt dabei eine zentrale Rolle der Cache."
-expect "closer, frame, mannered and tts hits" 1 slop "8 pattern hit(s)"
-expect "hit names chapter, line and category" 1 slop "01-test.md:2: tts: 200 ms"
+expect "closer, frame, mannered and tts hits" check-prose.sh 1 slop "8 pattern hit(s)"
+expect "hit names chapter, line and category" check-prose.sh 1 slop "01-test.md:2: tts: 200 ms"
+
+book wrapped 9 "Das ist nicht nur schnell,
+sondern auch billig."
+expect "wrapped frame" check-prose.sh 1 wrapped "frame"
+
+book terms 9 "Der Cache hält den Lock." "Der Cache ist ein Speicher."
+terms terms "Cache: 01-test.md" "Lock: 01-test.md"
+expect "clean terms" check-terms.sh 0 terms "no exact term form used before it is explained"
+
+book cpp 9 "Der Kern ist in C++ geschrieben." "C++ ist eine Sprache."
+terms cpp "C++: 02-test.md"
+expect "C++ used before its chapter" check-terms.sh 1 cpp "used in 01-test.md but explained in 02-test.md"
+
+book dotnet 9 "Der Dienst läuft auf .NET." ".NET ist eine Laufzeit."
+terms dotnet ".NET: 02-test.md"
+expect ".NET used before its chapter" check-terms.sh 1 dotnet "used in 01-test.md but explained in 02-test.md"
+
+book unused 9 "Der Cache hält den Lock."
+terms unused "Cache: 01-test.md" "Queue: 01-test.md"
+expect "unused term" check-terms.sh 1 unused "never used in any chapter"
+
+book misordered 9 "Der Lock schützt die Datei." "Ein Lock ist ein Schloss."
+terms misordered "Lock: 02-test.md"
+expect "misordered term" check-terms.sh 1 misordered "used in 01-test.md but explained in 02-test.md"
 
 printf 'frame\t(unclosed\n' >"$FIX/bad.txt"
 code=0
-PATTERNS="$FIX/bad.txt" bash "$CHECK" "$FIX/clean" >/dev/null 2>&1 || code=$?
+PATTERNS="$FIX/bad.txt" bash "$SKILL/check-prose.sh" "$FIX/clean" >/dev/null 2>&1 || code=$?
 if [[ "$code" -eq 2 ]]; then log "invalid pattern -> exit 2"; else fail "invalid pattern: expected exit 2, got $code"; fi
