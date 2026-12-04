@@ -107,30 +107,10 @@ Commit `uv.lock`. CI runs `uv sync --locked`, which fails when the lock is out o
 Dev tools live in the `dev` dependency group: `pytest`, `ruff`, `ty`. Nothing is installed globally,
 so a fresh checkout and CI run the same versions.
 
-Lint and format with ruff, extending its default rule set. Ruff reads the target version from `requires-python`:
+Lint, type and test config: [pyproject-tools.toml](../templates/pyproject-tools.toml); `make check` runs it.
+Every Python repo appends the fragment, however small.
 
-```toml
-[tool.ruff]
-line-length = 100
-
-[tool.ruff.lint]
-# extend-select adds to the default set; a bump that adds rules surfaces as a finding, not a silent pass.
-extend-select = ["I", "B", "UP", "N", "C4", "SIM", "PERF", "FURB", "PTH", "RET", "RUF021", "RUF043", "RUF100", "PLW2901", "C901", "PLR0915", "PLC2701"]
-# PLC2701 (private import across modules) is a preview rule; only explicitly selected preview rules run.
-preview = true
-explicit-preview-rules = true
-
-[tool.ruff.lint.mccabe]
-max-complexity = 20
-
-[tool.ruff.lint.per-file-ignores]
-"tests/**" = ["PLC2701"]
-```
-
-- `I`, `UP`, `N`: sorted imports, current syntax and PEP 8 names.
-- `B`, `RUF021`, `RUF043`, `RUF100`, `PLW2901`: likely bugs, ambiguous precedence and regex, stale `noqa`, a reassigned loop variable.
-- `C4`, `SIM`, `PERF`, `FURB`, `PTH`, `RET`: simpler, faster idioms; `pathlib` over `os.path`.
-- `C901`, `PLR0915`, `PLC2701`: complexity ≤ 20, ≤ 50 statements per function, no private import across modules.
+The fragment's `exclude-newer` holds back uploads younger than three days; `exclude-newer-package` exempts a named security fix.
 
 A project test under `tests/` enforces what ruff cannot check:
 
@@ -143,20 +123,9 @@ The implementation lives in `_private.py` modules beside it.
 Tests follow the [global test rule](../claude/global.md#tests). CI runs pytest with `--durations=10`:
 the slowest tests show in every log, as a report, never a gate.
 
-Type-check with ty, not mypy. Keep `[tool.ty.src] exclude = []`: an excluded module is checked by nothing.
+Type-check with ty, not mypy; ty does not report missing annotations, ruff `ANN` does.
 
-Configure pytest in `pyproject.toml` with the native `[tool.pytest]` table (pytest 9):
-
-```toml
-[tool.pytest]
-testpaths = ["tests"]
-strict = true
-markers = ["<marker>: needs a real backend or a paid provider"]
-addopts = ["-m", "not <marker>"]
-```
-
-`strict = true` turns unregistered markers and unknown config keys into errors. `uv.lock` pins pytest,
-so new strictness options arrive only with a bump.
+`uv.lock` pins pytest, so new strictness options arrive only with a bump.
 
 `addopts` deselects the opt-in marker, so the gate stays offline by default.
 
