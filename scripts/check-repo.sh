@@ -546,9 +546,16 @@ check_skills() {
     fi
   done
 
-  # Every description stays within the cap in .claude/rules/skills.md.
+  # Every description is one line within the cap in .claude/rules/skills.md.
   local desc len
   for skill in "${skills[@]}"; do
+    if awk 'NR == 1 && /^---/ { fm = 1; next } fm && /^---/ { exit }
+        fm && d && /^[ \t]/ { found = 1; exit } fm { d = 0 }
+        fm && /^description:/ { d = 1; if (/^description:[ \t]*[>|]/) { found = 1; exit } }
+        END { exit !found }' "$skill"; then
+      log "skill description spans more than one line: $skill"
+      continue
+    fi
     desc="$(awk 'NR == 1 && /^---/ { fm = 1; next } fm && /^---/ { exit }
       fm && sub(/^description:[ \t]*/, "") { print; exit }' "$skill")"
     desc="${desc#[\"\']}"
