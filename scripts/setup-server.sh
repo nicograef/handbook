@@ -261,10 +261,8 @@ else
     (( SWAP_SIZE_GB >= 1 )) || SWAP_SIZE_GB=1
   fi
   log "Creating a ${SWAP_SIZE_GB}G swapfile"
-  # fallocate can leave an extent layout swapon refuses on some filesystems; dd is
-  # slower and is the method swapon(8) calls the most portable.
-  run bash -c "fallocate -l ${SWAP_SIZE_GB}G /swapfile \
-    || dd if=/dev/zero of=/swapfile bs=1M count=$(( SWAP_SIZE_GB * 1024 )) status=none"
+  # Not fallocate: it can leave an extent layout swapon refuses; swapon(8) calls dd the most portable.
+  run dd if=/dev/zero of=/swapfile bs=1M count=$(( SWAP_SIZE_GB * 1024 )) status=none
   run chmod 600 /swapfile
   run mkswap /swapfile
   run swapon /swapfile
