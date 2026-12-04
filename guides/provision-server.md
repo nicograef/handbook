@@ -87,8 +87,7 @@ Project repos clone with the read-only deploy keys of [deploy.md](deploy.md#firs
 
 ## Rerun
 
-The script reruns on a set-up host as maintenance; its header comment holds the invocation and what a rerun keeps.
-It upgrades every package, so run it in a maintenance window.
+The script reruns on a set-up host as step 1 of the [maintenance checklist](maintenance.md#monthly-checklist).
 
 ## Verify
 
@@ -98,8 +97,7 @@ Keep the output: each [maintenance pass](maintenance.md#verify) compares against
 
 ```bash
 ssh <username>@<host>
-curl -fsSL https://raw.githubusercontent.com/nicograef/handbook/main/scripts/host-audit.sh -o host-audit.sh
-sudo bash host-audit.sh | tee "audit-$(hostname)-$(date +%F).txt"
+git -C ~/r/handbook pull --ff-only && sudo ~/r/handbook/scripts/host-audit.sh | tee "audit-$(hostname)-$(date +%F).txt"
 readlink ~/.bash_aliases
 docker run --rm hello-world
 exit

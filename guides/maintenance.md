@@ -16,13 +16,13 @@ The health-ping heartbeat alerts once `/var/run/reboot-required` is 14 days old;
 
 ## Monthly checklist
 
-1. **Apply every pending upgrade**, including held-back ones:
+1. **Rerun the provisioning**, which applies every pending upgrade, including held-back ones, and reinstalls `report-health`:
 
    ```bash
-   sudo apt update && sudo apt full-upgrade
+   git -C ~/r/handbook pull --ff-only && sudo ~/r/handbook/scripts/setup-server.sh
    ```
 
-   Expected: apt lists the upgrades and asks to continue, or reports `0 upgraded`.
+   Expected: the run ends with the `Setup complete` summary.
 
 2. **Reboot inside the maintenance window:**
 
@@ -71,10 +71,9 @@ curl -sI https://<domain> | head -1
 # netcup only, from a handbook clone
 scripts/netcup.sh firewall-get <server> | jq '{policies: [(.copiedPolicies + .userPolicies)[].name], ingressImplicitRule, egressImplicitRule, consistent}'
 df -h /
-# in your home, beside the last audit; fetched fresh, its checks follow the handbook
+# in your home, beside the last audit; the pulled clone's checks follow the handbook
 cd ~
-curl -fsSL https://raw.githubusercontent.com/nicograef/handbook/main/scripts/host-audit.sh -o host-audit.sh
-sudo bash host-audit.sh | tee "audit-$(hostname)-$(date +%F).txt"
+git -C ~/r/handbook pull --ff-only && sudo ~/r/handbook/scripts/host-audit.sh | tee "audit-$(hostname)-$(date +%F).txt"
 diff <last-audit-file> "audit-$(hostname)-$(date +%F).txt"
 ```
 
@@ -86,7 +85,7 @@ diff <last-audit-file> "audit-$(hostname)-$(date +%F).txt"
 | HTTPS | `HTTP/2 200`, or the deliberate `301`/`308` of a redirecting root | `docker compose logs reverse-proxy`; a hang means the proxy is down |
 | netcup firewall | The netcup default policies, then `web-server` (`ssh-only` on a host serving nothing); `DROP_ALL` ingress, `ACCEPT_ALL` egress; `consistent` `true` | Re-run `firewall-attach` as [provision-server.md](provision-server.md#provision-over-ssh) does |
 | `df -h /` | `Use%` under 80 % | Run `docker image prune -af`, or grow the volume the same day |
-| `host-audit.sh` | Ends with `no FAIL` | Restore the setting the `FAIL` line names with the step of [`setup-server.sh`](../scripts/setup-server.sh) that applies it |
+| `host-audit.sh` | Ends with `no FAIL` | Rerun step 1; a `FAIL` line that names a command needs that command |
 | `diff` | Only the timestamp line and readings you changed on purpose | Read the changed lines: a new key, login user or public port nobody added is an incident |
 
 Run the netcup read at least every four weeks: its refresh token dies after 30 days unused, then needs `scripts/netcup.sh login`.

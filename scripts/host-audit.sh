@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
 # host-audit.sh – read-only audit of the state setup-server.sh leaves on a host
 #
-# Usage (on the server; it expects the Configuration setup-server.sh recorded in /etc/handbook-host.env):
-#   curl -fsSL https://raw.githubusercontent.com/nicograef/handbook/main/scripts/host-audit.sh -o host-audit.sh
-#   sudo bash host-audit.sh | tee "audit-$(hostname)-$(date +%F).txt"
-#   sudo EXTRA_UFW_PORTS= bash host-audit.sh   # a passed value overrides the recorded one
+# Usage (on the server, from its handbook clone; it expects the Configuration setup-server.sh recorded in /etc/handbook-host.env):
+#   git -C ~/r/handbook pull --ff-only && sudo ~/r/handbook/scripts/host-audit.sh | tee "audit-$(hostname)-$(date +%F).txt"
+#   sudo EXTRA_UFW_PORTS= ~/r/handbook/scripts/host-audit.sh   # a passed value overrides the recorded one
 #
 # What it does:
 #   1. Prints one verdict per check: ok, FAIL or note, with what was expected and what was read.
@@ -337,6 +336,13 @@ done
 section "health ping"
 [[ -x /usr/local/bin/report-health ]] && v=ok || v=FAIL
 verdict "$v" "report-health script" "expected /usr/local/bin/report-health executable, $([[ $v == ok ]] && echo found || echo 'read none')"
+if [[ "$v" == ok ]]; then
+  if cmp -s /usr/local/bin/report-health "$(dirname "${BASH_SOURCE[0]}")/report-health.sh"; then
+    verdict ok "report-health version" "expected the clone's report-health.sh, read the same"
+  else
+    verdict FAIL "report-health version" "expected the clone's report-health.sh, read another; sudo install -m 0755 ~/r/handbook/scripts/report-health.sh /usr/local/bin/report-health"
+  fi
+fi
 cron_line="0 6 * * * root /usr/local/bin/report-health"
 grep -qsxF "$cron_line" /etc/cron.d/report-health && v=ok || v=FAIL
 verdict "$v" "report-health cron" "expected '$cron_line' in /etc/cron.d/report-health, $([[ $v == ok ]] && echo found || echo 'read none')"
