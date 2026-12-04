@@ -145,11 +145,21 @@
       "Read(**/.env.*.local)"
     ],
     "ask": [
-      "Bash(gh api *-X*)",
+      "Bash(gh api -X*)",
+      "Bash(gh api * -X*)",
+      "Bash(gh api -f*)",
+      "Bash(gh api * -f*)",
+      "Bash(gh api -F*)",
+      "Bash(gh api * -F*)",
+      "Bash(gh api -if*)",
+      "Bash(gh api * -if*)",
+      "Bash(gh api -iF*)",
+      "Bash(gh api * -iF*)",
+      "Bash(gh api -iX*)",
+      "Bash(gh api * -iX*)",
       "Bash(gh api *--method*)",
-      "Bash(gh api *-f *)",
-      "Bash(gh api *-F *)",
-      "Bash(gh api *-field*)",
+      "Bash(gh api *--field*)",
+      "Bash(gh api *--raw-field*)",
       "Bash(gh api *--input*)"
     ],
     "defaultMode": "auto"
