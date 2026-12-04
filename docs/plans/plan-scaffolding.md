@@ -195,28 +195,25 @@ Changes other plans make in owned files:
 
 ## Phase 5: gh token drops the key-admin scopes
 
-**Depends on**: 3, 4 (shared script and test); the read-scope probe below
+**Depends on**: 3, 4 (shared script and test)
 
 ### Context
 
 - Ids: SC-C26.
 - `scripts/setup-dev-machine.sh` — `GH_KEY_SCOPES="admin:public_key,admin:ssh_signing_key"`, `missing_scopes()`, `fix_ghauth()`, `fix_ghkeys()`.
 - `scripts/test-setup-dev-machine.sh` — scenarios 5 to 5d.
+- GitHub REST docs, read 2026-12-04 (API version 2026-03-10), classic tokens: `GET /user/keys` needs `read:public_key`, `GET /user/ssh_signing_keys` needs `read:ssh_signing_key`; `POST` to either needs `write:public_key` or `write:ssh_signing_key`; only `DELETE` needs `admin:`.
 
 ### What to build
 
-- Probe first, run by the owner: with a token holding only `read:public_key` and `read:ssh_signing_key`, run `gh ssh-key list` and `gh ssh-key list --type signing`.
-- Probe passes:
-  - The check requires only the two read scopes.
-  - `fix_ghkeys()` adds the admin scopes, uploads the keys, then runs `gh auth refresh -h github.com --remove-scopes admin:public_key,admin:ssh_signing_key`.
-  - The fixture gains a read-scope-only state reported `ok`.
-- Probe fails: a comment above `GH_KEY_SCOPES` names the `read:public_key` call that failed, so the admin scopes stay.
-- Either way, the phase's commit body holds both probe outputs.
+- The check requires only `read:public_key` and `read:ssh_signing_key`; a `write:` or `admin:` scope of the same family satisfies it, so today's admin token stays `ok`.
+- `fix_ghkeys()` adds `write:public_key,write:ssh_signing_key`, uploads the keys, then runs `gh auth refresh -h github.com --remove-scopes write:public_key,write:ssh_signing_key`.
+- The fixture gains a read-scope-only state reported `ok`.
 
 ### Acceptance criteria
 
-- [ ] The commit body holds both `gh ssh-key list` outputs, and `grep -cE 'remove-scopes|read:public_key' scripts/setup-dev-machine.sh` prints at least 1.
-- [ ] `scripts/test-setup-dev-machine.sh` passes, and it holds a read-scope-only `ok` state exactly when the commit body shows the read-only probe succeeding.
+- [ ] `grep -c 'admin:public_key\|admin:ssh_signing_key' scripts/setup-dev-machine.sh` prints 0, and `grep -c 'remove-scopes write:public_key,write:ssh_signing_key' scripts/setup-dev-machine.sh` prints 1.
+- [ ] `scripts/test-setup-dev-machine.sh` passes and holds a read-scope-only `ok` state.
 - [ ] Gate: `make check test` passes.
 
 ## Phase 6: repo-status lists leftovers and template drift
