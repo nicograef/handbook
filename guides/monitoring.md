@@ -92,8 +92,9 @@ The header of [report-health.sh](../scripts/report-health.sh) lists those and ho
    ```bash
    sudo tee /etc/report-health.d/tls >/dev/null <<'EOF'
    #!/usr/bin/env bash
-   openssl s_client -connect <domain>:443 -servername <domain> </dev/null 2>/dev/null | openssl x509 -noout -checkend 604800 >/dev/null \
-     || { echo "certificate of <domain> expires within 7 days"; exit 1; }
+   cert="$(openssl s_client -connect <domain>:443 -servername <domain> </dev/null 2>/dev/null | openssl x509 2>/dev/null)" \
+     || { echo "no certificate read from <domain>:443"; exit 1; }
+   openssl x509 -noout -checkend 604800 <<<"$cert" >/dev/null || { echo "certificate of <domain> expires within 7 days"; exit 1; }
    echo "certificate of <domain> valid for more than 7 days"
    EOF
    sudo chmod 755 /etc/report-health.d/tls
