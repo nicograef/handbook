@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "[ \"$(jq -r '.stop_hook_active // false')\" = true ] && exit 0; \"$CLAUDE_PROJECT_DIR\"/scripts/check-repo.sh || exit 2"
+            "command": "p=\"$(cat)\"; [ \"$(printf '%s' \"$p\" | jq -r '.stop_hook_active // false')\" = true ] && exit 0; t=\"$(git -C \"$(printf '%s' \"$p\" | jq -r '.cwd // \".\"')\" rev-parse --show-toplevel 2>/dev/null)\"; [ -x \"$t/scripts/check-repo.sh\" ] || t=\"$CLAUDE_PROJECT_DIR\"; \"$t\"/scripts/check-repo.sh || exit 2"
           }
         ]
       }
