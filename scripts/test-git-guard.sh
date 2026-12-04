@@ -21,15 +21,17 @@ CALLS="$FIX/calls"
 LEAK="$FIX/leak"
 BROKEN="$FIX/broken"
 
-# The stub honours --exit-code like gitleaks, so the guard's leak code reaches it.
+# The stub exits 126 unless it gets the guard's exact gitleaks argv, so a changed call fails the test.
 cat > "$FIX/bin/gitleaks" <<EOF
 #!/usr/bin/env bash
-args="\$*" code=1 src=.
-while [[ \$# -gt 0 ]]; do
-  [[ "\$1" == --exit-code ]] && code="\$2"
-  [[ "\$1" == -- ]] && src="\$2"
-  shift
-done
+args="\$*" a=("\$@")
+[[ "\${a[2]:-}" == --staged ]] && a=("\${a[@]:0:2}" "\${a[@]:3}")
+want="git --pre-commit --no-banner --redact -v --log-level error --exit-code 42 --"
+if [[ \${#a[@]} -ne 11 || "\${a[*]:0:10}" != "\$want" ]]; then
+  echo "stub: unexpected argv: \$args" >&2
+  exit 126
+fi
+src="\${a[10]}"
 if [[ -n "\${GIT_INDEX_FILE:-}" ]]; then
   echo "index \$args| \$(git -C "\$src" diff --name-only | tr '\n' ' ')" >> "$CALLS"
 else
@@ -39,7 +41,7 @@ fi
 [[ -e "$LEAK" ]] || exit 0
 echo "Finding:     aws_access_key_id = REDACTED"
 echo "File:        creds.txt"
-exit "\$code"
+exit 42
 EOF
 chmod +x "$FIX/bin/gitleaks"
 export PATH="$FIX/bin:$PATH"
