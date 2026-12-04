@@ -286,34 +286,13 @@ heredoc_body() {
     "$1" scripts/setup-server.sh
 }
 
-# server_audit_contract keeps host-audit.sh's expectations equal to what setup-server.sh
-# configures.
+# server_audit_contract keeps host-audit.sh's expected sshd pairs, fail2ban jail, Docker log rotation,
+# cron line and lingering equal to what setup-server.sh configures.
 # shellcheck disable=SC2016 # the patterns match a literal $VAR in the scripts' source
 server_audit_contract() {
-  local s=scripts/setup-server.sh line var want got keys key log_keys probe kind body rot v6
+  local s=scripts/setup-server.sh line want got keys key log_keys probe kind body rot v6
   local rot_filter rot_want v6_filter v6_want v6_seen=0
-  local -A setup_defaults=() jail=()
-
-  # Configuration defaults host-audit.sh shares with setup-server.sh are identical.
-  while IFS= read -r line; do
-    setup_defaults[${line%%=*}]="$line"
-  done < <(sed -nE 's/^([A-Z_]+="\$\{[A-Z_]+:?-[^}]*\}").*/\1/p' "$s")
-  got=0
-  while IFS= read -r line; do
-    got=1
-    var="${line%%=*}"
-    if [[ ! -v "setup_defaults[$var]" ]]; then
-      log "host-audit.sh defaults $var, which setup-server.sh does not configure"
-    elif [[ "${setup_defaults[$var]}" != "$line" ]]; then
-      log "host-audit.sh has $line; setup-server.sh has ${setup_defaults[$var]}"
-    fi
-  done < <(sed -nE 's/^([A-Z_]+="\$\{[A-Z_]+:?-[^}]*\}").*/\1/p' scripts/host-audit.sh)
-  (( got )) || log "host-audit.sh: no VAR=\"\${VAR:-default}\" Configuration line read"
-
-  # Both read the recorded configuration with the same copied parser.
-  want="$(sed -n '/^declare -A HOST_CONFIG_PATTERN=/,/^}/p' "$s")"
-  got="$(sed -n '/^declare -A HOST_CONFIG_PATTERN=/,/^}/p' scripts/host-audit.sh)"
-  [[ -n "$want" && "$want" == "$got" ]] || log "host-audit.sh's HOST_CONFIG_PATTERN and read_host_config differ from setup-server.sh's"
+  local -A jail=()
 
   # sshd: the audited key:value pairs are the drop-in's lines.
   want="$(audit_fact '^\s*for pair in ([^;]*); do' | words)"

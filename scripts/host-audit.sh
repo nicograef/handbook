@@ -19,59 +19,16 @@
 set -u
 
 # ── Recorded configuration ──────────────────────────────────────────────────
-# setup-server.sh holds an identical copy from HOST_CONFIG_PATTERN to the function's end; check-repo compares them.
-# Each Configuration key setup-server.sh records, and the pattern its value must match.
-declare -A HOST_CONFIG_PATTERN=(
-  [USERNAME]='^[a-z_][a-z0-9_-]*$'
-  [EXTRA_UFW_PORTS]='^[A-Za-z0-9/: ]*$'
-  [HOST_ROLE]='^(prod|dev)$'
-  [SWAP_SIZE_GB]='^(auto|[0-9]+)$'
-  [SYSTEM_LOCALE]='^[A-Za-z0-9_.@-]+$'
-  [EXTRA_LOCALES]='^[A-Za-z0-9_.@ -]*$'
-  [PASSWORDLESS_SUDO]='^(true|false)$'
-  [INSTALL_DOCKER]='^(true|false)$'
-)
-# read_host_config <file> — give each value <file> records to its variable unless the environment set it.
-# Parsed, never sourced: every line is KEY=<printf %q value> with a known KEY and a value its pattern takes.
-read_host_config() {
-  local file="$1" line key value
-  local -a order=()
-  local -A found=()
-  HOST_CONFIG_USED="" HOST_CONFIG_ERROR=""
-  [[ -e "$file" ]] || return 0
-  if [[ ! -r "$file" ]]; then HOST_CONFIG_ERROR="cannot read $file"; return 1; fi
-  while IFS= read -r line || [[ -n "$line" ]]; do
-    [[ -z "$line" || "$line" == \#* ]] && continue
-    key="" value=""
-    if [[ "$line" =~ ^([A-Z_]+)=(.*)$ ]]; then key="${BASH_REMATCH[1]}" value="${BASH_REMATCH[2]}"; fi
-    if [[ "$value" == "''" ]]; then value=""; else value="${value//\\ / }"; fi
-    if [[ -z "$key" || ! -v "HOST_CONFIG_PATTERN[$key]" || "$(printf '%s=%q' "$key" "$value")" != "$line" \
-          || ! "$value" =~ ${HOST_CONFIG_PATTERN[$key]} ]]; then
-      HOST_CONFIG_ERROR="$file: $(printf '%q' "$line") is not a recorded Configuration value; fix that line"
-      return 1
-    fi
-    [[ -v "found[$key]" ]] || order+=("$key")
-    found[$key]="$value"
-  done <"$file"
-  for key in "${order[@]}"; do
-    # EXTRA_UFW_PORTS alone counts a set empty value as set, as its ${VAR-default} does.
-    [[ -n "${!key-}" || ( "$key" == EXTRA_UFW_PORTS && -v EXTRA_UFW_PORTS ) ]] && continue
-    printf -v "$key" '%s' "${found[$key]}"
-    HOST_CONFIG_USED+="${HOST_CONFIG_USED:+ }$key=$(printf '%q' "${found[$key]}")"
-  done
-}
+# HOST_CONFIG_PATTERN, read_host_config and host_config_defaults, shared with setup-server.sh.
+# shellcheck source=scripts/lib/host-config.sh
+. "$(dirname "${BASH_SOURCE[0]}")/lib/host-config.sh"
 HOST_CONFIG_FILE="${HOST_CONFIG_FILE:-/etc/handbook-host.env}"  # where a run records the keys above; a fixture dry run points it elsewhere
 read_host_config "$HOST_CONFIG_FILE"
 
 # ── Configuration ────────────────────────────────────────────────────────────
-# A value the environment leaves unset comes from the recorded configuration, then from the default here.
-USERNAME="${USERNAME:-nico}"
-EXTRA_UFW_PORTS="${EXTRA_UFW_PORTS-80/tcp 443/tcp}"  # space-separated; empty expects only SSH
-SWAP_SIZE_GB="${SWAP_SIZE_GB:-auto}"                # "0" expects no swap
-SYSTEM_LOCALE="${SYSTEM_LOCALE:-en_US.UTF-8}"       # the system's LANG
-EXTRA_LOCALES="${EXTRA_LOCALES:-en_GB.UTF-8}"       # space-separated; each expected generated
-HOST_ROLE="${HOST_ROLE:-prod}"                      # "prod" or "dev"; expected in /etc/handbook-role
-INSTALL_DOCKER="${INSTALL_DOCKER:-true}"           # "false" expects no running Docker
+# A value the environment leaves unset comes from the recorded configuration, then from the defaults of
+# scripts/lib/host-config.sh: USERNAME, EXTRA_UFW_PORTS, SWAP_SIZE_GB, SYSTEM_LOCALE, EXTRA_LOCALES, HOST_ROLE, INSTALL_DOCKER.
+host_config_defaults
 # ─────────────────────────────────────────────────────────────────────────────
 
 usage() {
