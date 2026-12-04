@@ -12,22 +12,21 @@ STATE="$FIX/state"
 CALLS="$FIX/calls"
 OUT="$FIX/stdout"
 ARCH="$(dpkg --print-architecture)"
-if [[ "$ARCH" == amd64 ]]; then NVIM_ARCH=x86_64 NODE_ARCH=x64; else NVIM_ARCH="$ARCH" NODE_ARCH="$ARCH"; fi
-mkdir -p "$CLONE" "$FIX/bin" "$FIX/font" "$FIX/go/go/bin" "$FIX/nvim/nvim-linux-$NVIM_ARCH/bin"
+mkdir -p "$CLONE" "$FIX/bin" "$FIX/font"
 
 tar -C "$REPO_ROOT" --exclude=.git -cf - . | tar -C "$CLONE" -xf -
 git -C "$CLONE" init -q
 touch "$FIX/font/SymbolsNerdFont-Regular.ttf"
 tar -C "$FIX/font" -cJf "$FIX/font.tar.xz" .
 
-# fresh_machine <os-release ID> — an empty home, no state, an HTTPS origin.
+# fresh_machine <os-release ID> — an empty home, no state, an HTTPS origin; only Ubuntu has snapd.
 fresh_machine() {
   rm -rf "$HOME_DIR" "$STATE" "${FIX:?}/etc" "$FIX/usr-local" "${FIX:?}/usr"
-  rm -f "$FIX/bin/npm" "$FIX/bin/nvim" "$FIX/bin/uv" "$FIX/bin/claude"
+  rm -f "$FIX/bin/npm" "$FIX/bin/nvim" "$FIX/bin/uv" "$FIX/bin/claude" "$FIX/bin/go"
   mkdir -p "$HOME_DIR" "$STATE" "$FIX/etc" "$FIX/usr-local"
   printf 'PRETTY_NAME="fixture"\nID=%s\n' "$1" > "$FIX/etc/os-release"
   # The Ubuntu fixture is a desktop, the Debian one a headless VPS.
-  if [[ "$1" == ubuntu ]]; then touch "$STATE/xwayland"; fi
+  if [[ "$1" == ubuntu ]]; then touch "$STATE/xwayland" "$STATE/snapd"; fi
   git -C "$CLONE" remote remove origin 2>/dev/null || true
   git -C "$CLONE" remote add origin https://github.com/nicograef/handbook.git
 }
@@ -43,7 +42,7 @@ case "$name" in
   dpkg-query)
     pkg="${*: -1}"
     if [[ "$*" == *Version* ]]; then [[ -f "$S/$pkg" ]] && printf '26.1.0-1nodesource1'; exit 0; fi
-    if [[ -f "$S/$pkg" || ( " gh gitleaks nodejs neovim docker-ce xwayland xserver-xorg-core " != *" $pkg "* && -f "$S/apt" ) ]]; then
+    if [[ -f "$S/$pkg" || ( " gh gitleaks nodejs neovim snapd docker-ce xwayland xserver-xorg-core " != *" $pkg "* && -f "$S/apt" ) ]]; then
       printf 'install ok installed'
     else exit 1; fi ;;
   apt) echo 'Listing...'; cat "$S/upgradable" 2>/dev/null ;;
@@ -51,6 +50,7 @@ case "$name" in
     if [[ "$1 $2" == "install -y" && "$3" == gh ]]; then touch "$S/gh"; appear gh
     elif [[ "$1 $2" == "remove -y" ]]; then rm -f "$S/$3"
     elif [[ "$1 $2" == "-s remove" ]]; then echo "Remv $3 [1]"; cat "$S/rdeps" 2>/dev/null
+    elif [[ "$1 $2 $3" == "install -y snapd" ]]; then touch "$S/snapd"
     elif [[ "$1" == install ]]; then touch "$S/apt"; fi ;;
   snap)
     # A broken snapd: the script must name this failed probe, never die silently.
@@ -61,7 +61,10 @@ case "$name" in
         # $S/nodechannel: the node snap tracks another channel.
         channel=latest/stable; [[ "$2" == node ]] && channel="$(cat "$S/nodechannel" 2>/dev/null || echo 26/stable)"
         printf 'Name Version Rev Tracking Publisher Notes\n%s 1 1 %s pub classic\n' "$2" "$channel" ;;
+      wait) ;;
       install|refresh)
+        # $S/snapfail: the store refuses every install.
+        [[ "$1" == install && -f "$S/snapfail" ]] && exit 1
         [[ "$2" == --list ]] && { echo 'All snaps up to date.'; exit 0; }
         [[ "$1 $2" == "refresh node" ]] && rm -f "$S/nodechannel"
         touch "$S/snap-$2"; [[ "$2" == node ]] && appear npm; [[ "$2" == nvim ]] && appear nvim; [[ "$2" == go ]] && appear go ;;
@@ -75,17 +78,9 @@ case "$name" in
       *pypi.org*) echo '{"info":{"version":"1.0.0"}}' ;;
       *proxy.golang.org*) echo '{"Version":"v1.0.0"}' ;;
       *keyring*) out="${*: -1}"; echo key > "$out" ;;
-      *nodejs.org/dist/index.json*) cat "$FIX/node-index.json" ;;
-      *release-keys*) cp "$FIX/node-keys.gpg" "${*: -1}" ;;
-      *nodejs.org/dist/v26.*/SHASUMS256.txt.asc*) cp "$FIX/node-shasums.asc" "${*: -1}" ;;
-      *nodejs.org/dist/v26.*/node-*) out="${*: -1}"; cp "$FIX/${out##*/}" "$out" ;;
-      *go.dev/dl/?mode=json*) cat "$FIX/go.json" ;;
-      *go.dev/dl/go1.99.*) cp "$FIX/go.tar.gz" "${*: -1}" ;;
-      *api.github.com/repos/neovim*) cat "$FIX/nvim.json" ;;
       *api.github.com/repos/artempyanykh*) cat "$FIX/marksman.json" ;;
       *releases/latest/download/marksman-*) cp "$FIX/marksman" "${*: -1}" ;;
       *gitleaks/releases/download/*) out="${*: -1}"; cp "$FIX/${out##*/}" "$out" ;;
-      *releases/download/v0.99.*) cp "$FIX/nvim.tar.gz" "${*: -1}" ;;
       *claude.ai*) echo "ln -sf $FIX/stub $FIX/bin/claude" ;;
       *nerd-fonts*) cat "$FIX/font.tar.xz" ;;
     esac ;;
@@ -204,16 +199,6 @@ for c in dpkg-query apt apt-get snap id usermod curl git ssh-keygen pipx fc-list
   ln -s "$FIX/stub" "$FIX/bin/$c"
 done
 
-# The Debian downloads: Go and Neovim tarballs whose binaries are the stub, their release JSON with
-# the real digests, and Node tarballs whose SHASUMS256.txt a fixture releaser key signs.
-cp "$FIX/stub" "$FIX/go/go/bin/go"
-tar -C "$FIX/go" -czf "$FIX/go.tar.gz" go
-cp "$FIX/stub" "$FIX/nvim/nvim-linux-$NVIM_ARCH/bin/nvim"
-tar -C "$FIX/nvim" -czf "$FIX/nvim.tar.gz" "nvim-linux-$NVIM_ARCH"
-jq -n --arg a "$ARCH" --arg s "$(sha256sum "$FIX/go.tar.gz" | cut -d' ' -f1)" \
-  '[{version: "go1.99.0", files: [{os: "linux", arch: $a, kind: "archive", sha256: $s}]}]' > "$FIX/go.json"
-jq -n --arg n "nvim-linux-$NVIM_ARCH.tar.gz" --arg d "sha256:$(sha256sum "$FIX/nvim.tar.gz" | cut -d' ' -f1)" \
-  '{tag_name: "v0.99.0", assets: [{name: $n, digest: $d}]}' > "$FIX/nvim.json"
 cp "$FIX/stub" "$FIX/marksman"
 MARKSMAN_FILE="marksman-linux-x64"
 [[ "$ARCH" == amd64 ]] || MARKSMAN_FILE="marksman-linux-$ARCH"
@@ -232,55 +217,19 @@ gl_tarball() {
 gl_tarball "$GL_VERSION"
 # The clone's pinned digests name the fixture asset.
 sed -i -E "s/^(GITLEAKS_SHA256_(X64|ARM64))=.*/\1=$(sha256sum "$FIX/$GL_FILE" | cut -d' ' -f1)/" "$CLONE/scripts/setup-dev-machine.sh"
-export GNUPGHOME="$FIX/gnupg"
-mkdir -m 700 "$GNUPGHOME"
-# Two releaser keys: the pinned one and one in the keyring that NODE_KEYS leaves out.
-for who in Releaser Stranger; do
-  gpg --batch --quiet --passphrase '' --quick-gen-key "Fixture $who <$who@example.com>" ed25519 sign never 2>/dev/null
-done
-mapfile -t keys < <(gpg --batch --with-colons --list-keys 2>/dev/null | awk -F: '$1 == "pub" {p = 1} $1 == "fpr" && p {print $10; p = 0}')
-NODE_KEY="${keys[0]}" STRANGER_KEY="${keys[1]}"
-gpg --batch --export 2>/dev/null > "$FIX/node-keys.gpg"
-# node_tarball <version> [extra file|-include] — a Node tarball: node prints the version, npm is the stub;
-# -include leaves out include/, so extracting the named members fails halfway.
-node_tarball() {
-  local top="node-$1-linux-$NODE_ARCH" d="$FIX/nodetar"
-  rm -rf "$d" && mkdir -p "$d/$top/bin" "$d/$top/lib/node_modules/npm" "$d/$top/include/node" "$d/$top/share/doc/node"
-  printf '#!/bin/sh\necho %s\n' "$1" > "$d/$top/bin/node" && chmod +x "$d/$top/bin/node"
-  cp "$FIX/stub" "$d/$top/bin/npm"
-  touch "$d/$top/lib/node_modules/npm/package.json" "$d/$top/include/node/node.h" "$d/$top/share/doc/node/notes" "$d/$top/README.md"
-  case "${2:-}" in
-    -include) rm -r "$d/$top/include" ;;
-    ?*) touch "$d/$top/$2" ;;
-  esac
-  tar -C "$d" -cJf "$FIX/$top.tar.xz" "$top"
-}
-# node_release <version> [sha256] [signer] — index.json names it newest of 26; SHASUMS256.txt carries its
-# digest or the given one, signed by the pinned key or the given one.
-node_release() {
-  local file="node-$1-linux-$NODE_ARCH.tar.xz"
-  jq -n --arg v "$1" --arg f "linux-$NODE_ARCH" '[{version: $v, files: [$f]}, {version: "v25.9.0", files: [$f]}]' > "$FIX/node-index.json"
-  printf '%s  %s\n' "${2:-$(sha256sum "$FIX/$file" | cut -d' ' -f1)}" "$file" \
-    | gpg --batch --quiet --local-user "${3:-$NODE_KEY}" --clearsign 2>/dev/null > "$FIX/node-shasums.asc"
-}
-node_tarball v26.99.0 bin/npx
-node_tarball v26.99.1
-node_release v26.99.0
-
 export PATH="$FIX/bin:$PATH"
 TARGET_USER="$(id -un)"
-export TARGET_USER TARGET_HOME="$HOME_DIR" ETC_DIR="$FIX/etc" GO_ROOT="$FIX/usr-local/go"
-export NODE_PREFIX="$FIX/usr-local" NODE_KEYS="$NODE_KEY" GITLEAKS_BIN="$FIX/usr-local/bin/gitleaks"
+export TARGET_USER TARGET_HOME="$HOME_DIR" ETC_DIR="$FIX/etc" USR_LOCAL="$FIX/usr-local" GITLEAKS_BIN="$FIX/usr-local/bin/gitleaks"
 # The user's PATH holds the stubs and these system tools only, so a real npm, uv or nvim on the host stays out.
 mkdir -p "$FIX/sysbin"
 for c in bash sh env git mkdir cp mv chmod rm ln readlink cat grep sed awk tr cut sort head paste jq mktemp \
   tar xz gzip basename dirname touch; do
   ln -s "$(command -v "$c")" "$FIX/sysbin/$c"
 done
-export USER_PATH="$HOME_DIR/.local/bin:$FIX/usr-local/bin:$FIX/bin:$FIX/sysbin:$FIX/usr-local/go/bin"
+export USER_PATH="$HOME_DIR/.local/bin:$FIX/usr-local/bin:$FIX/bin:$FIX/sysbin"
 SCRIPT="$CLONE/scripts/setup-dev-machine.sh"
 # What a --check on a fresh machine may call: reads only.
-READS='^(dpkg-query .*|apt list .*|snap (list|refresh --list).*|id .*|curl .*(pypi|go\.dev/dl/\?mode|api\.github|nodejs\.org/dist/index|proxy\.golang\.org)[^ ]*'
+READS='^(dpkg-query .*|apt list .*|snap (list|refresh --list).*|id .*|curl .*(pypi|go\.dev/dl/\?mode|api\.github|proxy\.golang\.org)[^ ]*'
 READS+='|git (-C [^ ]+ (rev-parse HEAD|remote get-url origin)|config --global [a-zA-Z.-]+)|fc-list .*|gh auth status( .*)?|pipx list --short|go version -m .*)$'
 # What a fix calls: a rerun on a matching machine must call none of them.
 WRITES='^(apt-get (install|remove)|snap (install|refresh [a-z])|usermod|ssh-keygen|gh (auth (login|refresh)|ssh-key add)|pipx (install|upgrade)|npm (config set|install)|uv tool (install|upgrade)|go install|claude plugin (install|marketplace)|curl -fsSL|nvim --headless|git (config --global [a-zA-Z.-]+ .|remote set-url)|fc-cache)'
@@ -297,9 +246,6 @@ rows() { grep -cE "^$1 " "$OUT" || true; }
 
 # snapshot — every file of the fake machine with its mtime and size.
 snapshot() { find "$HOME_DIR" "$STATE" "$FIX/etc" "$FIX/usr-local" "$CLONE" -printf '%p %T@ %s\n' | sort; }
-
-# node_kept — the v26.99.0 install is whole.
-node_kept() { [[ "$("$FIX/usr-local/bin/node")" == v26.99.0 && -f "$FIX/usr-local/bin/npx" && -f "$FIX/usr-local/lib/node_modules/npm/package.json" ]]; }
 
 # check_run <label> — run --check and fail if it touched a file.
 check_run() {
@@ -334,7 +280,7 @@ export SETUP_ALLOW_NONROOT=true SETUP_ASSUME_TTY=true
 
 # 2. A fresh machine: everything but the absent apt neovim and gitleaks differs, and nothing changes.
 check_run fresh
-if [[ "$rc" -eq 1 && "$(rows ok)" -eq 2 ]]; then log "fresh --check -> exit 1, 20 rows differ"
+if [[ "$rc" -eq 1 && "$(rows ok)" -eq 4 ]]; then log "fresh --check -> exit 1, 20 rows differ"
 else fail "fresh --check: rc $rc, ok rows $(rows ok): $(cat "$OUT")"; fi
 if grep -vE "$READS" "$CALLS" | grep -q .; then fail "fresh --check changed something: $(grep -vE "$READS" "$CALLS")"
 else log "fresh --check -> read-only"; fi
@@ -359,12 +305,11 @@ if [[ "$(grep -c '^gh auth refresh' "$CALLS")" -eq 2 && "$(sort "$STATE/scopes" 
 else fail "--yes gh scopes: $(grep '^gh auth refresh' "$CALLS"); token: $(paste -sd' ' "$STATE/scopes")"; fi
 if grep -q '^snap install chromium --classic' "$CALLS"; then fail "--yes installed chromium classic"
 else log "desktop --yes -> chromium strictly confined"; fi
-# The script's default USER_PATH is what .bash_aliases makes of Ubuntu's PATH; /usr/local/go/bin joins only where it exists.
+# The script's default USER_PATH is what .bash_aliases makes of Ubuntu's PATH.
 # shellcheck disable=SC2016 # the new shell expands $PATH
 path="$(env -i HOME="$HOME_DIR" PATH=/usr/local/bin:/usr/bin:/bin:/snap/bin bash -c '. ~/.bash_aliases >/dev/null 2>&1; echo "$PATH"')"
 want="$(sed -n 's/^USER_PATH="[$]{USER_PATH:-\(.*\)}"$/\1/p' "$SCRIPT")"
 want="${want//\$TARGET_HOME/$HOME_DIR}"
-if [[ ! -d /usr/local/go/bin ]]; then want="${want%:/usr/local/go/bin}"; fi
 if [[ -n "$want" && "$path" == "$want" ]]; then log "--yes -> a new terminal's PATH is USER_PATH"
 else fail "a new terminal's PATH $path is not USER_PATH $want"; fi
 if [[ "$(git -C "$CLONE" remote get-url origin)" == git@github.com:nicograef/handbook.git ]]; then
@@ -374,7 +319,7 @@ if grep -qF 'docker group' "$OUT" && grep -qF 'Log out and back in' "$OUT"; then
 
 # 4. The fixed machine matches.
 check_run fixed
-if [[ "$rc" -eq 0 && "$(rows ok)" -eq 22 ]]; then log "fixed --check -> 22 rows ok"
+if [[ "$rc" -eq 0 && "$(rows ok)" -eq 24 ]]; then log "fixed --check -> 24 rows ok"
 else fail "fixed --check: rc $rc: $(cat "$OUT")"; fi
 
 # 4a. A project .npmrc in the caller's working directory leaves the user's npm config ok.
@@ -596,11 +541,11 @@ for refused in prod missing; do
 done
 echo dev > "$ROLE_FILE"
 run '' --check
-if [[ "$rc" -eq 0 && "$(rows ok)" -eq 22 ]]; then log "role dev runs --check -> 22 rows ok"
+if [[ "$rc" -eq 0 && "$(rows ok)" -eq 24 ]]; then log "role dev runs --check -> 24 rows ok"
 else fail "role dev --check: rc $rc: $(cat "$OUT")"; fi
 rm "$ROLE_FILE" "$MARKER"
 run '' --check
-if [[ "$rc" -eq 0 && "$(rows ok)" -eq 22 ]]; then log "role absent runs --check -> 22 rows ok"
+if [[ "$rc" -eq 0 && "$(rows ok)" -eq 24 ]]; then log "role absent runs --check -> 24 rows ok"
 else fail "role absent --check: rc $rc: $(cat "$OUT")"; fi
 echo staging > "$ROLE_FILE"
 run '' --check
@@ -616,12 +561,11 @@ if [[ "$rc" -eq 1 ]] && grep -qE '^ERROR: .*fedora' "$OUT" && ! grep -q . "$CALL
   log "fedora -> refused"
 else fail "fedora: rc $rc: $(cat "$OUT")"; fi
 
-# 8. A headless Debian: no snap call even with snapd broken, the distro's docker packages, no font or xclip.
+# 8. A headless Debian without snapd: the check reads only, and --yes takes snapd from apt, then the snaps.
 fresh_machine debian
-touch "$STATE/nosnap"
 check_run "debian fresh"
-if [[ "$rc" -eq 1 && "$(rows ok)" -eq 4 ]] && grep -qE '^MISSING +Go ' "$OUT" && grep -qE '^MISSING +Node ' "$OUT" \
-  && grep -qE '^ok +Nerd Font +not needed: no display server' "$OUT"; then log "debian fresh --check -> exit 1, 21 rows differ, no font"
+if [[ "$rc" -eq 1 && "$(rows ok)" -eq 5 ]] && grep -qE '^MISSING +snaps +snapd' "$OUT" \
+  && grep -qE '^ok +Nerd Font +not needed: no display server' "$OUT"; then log "debian fresh --check -> exit 1, snapd MISSING, no font"
 else fail "debian fresh --check: rc $rc, ok rows $(rows ok): $(cat "$OUT")"; fi
 if grep -vE "$READS" "$CALLS" | grep -q .; then fail "debian fresh --check called more than reads: $(grep -vE "$READS" "$CALLS")"
 else log "debian fresh --check -> reads only"; fi
@@ -631,124 +575,36 @@ if [[ "$rc" -eq 0 ]] && ! grep -qF 'failed (exit' "$OUT"; then log "debian fresh
 else fail "debian fresh --yes: rc $rc: $(cat "$OUT")"; fi
 in_order "apt-get install -y git" "apt-get install -y --no-upgrade docker.io docker-compose docker-buildx" \
   "apt-get install -y gh" "curl -fsSL https://github.com/gitleaks/gitleaks/releases/download/v$GL_VERSION/$GL_FILE" \
-  "curl -fsSL https://nodejs.org/dist/v26.99.0/node-v26.99.0-linux-$NODE_ARCH.tar.xz" \
-  "curl -fsSL https://go.dev/dl/go1.99.0.linux-$ARCH.tar.gz" \
-  "curl -fsSL https://github.com/neovim/neovim/releases/download/v0.99.0/nvim-linux-$NVIM_ARCH.tar.gz" \
+  "apt-get install -y snapd" "snap wait system seed.loaded" "snap install core" \
+  "snap install node --classic --channel=26/stable" "snap install go --classic --channel=latest/stable" \
+  "snap install nvim --classic --channel=latest/stable" \
   "usermod -aG docker" "pipx install --force uv" "npm config set prefix $HOME_DIR/.local" "nvim --headless"
 log "debian --yes -> fixes run in item order"
-if grep -q '^snap' "$CALLS"; then fail "debian --yes called snap"; else log "debian --yes -> no snap call"; fi
 if grep -qE 'xclip|nerd-fonts|^fc-cache|chromium' "$CALLS"; then fail "headless --yes installed xclip, the font or chromium"
 else log "headless --yes -> no xclip, no font, no chromium"; fi
-if [[ "$(readlink -f "$HOME_DIR/.local/bin/nvim")" == "$HOME_DIR/.local/nvim-linux-$NVIM_ARCH/bin/nvim" \
-  && -x "$FIX/usr-local/go/bin/go" ]]; then log "debian --yes -> nvim in ~/.local, go in GO_ROOT"
-else fail "debian --yes: nvim or go not in place"; fi
-if node_kept && [[ ! -e "$FIX/usr-local/README.md" ]] && grep -qx 'bin/npx' "$FIX/usr-local/lib/node-tarball.files"; then
-  log "debian --yes -> node in NODE_PREFIX, manifest written"
-else fail "debian --yes: node install: $(find "$FIX/usr-local" -maxdepth 3 | head -20)"; fi
 
 check_run "debian fixed"
-if [[ "$rc" -eq 0 && "$(rows ok)" -eq 25 ]]; then log "debian fixed --check -> 25 rows ok"
+if [[ "$rc" -eq 0 && "$(rows ok)" -eq 24 ]]; then log "debian fixed --check -> 24 rows ok"
 else fail "debian fixed --check: rc $rc: $(cat "$OUT")"; fi
 
 # A rerun on the fixed machine reports every row ok and runs no fix.
 run '' --yes
-if [[ "$rc" -eq 0 && "$(rows ok)" -eq 25 ]] && ! grep -qE "$WRITES" "$CALLS"; then log "debian rerun --yes -> changes nothing"
+if [[ "$rc" -eq 0 && "$(rows ok)" -eq 24 ]] && ! grep -qE "$WRITES" "$CALLS"; then log "debian rerun --yes -> changes nothing"
 else fail "debian rerun --yes: rc $rc: $(grep -E "$WRITES" "$CALLS")"; fi
 
-# 9. Newer Go and Neovim releases whose digests do not match: both fixes fail, the old trees stay.
-cp "$FIX/go.json" "$FIX/go.json.good"
-cp "$FIX/nvim.json" "$FIX/nvim.json.good"
-jq '.[0].version = "go1.99.1" | .[0].files[0].sha256 = ("0" * 64)' "$FIX/go.json.good" > "$FIX/go.json"
-jq '.tag_name = "v0.99.1" | .assets[0].digest = ("sha256:" + "0" * 64)' "$FIX/nvim.json.good" > "$FIX/nvim.json"
-run '' --yes
-if [[ "$rc" -eq 1 ]] && grep -qF 'Fix for Go failed' "$OUT" && grep -qF 'Fix for Neovim failed' "$OUT" \
-  && [[ -x "$FIX/usr-local/go/bin/go" && -x "$HOME_DIR/.local/nvim-linux-$NVIM_ARCH/bin/nvim" ]]; then
-  log "wrong digests -> both fixes fail, old trees kept"
-else fail "wrong digests: rc $rc: $(cat "$OUT")"; fi
-mv "$FIX/go.json.good" "$FIX/go.json"
-mv "$FIX/nvim.json.good" "$FIX/nvim.json"
-
-# 10. A newer Node whose signature is broken, signed by an unpinned key, whose digest is wrong, or whose
-#     extraction fails halfway: the fix fails, v26.99.0 stays whole.
-node_release v26.99.1
-sed -i 's/^\([0-9a-f]\{63\}\)[0-9a-f]  /\1x  /' "$FIX/node-shasums.asc"
-run '' --yes
-if [[ "$rc" -eq 1 ]] && grep -qF 'Fix for Node failed' "$OUT" && grep -qF 'no valid signature of a pinned releaser key' "$OUT" \
-  && node_kept; then log "broken signature -> node fix fails, old install kept"
-else fail "broken signature: rc $rc: $(cat "$OUT")"; fi
-node_release v26.99.1 "$(printf '0%.0s' {1..64})"
-run '' --yes
-if [[ "$rc" -eq 1 ]] && grep -qF 'Fix for Node failed' "$OUT" && grep -qF 'FAILED' "$OUT" && node_kept; then
-  log "wrong digest -> node fix fails, old install kept"
-else fail "wrong digest: rc $rc: $(cat "$OUT")"; fi
-node_release v26.99.1 "" "$STRANGER_KEY"
-run '' --yes
-if [[ "$rc" -eq 1 ]] && grep -qF 'no valid signature of a pinned releaser key' "$OUT" && node_kept; then
-  log "unpinned signer -> node fix fails, old install kept"
-else fail "unpinned signer: rc $rc: $(cat "$OUT")"; fi
-node_tarball v26.99.1 -include
-node_release v26.99.1
-run '' --yes
-if [[ "$rc" -eq 1 ]] && grep -qF 'Fix for Node failed' "$OUT" && node_kept \
-  && [[ -s "$FIX/usr-local/lib/node-tarball.files" ]] && ! compgen -G "$FIX/usr-local/.node-stage.*" >/dev/null; then
-  log "extraction fails halfway -> live install and manifest untouched, stage removed"
-else fail "extraction fails halfway: rc $rc: $(cat "$OUT")"; fi
-node_tarball v26.99.1
-
-# An install with a file gone or no manifest is unfinished: WRONG, and the fix puts it back.
-rm -r "$FIX/usr-local/lib/node_modules/npm"
-node_release v26.99.0
+# 9. A Go tarball left in /usr/local: WRONG with its removal command, and --yes removes nothing.
+mkdir -p "$FIX/usr-local/go/bin"
 run '' --check
-if [[ "$rc" -eq 1 ]] && grep -qE '^WRONG +Node +gone: lib/node_modules/npm' "$OUT"; then log "file gone -> WRONG"
-else fail "file gone: rc $rc: $(cat "$OUT")"; fi
-rm "$FIX/usr-local/lib/node-tarball.files"
-run '' --check
-if [[ "$rc" -eq 1 ]] && grep -qE '^WRONG +Node +no .*node-tarball.files: the last install did not finish' "$OUT"; then
-  log "no manifest -> WRONG"
-else fail "no manifest: rc $rc: $(cat "$OUT")"; fi
-run '' --yes
-if [[ "$rc" -eq 0 ]] && node_kept; then log "unfinished install -> reinstalled"; else fail "reinstall: rc $rc: $(cat "$OUT")"; fi
+if [[ "$rc" -eq 1 ]] && grep -qE "^WRONG +no tarball installs +remove with: sudo rm -rf $FIX/usr-local/go\$" "$OUT"; then
+  log "leftover Go tarball --check -> WRONG with its command"
+else fail "leftover Go tarball --check: rc $rc: $(cat "$OUT")"; fi
+run 'y\n' --yes
+if [[ "$rc" -eq 1 && -d "$FIX/usr-local/go" ]] && grep -qxF "sudo rm -rf $FIX/usr-local/go" "$OUT"; then
+  log "leftover Go tarball --yes -> command printed, nothing removed"
+else fail "leftover Go tarball --yes: rc $rc: $(cat "$OUT")"; fi
+rm -r "$FIX/usr-local/go"
 
-# A corrupt manifest: its bad lines are reported and never deleted.
-mkdir -p "$FIX/etc/keep" && touch "$FIX/usr-local/lib/keep" "$FIX/etc/keep/file"
-printf '\nlib\n../etc\nbin/../../etc\nbin/node\n' >> "$FIX/usr-local/lib/node-tarball.files"
-run '' --check
-if [[ "$rc" -eq 1 ]] && grep -qF "manifest lines outside bin, include, lib and share: '' 'lib' '../etc' 'bin/../../etc'" "$OUT"; then
-  log "corrupt manifest -> WRONG, lines named"
-else fail "corrupt manifest --check: rc $rc: $(cat "$OUT")"; fi
-
-# A valid newer release replaces the old one, drops the files it no longer ships, and skips bad lines.
-node_release v26.99.1
-run '' --yes
-if [[ "$rc" -eq 0 && "$("$FIX/usr-local/bin/node")" == v26.99.1 && ! -e "$FIX/usr-local/bin/npx" ]] \
-  && [[ -f "$FIX/usr-local/lib/keep" && -f "$FIX/etc/keep/file" ]] && grep -qF 'Skipping manifest line' "$OUT"; then
-  log "node upgrade -> v26.99.1, stale npx gone, bad manifest lines left alone"
-else fail "node upgrade: rc $rc: $(cat "$OUT")"; fi
-
-# An index naming an older signed release: no downgrade, from the check or the fix.
-node_release v26.99.0
-run '' --check
-if [[ "$rc" -eq 0 ]] && grep -qE '^ok +Node +nodejs.org names the older v26.99.0; kept v26.99.1' "$OUT"; then
-  log "older index -> ok, kept"
-else fail "older index --check: rc $rc: $(cat "$OUT")"; fi
-rm "$FIX/usr-local/lib/node-tarball.files"
-run '' --yes
-if [[ "$rc" -eq 1 && "$("$FIX/usr-local/bin/node")" == v26.99.1 ]] && grep -qF 'no downgrade' "$OUT"; then
-  log "older index -> the fix refuses to downgrade"
-else fail "older index --yes: rc $rc: $(cat "$OUT")"; fi
-node_release v26.99.1
-run '' --yes
-if [[ "$rc" -eq 0 ]]; then log "same release -> manifest rewritten"; else fail "same release: rc $rc: $(cat "$OUT")"; fi
-
-# Without nodejs.org the check says so instead of a silent ok.
-mv "$FIX/node-index.json" "$FIX/node-index.json.off"
-run '' --check
-if [[ "$rc" -eq 0 ]] && grep -qE '^ok +Node +nodejs.org did not answer; version not compared' "$OUT"; then
-  log "nodejs.org offline -> ok with a note"
-else fail "nodejs.org offline: rc $rc: $(cat "$OUT")"; fi
-mv "$FIX/node-index.json.off" "$FIX/node-index.json"
-
-# 11. A host with Docker's own packages, as setup-server.sh installs them: kept, and a newer docker-ce
+# 10. A host with Docker's own packages, as setup-server.sh installs them: kept, and a newer docker-ce
 #     is no reason to touch it.
 touch "$STATE/docker-ce"
 printf 'docker-ce/trixie 5:99 amd64 [upgradable from: 5:98]\n' > "$STATE/upgradable"
@@ -761,40 +617,37 @@ if grep -qxF 'apt-get install -y --no-upgrade docker-ce docker-ce-cli containerd
   log "docker-ce host -> keeps docker-ce, installs only what is missing"
 else fail "docker-ce host: $(grep '^apt-get install' "$CALLS")"; fi
 
-# 12. A NodeSource host: the check names what NodeSource left. A tarball that fails verification leaves the
-#     apt Node alone; one that installs is followed by the removal, after its prompt.
+# 11. A NodeSource host: the check names what NodeSource left. Without the node snap the apt Node stays;
+#     with it, the removal follows its prompt.
 fresh_machine debian
-node_tarball v26.99.0 bin/npx
-node_release v26.99.0
-sed -i 's/^\([0-9a-f]\{63\}\)[0-9a-f]  /\1x  /' "$FIX/node-shasums.asc"
 mkdir -p "$FIX/etc/apt/sources.list.d" "$FIX/etc/apt/preferences.d" "$FIX/etc/apt/apt.conf.d" "$FIX/usr/share/keyrings"
 touch "$FIX/etc/apt/sources.list.d/nodesource.sources" "$FIX/etc/apt/preferences.d/nodejs" "$FIX/etc/apt/preferences.d/nsolid" \
   "$FIX/etc/apt/apt.conf.d/52unattended-upgrades-nodesource" "$FIX/usr/share/keyrings/nodesource.gpg" "$STATE/nodejs"
 check_run "nodesource"
-if grep -qE '^WRONG +no apt nodejs +apt nodejs 26\.1\.0-1nodesource1 \(removes: nodejs\) sources\.list\.d/nodesource\.sources keyrings/nodesource\.gpg.*replaces them once installed' "$OUT"; then
+if grep -qE '^WRONG +no apt nodejs +apt nodejs 26\.1\.0-1nodesource1 \(removes: nodejs\) sources\.list\.d/nodesource\.sources keyrings/nodesource\.gpg.*the node snap replaces them once installed' "$OUT"; then
   log "nodesource --check -> WRONG with what it left"
 else fail "nodesource --check: $(cat "$OUT")"; fi
+touch "$STATE/snapfail"
 run 'y\nFixture User\nfixture@example.com\n\n' --yes
 if [[ "$rc" -eq 1 && -f "$STATE/nodejs" && -f "$FIX/etc/apt/sources.list.d/nodesource.sources" ]] \
-  && ! grep -q '^apt-get remove -y nodejs' "$CALLS" && grep -qF 'Fix for Node failed' "$OUT"; then
-  log "nodesource, tarball fails -> apt Node kept"
-else fail "nodesource, tarball fails: rc $rc: $(grep '^apt-get' "$CALLS")"; fi
-node_release v26.99.0
+  && ! grep -q '^apt-get remove -y nodejs' "$CALLS" && grep -qF 'node snap is not in place' "$OUT"; then
+  log "nodesource, snap install fails -> apt Node kept"
+else fail "nodesource, snap install fails: rc $rc: $(grep '^apt-get' "$CALLS")"; fi
+rm "$STATE/snapfail"
 printf 'Remv node-acorn [8]\n' > "$STATE/rdeps"
 run 'y\n' --yes
-in_order "curl -fsSL https://nodejs.org/dist/v26.99.0/node-v26.99.0-linux-$NODE_ARCH.tar.xz"
-if [[ "$rc" -eq 1 && -f "$STATE/nodejs" ]] && ! grep -q '^apt-get remove' "$CALLS" && node_kept \
+if [[ "$rc" -eq 1 && -f "$STATE/nodejs" ]] && ! grep -q '^apt-get remove' "$CALLS" \
   && grep -qF 'would also remove node-acorn' "$OUT" && grep -qF '(removes: nodejs node-acorn)' "$OUT"; then
-  log "tarball in, removal takes another package -> refused, apt Node kept"
+  log "node snap in, removal takes another package -> refused, apt Node kept"
 else fail "extra removal: rc $rc: $(cat "$OUT")"; fi
 rm "$STATE/rdeps"
 run 'y\n' --yes
 leftover="$(find "$FIX/etc" "$FIX/usr" -name '*nodesource*' -o -name nodejs -o -name nsolid)"
-if [[ "$rc" -eq 0 && -z "$leftover" && ! -f "$STATE/nodejs" ]] && node_kept; then
+if [[ "$rc" -eq 0 && -z "$leftover" && ! -f "$STATE/nodejs" ]]; then
   log "nodesource --yes -> apt Node and NodeSource removed after the prompt"
 else fail "nodesource --yes: rc $rc, left: $leftover: $(cat "$OUT")"; fi
 
-# 13. A --yes without a terminal: no git identity, SSH key, gh login or GitHub key from an empty pipe.
+# 12. A --yes without a terminal: no git identity, SSH key, gh login or GitHub key from an empty pipe.
 fresh_machine debian
 SETUP_ASSUME_TTY=false run '' --yes
 human='^(git config --global user\.(name|email) |ssh-keygen|gh auth login|gh ssh-key add)'

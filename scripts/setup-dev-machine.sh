@@ -12,12 +12,12 @@
 #      sshd drop-in marks a server without that file. A laptop has neither; a dev server's file says dev.
 #   3. Prints one line per item: ok, MISSING, OUTDATED or WRONG, with the reason
 #   4. Walks the items that differ in the order of ITEMS and fixes each after a [Y/n/q] prompt
-#   5. Runs apt, snap, usermod and the /usr/local install as root; everything in $HOME runs as the user who ran sudo
+#   5. Runs apt, snap, usermod and the gitleaks install as root; everything in $HOME runs as the user who ran sudo
 #   6. Updates only the tools listed here; unattended-upgrades handles the rest of the system
 #
-# Node, Go and Neovim: snaps on Ubuntu. Debian has no snap, so Node comes from the nodejs.org tarball in
-# /usr/local, Go from go.dev's tarball in /usr/local/go, and Neovim from the release tarball in ~/.local.
-# An apt nodejs, NodeSource's included, is removed after its own prompt, once the tarball is in place.
+# Node, Go and Neovim: snaps on Ubuntu and Debian; Debian gets snapd from apt first.
+# An apt nodejs, NodeSource's included, is removed after its own prompt, once the node snap is in place.
+# A tarball install of Node, Go or Neovim is flagged with its removal command; the script removes none.
 # gitleaks on both distros: templates/ci.yml's pinned release in /usr/local/bin; an apt gitleaks goes once it is in place.
 # A host without a display server skips the Nerd Font, xclip and Chromium; the client's terminal renders the font.
 # Docker packages are installed, never upgraded: that restarts dockerd. A piped --yes skips the human steps.
@@ -49,21 +49,14 @@ on_err() {
 trap 'on_err "$LINENO"' ERR
 
 # ── Configuration ────────────────────────────────────────────────────────────
-NODE_CHANNEL="${NODE_CHANNEL:-26/stable}"           # Node's snap channel; on Debian, its major picks the tarball
+NODE_CHANNEL="${NODE_CHANNEL:-26/stable}"           # Node's snap channel
 TARGET_USER="${TARGET_USER:-${SUDO_USER:-$(id -un)}}"
 TARGET_HOME="${TARGET_HOME:-$(getent passwd "$TARGET_USER" | cut -d: -f6)}"
-# A new terminal's order: .bash_aliases puts ~/go/bin and ~/.local/bin before Ubuntu's PATH and /usr/local/go/bin after it.
-USER_PATH="${USER_PATH:-$TARGET_HOME/go/bin:$TARGET_HOME/.local/bin:/usr/local/bin:/usr/bin:/bin:/snap/bin:/usr/local/go/bin}"
+# A new terminal's order: .bash_aliases puts ~/go/bin and ~/.local/bin before Ubuntu's PATH.
+USER_PATH="${USER_PATH:-$TARGET_HOME/go/bin:$TARGET_HOME/.local/bin:/usr/local/bin:/usr/bin:/bin:/snap/bin}"
 ETC_DIR="${ETC_DIR:-/etc}"                          # the fixture test points this at a temp dir
-GO_ROOT="${GO_ROOT:-/usr/local/go}"                 # Debian: go.dev's install path; the tarball unpacks a go/ dir
-NODE_PREFIX="${NODE_PREFIX:-/usr/local}"            # Debian: the Node tarball's bin, include, lib and share land here
+USR_LOCAL="${USR_LOCAL:-/usr/local}"                # where a tarball Node or Go may be left over
 GITLEAKS_BIN="${GITLEAKS_BIN:-/usr/local/bin/gitleaks}"
-# The active Node.js releasers' primary keys, as the official Docker image pins them; the fixture test swaps them.
-# Source: https://github.com/nodejs/release-keys#readme
-NODE_KEYS="${NODE_KEYS:-5BE8A3F6C8A5C01D106C0AD820B1A390B168D356 DD792F5973C6DE52C432CBDAC77ABFA00DDBF2B7
-  CC68F5A3106FF448322E48ED27F5E38D5B0A215F 890C08DB8579162FEE0DF9DB8BEAB4DFCF555EF4
-  C82FA3AE1CBEDC6BE46B9360C43CEC45C17AB93C 108F52B48DB57BB0CC439B2997B01419BD92F80A
-  655F3B5C1FB3FA8D1A0CA6BDE4A7D232B936D2FD A363A499291CBBC940DD62E41F10027AF002F8B0}"
 SETUP_ALLOW_NONROOT="${SETUP_ALLOW_NONROOT:-false}" # the fixture test only: skip the root guard
 SETUP_ASSUME_TTY="${SETUP_ASSUME_TTY:-false}"       # the fixture test only: answer the human steps from a pipe
 # ─────────────────────────────────────────────────────────────────────────────
@@ -94,7 +87,7 @@ HANDBOOK_SSH_URL="git@github.com:nicograef/handbook.git"
 ARCH="$(dpkg --print-architecture)"
 
 # xclip and the docker packages join once dpkg can be asked about the display server and the Docker in use.
-APT_PACKAGES=(git jq curl gcc make shellcheck tmux bat eza fzf fd-find ripgrep git-delta lazygit pipx gpgv zip xz-utils)
+APT_PACKAGES=(git jq curl gcc make shellcheck tmux bat eza fzf fd-find ripgrep git-delta lazygit pipx zip xz-utils)
 DOCKER_PACKAGES=()
 # templates/ci.yml pins the same release; check-repo's contracts stage compares the version and x64 digest.
 GITLEAKS_VERSION=8.30.1
@@ -109,14 +102,15 @@ declare -A GO_TOOL_LATEST=()
 NPM_ALLOW_SCRIPTS="pnpm,tree-sitter-cli" # their install scripts put the native binary in place
 
 # Apply order: each item may rely on the ones above it.
-ITEMS=("apt|apt packages" "ghrepo|gh apt repo" "gitleaks|gitleaks" "aptgitleaks|no apt gitleaks")
-if [[ "$DISTRO" == ubuntu ]]; then
-  ITEMS+=("snaps|snaps")
-else
-  # The tarball lands first: /usr/local/bin precedes /usr/bin, so the apt Node goes only once it is replaced.
-  ITEMS+=("node|Node" "aptnode|no apt nodejs" "go|Go" "nvimbin|Neovim")
-fi
-ITEMS+=(
+# The snaps land first, so the apt Node goes only once the node snap replaces it.
+ITEMS=(
+  "apt|apt packages"
+  "ghrepo|gh apt repo"
+  "gitleaks|gitleaks"
+  "aptgitleaks|no apt gitleaks"
+  "snaps|snaps"
+  "tarballs|no tarball installs"
+  "aptnode|no apt nodejs"
   "aptnvim|no apt neovim"
   "docker|docker group"
   "gitid|git identity"
@@ -145,19 +139,13 @@ GH_UU_LINE='Unattended-Upgrade::Origins-Pattern { "origin=gh,codename=stable"; }
 # Listing both key types needs read:, adding them write:; a write: or admin: scope covers read:.
 GH_READ_SCOPES="read:public_key,read:ssh_signing_key"
 GH_WRITE_SCOPES="write:public_key,write:ssh_signing_key"
-NODE_MAJOR="${NODE_CHANNEL%%/*}"
-NODE_KEYS="$(tr -s ' \n' '  ' <<<"$NODE_KEYS")"
-NODE_KEYRING_URL="https://github.com/nodejs/release-keys/raw/HEAD/gpg-only-active-keys/pubring.kbx"
-if [[ "$ARCH" == amd64 ]]; then NODE_ARCH=x64; else NODE_ARCH="$ARCH"; fi
-NODE_MANIFEST="$NODE_PREFIX/lib/node-tarball.files" # what the last tarball install put under NODE_PREFIX
 # What NodeSource's setup script writes; its keyring sits outside /etc.
 NODESOURCE_FILES=("$ETC_DIR/apt/sources.list.d/nodesource.sources" "$ETC_DIR/apt/sources.list.d/nodesource.list"
   "$ETC_DIR/apt/keyrings/nodesource.gpg" "${ETC_DIR%/etc}/usr/share/keyrings/nodesource.gpg"
   "$ETC_DIR/apt/preferences.d/nodejs" "$ETC_DIR/apt/preferences.d/nsolid"
   "$ETC_DIR/apt/apt.conf.d/52unattended-upgrades-nodesource")
 if [[ "$ARCH" == amd64 ]]; then NVIM_ARCH=x86_64; else NVIM_ARCH="$ARCH"; fi
-NVIM_DIR="$TARGET_HOME/.local/nvim-linux-$NVIM_ARCH"
-NVIM_LINK="$TARGET_HOME/.local/bin/nvim"
+NVIM_DIR="$TARGET_HOME/.local/nvim-linux-$NVIM_ARCH" # the Neovim release tarball's directory
 UV_BIN="$TARGET_HOME/.local/bin/uv"
 NVIM_DATA="$TARGET_HOME/.local/share/nvim/site"
 NVIM_LOCK="$HANDBOOK_DIR/dotfiles/nvim/nvim-pack-lock.json"
@@ -196,34 +184,20 @@ read_caches() {
   CACHES_READ=true
   APT_UPGRADABLE="$(LC_ALL=C apt list --upgradable 2>/dev/null | sed -n 's|/.*||p' | tr '\n' ' ')"
   SNAP_REFRESHABLE=""
-  if [[ "$DISTRO" == ubuntu ]] && command -v snap >/dev/null 2>&1; then
+  if installed snapd; then
     SNAP_REFRESHABLE="$(LC_ALL=C snap refresh --list 2>/dev/null | awk 'NR > 1 {print $1}' | tr '\n' ' ')"
   fi
 }
 
-# read_releases — the newest uv and Go tools, and on Debian the newest Node of NODE_MAJOR, Go and Neovim, read once per run;
-# unreachable leaves them empty and unflagged.
+# read_releases — the newest uv and Go tools, read once per run; unreachable leaves them empty and unflagged.
 read_releases() {
-  local json tool
-  NODE_LATEST="" GO_LATEST="" GO_SHA256="" NVIM_LATEST="" NVIM_SHA256=""
+  local tool
   UV_LATEST="$(curl -fsS --compressed --max-time 10 https://pypi.org/pypi/uv/json 2>/dev/null \
     | jq -r '.info.version // empty' 2>/dev/null || true)"
   for tool in "${GO_TOOLS[@]}"; do
     GO_TOOL_LATEST[$tool]="$(curl -fsS --max-time 10 "https://proxy.golang.org/$tool/@latest" 2>/dev/null \
       | jq -r '.Version // empty' 2>/dev/null || true)"
   done
-  [[ "$DISTRO" == debian ]] || return 0
-  json="$(curl -fsS --compressed --max-time 10 https://nodejs.org/dist/index.json 2>/dev/null || true)"
-  NODE_LATEST="$(jq -r --arg m "v$NODE_MAJOR." --arg f "linux-$NODE_ARCH" \
-    'map(select((.version | startswith($m)) and (.files | index($f)))) | .[0].version // empty' <<<"$json" 2>/dev/null || true)"
-  json="$(curl -fsS --compressed --max-time 10 'https://go.dev/dl/?mode=json' 2>/dev/null || true)"
-  GO_LATEST="$(jq -r '.[0].version // empty' <<<"$json" 2>/dev/null || true)"
-  GO_SHA256="$(jq -r --arg a "$ARCH" '.[0].files[] | select(.os == "linux" and .arch == $a and .kind == "archive")
-    | .sha256' <<<"$json" 2>/dev/null || true)"
-  json="$(curl -fsS --compressed --max-time 10 https://api.github.com/repos/neovim/neovim/releases/latest 2>/dev/null || true)"
-  NVIM_LATEST="$(jq -r '.tag_name // empty' <<<"$json" 2>/dev/null || true)"
-  NVIM_SHA256="$(jq -r --arg n "nvim-linux-$NVIM_ARCH.tar.gz" '.assets[] | select(.name == $n) | .digest
-    | ltrimstr("sha256:")' <<<"$json" 2>/dev/null || true)"
 }
 
 # flag <status> <detail> — the first non-ok status sticks; details accumulate.
@@ -284,7 +258,7 @@ fix_ghrepo() {
 
 check_snaps() {
   local entry name channel tracking
-  if ! command -v snap >/dev/null 2>&1; then flag MISSING "snapd"; return; fi
+  if ! installed snapd; then flag MISSING "snapd"; return; fi
   read_caches
   for entry in "${SNAPS[@]}"; do
     name="${entry% *}" channel="${entry#* }"
@@ -298,9 +272,12 @@ check_snaps() {
     fi
   done
 }
+# A fresh snapd seeds itself first; a snap install before that fails with "context canceled".
 fix_snaps() {
   local entry name channel
-  if ! command -v snap >/dev/null 2>&1; then apt-get install -y snapd; fi
+  if ! installed snapd; then apt-get install -y snapd; fi
+  snap wait system seed.loaded
+  if ! snap list core >/dev/null 2>&1; then snap install core; fi
   for entry in "${SNAPS[@]}"; do
     name="${entry% *}" channel="${entry#* }"
     if snap list "$name" >/dev/null 2>&1; then
@@ -354,12 +331,11 @@ check_aptnode() {
   for f in "${NODESOURCE_FILES[@]}"; do
     if [[ -e "$f" ]]; then found+=("${f%/*}"); found[-1]="${found[-1]##*/}/${f##*/}"; fi
   done
-  if ((${#found[@]})); then flag WRONG "${found[*]}; the nodejs.org tarball replaces them once installed"; fi
+  if ((${#found[@]})); then flag WRONG "${found[*]}; the node snap replaces them once installed"; fi
 }
 fix_aptnode() {
   local p extra=()
-  run_check node
-  if [[ "$STATUS" != ok ]]; then printf 'The nodejs.org Node is not in place (%s); the apt Node stays.\n' "$DETAIL"; return 1; fi
+  if ! snap list node >/dev/null 2>&1; then printf 'The node snap is not in place; the apt Node stays.\n'; return 1; fi
   if installed nodejs; then
     for p in $(node_removals); do
       case "$p" in nodejs|npm|libnode*) ;; *) extra+=("$p") ;; esac
@@ -371,139 +347,31 @@ fix_aptnode() {
   apt-get update -qq
 }
 
-# valid_unit <path> — a manifest line names one path under bin, include, lib or share, never their root
-# or a way out; anything else is never deleted.
-valid_unit() { [[ "$1" =~ ^(bin|include|lib|share)/[^/] && "/$1/" != *"/../"* && "$1" != */ ]]; }
-
-# node_units <top> — the tarball's paths under bin, include, lib and share, cut to what one rm removes:
-# a package in lib/node_modules, include/node, share/doc/node, otherwise the file.
-node_units() {
-  local unit
-  sed -n "s|^$1/||p" | awk -F/ '
-    $1 == "lib" && $2 == "node_modules" {print $1 "/" $2 "/" $3; next}
-    $1 == "include" {print $1 "/" $2; next}
-    $1 == "share" && $2 == "doc" {print $1 "/" $2 "/" $3; next}
-    {print}' | sort -u | while IFS= read -r unit; do if valid_unit "$unit"; then printf '%s\n' "$unit"; fi; done
-}
-
-# node_version — the tarball Node's version, empty when it does not run.
-node_version() { as_user "$NODE_PREFIX/bin/node" --version 2>/dev/null || true; }
-version_lt() { [[ "$1" != "$2" && "$(printf '%s\n%s\n' "$1" "$2" | sort -V | head -1)" == "$1" ]]; }
-
-check_node() {
-  local current unit invalid=() gone=()
-  if [[ ! -x "$NODE_PREFIX/bin/node" ]]; then flag MISSING "$NODE_PREFIX/bin/node"; return; fi
-  # The manifest is written last, so its absence or a file it lists gone means an interrupted install.
-  if [[ ! -s "$NODE_MANIFEST" ]]; then
-    flag WRONG "no $NODE_MANIFEST: the last install did not finish"
-  else
-    while IFS= read -r unit; do
-      if ! valid_unit "$unit"; then invalid+=("'$unit'")
-      elif [[ ! -e "$NODE_PREFIX/$unit" && ! -L "$NODE_PREFIX/$unit" ]]; then gone+=("$unit"); fi
-    done < "$NODE_MANIFEST"
-    if ((${#invalid[@]})); then flag WRONG "manifest lines outside bin, include, lib and share: ${invalid[*]}"; fi
-    if ((${#gone[@]})); then flag WRONG "gone: ${gone[*]}"; fi
+# tarball_removals — one removal command per tarball install of Node, Go or Neovim left on the host.
+tarball_removals() {
+  local u="$USR_LOCAL"
+  if [[ -e "$u/go" ]]; then printf 'sudo rm -rf %s\n' "$u/go"; fi
+  if [[ -e "$u/bin/node" ]]; then
+    printf 'sudo rm -rf %s\n' "$u/bin/node $u/bin/npm $u/bin/npx $u/bin/corepack $u/include/node $u/lib/node_modules/npm \
+$u/lib/node_modules/corepack $u/share/doc/node $u/share/man/man1/node.1 $u/lib/node-tarball.files"
   fi
-  current="$(node_version)"
-  if [[ "$current" != "v$NODE_MAJOR".* ]]; then flag WRONG "node '$current', not $NODE_MAJOR.x"
-  elif [[ -z "$NODE_LATEST" ]]; then note "nodejs.org did not answer; version not compared"
-  elif version_lt "$current" "$NODE_LATEST"; then flag OUTDATED "node $current → $NODE_LATEST"
-  elif version_lt "$NODE_LATEST" "$current"; then note "nodejs.org names the older $NODE_LATEST; kept $current"
+  if [[ -e "$NVIM_DIR" ]]; then
+    if [[ "$(readlink "$TARGET_HOME/.local/bin/nvim" || true)" == "$NVIM_DIR"/* ]]; then printf 'rm -rf %s\n' "$NVIM_DIR $TARGET_HOME/.local/bin/nvim"
+    else printf 'rm -rf %s\n' "$NVIM_DIR"; fi
   fi
 }
-# The download fixes run in a subshell; TMP_DIR and STAGE_DIR are global, so their EXIT trap sees them.
-
-# Verified as the official Docker image does: a pinned releaser's signature over SHASUMS256.txt, then the
-# tarball's sha256. Source: https://github.com/nodejs/node#verifying-binaries
-# It unpacks into a stage on the same filesystem, moves each piece into place and writes the manifest last.
-fix_node() {
-  local signer unit current name="node-$NODE_LATEST-linux-$NODE_ARCH"
-  [[ -n "$NODE_LATEST" ]] || { printf 'nodejs.org/dist did not answer.\n'; return 1; }
-  current="$(node_version)"
-  if [[ -n "$current" ]] && version_lt "$NODE_LATEST" "$current"; then
-    printf 'nodejs.org names %s, older than the installed %s; no downgrade.\n' "$NODE_LATEST" "$current"
-    return 1
-  fi
-  TMP_DIR="$(mktemp -d)"
-  mkdir -p "$NODE_PREFIX"
-  STAGE_DIR="$(mktemp -d "$NODE_PREFIX/.node-stage.XXXXXX")"
-  trap 'rm -rf "$TMP_DIR" "$STAGE_DIR"' EXIT
-  curl -fsSL "$NODE_KEYRING_URL" -o "$TMP_DIR/keys.kbx"
-  curl -fsSL "https://nodejs.org/dist/$NODE_LATEST/SHASUMS256.txt.asc" -o "$TMP_DIR/SHASUMS256.txt.asc"
-  curl -fsSL "https://nodejs.org/dist/$NODE_LATEST/$name.tar.xz" -o "$TMP_DIR/$name.tar.xz"
-  # VALIDSIG's last field is the signer's primary key.
-  signer="$(gpgv --status-fd 1 --keyring "$TMP_DIR/keys.kbx" --output "$TMP_DIR/SHASUMS256.txt" <"$TMP_DIR/SHASUMS256.txt.asc" \
-    2>/dev/null | awk '$2 == "VALIDSIG" {print $NF}' || true)"
-  if [[ -z "$signer" ]] || ! in_list "$signer" "$NODE_KEYS"; then
-    printf 'SHASUMS256.txt of %s carries no valid signature of a pinned releaser key.\n' "$NODE_LATEST"
-    return 1
-  fi
-  (cd "$TMP_DIR" && grep " $name.tar.xz\$" SHASUMS256.txt | sha256sum --quiet -c -)
-  tar -tJf "$TMP_DIR/$name.tar.xz" | node_units "$name" > "$TMP_DIR/units"
-  [[ -s "$TMP_DIR/units" ]] || { printf '%s holds nothing under bin, include, lib or share.\n' "$name.tar.xz"; return 1; }
-  tar -xJf "$TMP_DIR/$name.tar.xz" -C "$STAGE_DIR" --strip-components=1 --no-same-owner \
-    "$name/bin" "$name/include" "$name/lib" "$name/share"
-  # From here the live tree changes; without a manifest, check_node calls it unfinished.
-  touch "$TMP_DIR/old"
-  if [[ -f "$NODE_MANIFEST" ]]; then
-    while IFS= read -r unit; do
-      if valid_unit "$unit"; then printf '%s\n' "$unit"; else printf 'Skipping manifest line %q.\n' "$unit" >&2; fi
-    done < "$NODE_MANIFEST" > "$TMP_DIR/old"
-    rm -f "$NODE_MANIFEST"
-  fi
-  # What only the old release shipped goes before anything moves, so no removal can reach a new file.
-  while IFS= read -r unit; do rm -rf "${NODE_PREFIX:?}/$unit"; done < <(sort -u "$TMP_DIR/old" | comm -23 - "$TMP_DIR/units")
-  while IFS= read -r unit; do
-    rm -rf "${NODE_PREFIX:?}/$unit"
-    mkdir -p "$(dirname "$NODE_PREFIX/$unit")"
-    mv -T "$STAGE_DIR/$unit" "$NODE_PREFIX/$unit"
-  done < "$TMP_DIR/units"
-  cp "$TMP_DIR/units" "$NODE_MANIFEST.new"
-  mv -T "$NODE_MANIFEST.new" "$NODE_MANIFEST"
+check_tarballs() {
+  local cmd
+  while IFS= read -r cmd; do flag WRONG "remove with: $cmd"; done < <(tarball_removals)
+}
+fix_tarballs() {
+  printf 'The script removes no tarball install; run:\n'
+  tarball_removals
+  return 1
 }
 
-check_go() {
-  local current
-  if [[ ! -x "$GO_ROOT/bin/go" ]]; then flag MISSING "$GO_ROOT"; return; fi
-  current="$(as_user "$GO_ROOT/bin/go" version | awk '{print $3}')"
-  if [[ -n "$GO_LATEST" && "$current" != "$GO_LATEST" ]]; then flag OUTDATED "$current → $GO_LATEST"; fi
-}
-# go.dev's steps: untarring over an existing tree breaks it, so the old one goes first.
-fix_go() {
-  local file="$GO_LATEST.linux-$ARCH.tar.gz"
-  [[ -n "$GO_LATEST" && -n "$GO_SHA256" ]] || { printf 'go.dev/dl did not answer.\n'; return 1; }
-  TMP_DIR="$(mktemp -d)"
-  trap 'rm -rf "$TMP_DIR"' EXIT
-  curl -fsSL "https://go.dev/dl/$file" -o "$TMP_DIR/$file"
-  sha256sum --quiet -c <<<"$GO_SHA256  $TMP_DIR/$file"
-  rm -rf "$GO_ROOT"
-  tar -C "$(dirname "$GO_ROOT")" -xzf "$TMP_DIR/$file"
-}
-
-check_nvimbin() {
-  local current
-  if [[ ! -x "$NVIM_DIR/bin/nvim" || "$(readlink -f "$NVIM_LINK")" != "$(readlink -f "$NVIM_DIR/bin/nvim")" ]]; then
-    flag MISSING "$NVIM_LINK → $NVIM_DIR"; return
-  fi
-  current="$(as_user "$NVIM_LINK" --version | awk 'NR == 1 {print $2}')"
-  if [[ -n "$NVIM_LATEST" && "$current" != "$NVIM_LATEST" ]]; then flag OUTDATED "nvim $current → $NVIM_LATEST"; fi
-}
-# The digest GitHub publishes for the asset verifies it.
-fix_nvimbin() {
-  local file="nvim-linux-$NVIM_ARCH.tar.gz"
-  [[ -n "$NVIM_LATEST" && -n "$NVIM_SHA256" ]] || { printf 'The GitHub releases API did not answer.\n'; return 1; }
-  TMP_DIR="$(as_user mktemp -d)"
-  trap 'rm -rf "$TMP_DIR"' EXIT
-  as_user curl -fsSL "https://github.com/neovim/neovim/releases/download/$NVIM_LATEST/$file" -o "$TMP_DIR/$file"
-  sha256sum --quiet -c <<<"$NVIM_SHA256  $TMP_DIR/$file"
-  as_user rm -rf "$NVIM_DIR"
-  as_user mkdir -p "$(dirname "$NVIM_LINK")"
-  as_user tar -C "$(dirname "$NVIM_DIR")" -xzf "$TMP_DIR/$file"
-  as_user ln -sfn "$NVIM_DIR/bin/nvim" "$NVIM_LINK"
-}
-
-# The script manages the tarball nvim; Debian stable's and Ubuntu LTS's neovim lag the release vim.pack needs.
-check_aptnvim() { if installed neovim; then flag WRONG "apt neovim duplicates the managed tarball nvim"; fi; }
+# The nvim snap is the Neovim; Debian stable's and Ubuntu LTS's neovim lag the release vim.pack needs.
+check_aptnvim() { if installed neovim; then flag WRONG "apt neovim duplicates the nvim snap"; fi; }
 fix_aptnvim() { apt-get remove -y neovim; }
 
 check_docker() {
