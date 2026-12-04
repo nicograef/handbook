@@ -1,5 +1,5 @@
 # Each stack's env, jobs and steps sit between a `# >>> stack: NAME` and a `# <<< stack: NAME` line
-# (go, python, frontend, database).
+# (go, python, frontend, database, prod).
 #
 # The `changes` job runs scripts/changed-areas.sh over scripts/areas, the map `make check` reads,
 # and each area job runs only when its area changed. A push diffs against its `before` commit.
@@ -70,6 +70,7 @@ jobs:
       backend: ${{ steps.areas.outputs.backend == 'true' }}
       frontend: ${{ steps.areas.outputs.frontend == 'true' }}
       database: ${{ steps.areas.outputs.database == 'true' }}
+      images: ${{ steps.areas.outputs.images == 'true' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -173,6 +174,23 @@ jobs:
       - name: Gate
         run: make check-backend
   # <<< stack: python
+
+  # >>> stack: prod
+  # ── Images ─────────────────────────────────────────────────────────────────
+  # Builds every image release.yml pushes, so a broken Dockerfile fails here, not at the tag.
+  images:
+    needs: changes
+    if: ${{ needs.changes.outputs.images == 'true' || needs.changes.outputs.backend == 'true' || needs.changes.outputs.frontend == 'true' || needs.changes.outputs.database == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Gate
+        run: make check-images
+  # <<< stack: prod
 
   # ── Docs ───────────────────────────────────────────────────────────────────
   # The prose check lives in the public handbook; its main branch sets the caps, as a local clone does.
@@ -505,6 +523,9 @@ jobs:
       - backend-integration-tests
       - upgrade-path
       # <<< stack: database
+      # >>> stack: prod
+      - images
+      # <<< stack: prod
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

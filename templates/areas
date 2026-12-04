@@ -24,3 +24,8 @@ frontend frontend/*
 # >>> stack: database
 database database/* docker-compose.prod.yml
 # <<< stack: database
+
+# The images job also runs on a backend, frontend or database change: each feeds an image.
+# >>> stack: prod
+images reverse-proxy/*
+# <<< stack: prod

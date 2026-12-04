@@ -179,6 +179,15 @@ prod-logs:     ## Follow production logs
 
 # ── Release ──
 
+.PHONY: check-images
+
+# release.yml's matrix is the image list: each entry names a ./ context, then a ./ file.
+check-images:  ## Prod: build every image release.yml pushes, without pushing (needs Docker)
+	@awk '$$1 == "context:" && $$2 ~ /^\./ { c = $$2 } $$1 == "file:" && $$2 ~ /^\./ { print $$2, c }' .github/workflows/release.yml \
+	  | while read -r file context; do \
+	      echo "docker build -f $$file $$context"; docker build -q -f "$$file" "$$context" >/dev/null || exit 1; \
+	    done
+
 .PHONY: prod-release
 
 # The tag goes only on origin/main's tip: release.yml then checks every area of a commit others can see,
@@ -211,7 +220,7 @@ db-shell:      ## Open a psql shell in the running dev database
 
 # Every documented target stands in exactly one CLASS_* list, and `make help` prints the
 # lists as its sections. A target in none prints under UNCLASSIFIED.
-CLASS_developer := be fe check check-all check-docs check-ci check-backend check-frontend check-database be-audit be-integration fe-audit hooks up down logs db-shell help
+CLASS_developer := be fe check check-all check-docs check-ci check-backend check-frontend check-database check-images be-audit be-integration fe-audit hooks up down logs db-shell help
 # >>> stack: prod
 CLASS_production := prod-deploy prod-down prod-logs prod-release
 # <<< stack: prod
