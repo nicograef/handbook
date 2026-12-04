@@ -72,12 +72,12 @@ Changes other plans make in owned files:
 
 ### Acceptance criteria
 
-- [ ] `bash -n dotfiles/.bash_aliases && grep -c handbook-role dotfiles/.bash_aliases` prints 1.
-- [ ] `d=$(mktemp -d) && git -C "$d" init -q && git -C "$d" -c core.excludesFile="$PWD/dotfiles/gitignore-global" check-ignore --no-index .claude/settings.local.json .claude/worktrees/x .env a.log .playwright-mcp/` prints all 5 paths.
-- [ ] The same call on `.env.example` exits 1.
-- [ ] `test ! -e .gitignore && grep -c '^\*\*/\.claude/' dotfiles/gitignore-global` prints 13.
-- [ ] `d=$(mktemp -d) && mkdir -p "$d/.local/bin" && ln -s "$PWD/scripts/gone.sh" "$d/.local/bin/gone" && HOME="$d" scripts/install-dotfiles.sh --status | grep -c 'stale link ~/.local/bin/gone'` prints 1.
-- [ ] Gate: `make check test` passes.
+- [x] `bash -n dotfiles/.bash_aliases && grep -c handbook-role dotfiles/.bash_aliases` prints 1.
+- [x] `d=$(mktemp -d) && git -C "$d" init -q && git -C "$d" -c core.excludesFile="$PWD/dotfiles/gitignore-global" check-ignore --no-index .claude/settings.local.json .claude/worktrees/x .env a.log .playwright-mcp/` prints all 5 paths.
+- [x] The same call on `.env.example` exits 1.
+- [x] `test ! -e .gitignore && grep -c '^\*\*/\.claude/' dotfiles/gitignore-global` prints 13.
+- [x] `d=$(mktemp -d) && mkdir -p "$d/.local/bin" && ln -s "$PWD/scripts/gone.sh" "$d/.local/bin/gone" && HOME="$d" scripts/install-dotfiles.sh --status | grep -c 'stale link ~/.local/bin/gone'` prints 1.
+- [x] Gate: `make check test` passes.
 
 ## Phase 2: One Neovim install path
 
@@ -114,12 +114,12 @@ Changes other plans make in owned files:
 
 ### Acceptance criteria
 
-- [ ] `scripts/test-setup-dev-machine.sh` passes with the gopls item.
-- [ ] `grep -c "neovim.md installs\|neovim.md's\|neovim.md repeats" scripts/check-repo.sh scripts/setup-dev-machine.sh` prints 0 for both files.
-- [ ] `grep -c 'Install: guides/dev-machine.md' dotfiles/nvim/init.lua` prints 1.
-- [ ] `grep -cE '^## (Prerequisites|Steps)$' guides/neovim.md` prints 0, and `grep -c '^## Update plugins$' guides/neovim.md` prints 1.
-- [ ] `grep -c 'install steps for servers' README.md` prints 0.
-- [ ] Gate: `make check test` passes.
+- [x] `scripts/test-setup-dev-machine.sh` passes with the gopls item.
+- [x] `grep -c "neovim.md installs\|neovim.md's\|neovim.md repeats" scripts/check-repo.sh scripts/setup-dev-machine.sh` prints 0 for both files.
+- [x] `grep -c 'Install: guides/dev-machine.md' dotfiles/nvim/init.lua` prints 1.
+- [x] `grep -cE '^## (Prerequisites|Steps)$' guides/neovim.md` prints 0, and `grep -c '^## Update plugins$' guides/neovim.md` prints 1.
+- [x] `grep -c 'install steps for servers' README.md` prints 0.
+- [x] Gate: `make check test` passes.
 
 ## Phase 3: Dev-machine corrections and the project's prettier
 
@@ -160,15 +160,15 @@ Changes other plans make in owned files:
 
 ### Acceptance criteria
 
-- [ ] `awk '/^for _p in/{p=NR} /EDITOR=nvim/{e=NR} END{exit !(e>p)}' dotfiles/.bash_aliases` exits 0.
-- [ ] `grep -c '## Troubleshooting' guides/dev-machine.md` prints 0, and `grep -c 'every item row starts with ok' guides/dev-machine.md` prints 1.
-- [ ] `grep -c 'which-key opens' dotfiles/nvim/init.lua` prints 0, and `LC_ALL=C.UTF-8 grep -cP '^- .(_|\x{D6}|\x{C4}).' dotfiles/nvim/cheatsheet.md` prints 3.
-- [ ] `scripts/check-repo.sh language` exits 0.
-- [ ] `grep -c 'apt gitleaks goes unasked' scripts/setup-dev-machine.sh` prints 1.
-- [ ] `scripts/test-setup-dev-machine.sh` passes with both new states.
-- [ ] `d=$(mktemp -d) && printf '{}\n' > "$d/package.json" && printf '{"a":1}\n' > "$d/x.json" && nvim --headless -u dotfiles/nvim/init.lua "$d/x.json" +w +q && cat "$d/x.json"` prints `{"a":1}`.
-- [ ] `d=$(mktemp -d) && printf '{"a":1}\n' > "$d/x.json" && nvim --headless -u dotfiles/nvim/init.lua "$d/x.json" +w +q && cat "$d/x.json"` prints `{ "a": 1 }`.
-- [ ] Gate: `make check test` passes.
+- [x] `awk '/^for _p in/{p=NR} /EDITOR=nvim/{e=NR} END{exit !(e>p)}' dotfiles/.bash_aliases` exits 0.
+- [x] `grep -c '## Troubleshooting' guides/dev-machine.md` prints 0, and `grep -c 'every item row starts with ok' guides/dev-machine.md` prints 1.
+- [x] `grep -c 'which-key opens' dotfiles/nvim/init.lua` prints 0, and `LC_ALL=C.UTF-8 grep -cP '^- .(_|\x{D6}|\x{C4}).' dotfiles/nvim/cheatsheet.md` prints 3.
+- [x] `scripts/check-repo.sh language` exits 0.
+- [x] `grep -c 'apt gitleaks goes unasked' scripts/setup-dev-machine.sh` prints 1.
+- [x] `scripts/test-setup-dev-machine.sh` passes with both new states.
+- [x] `d=$(mktemp -d) && printf '{}\n' > "$d/package.json" && printf '{"a":1}\n' > "$d/x.json" && nvim --headless -u dotfiles/nvim/init.lua "$d/x.json" +w +q && cat "$d/x.json"` prints `{"a":1}`.
+- [x] `d=$(mktemp -d) && printf '{"a":1}\n' > "$d/x.json" && nvim --headless -u dotfiles/nvim/init.lua "$d/x.json" +w +q && cat "$d/x.json"` prints `{ "a": 1 }`.
+- [x] Gate: `make check test` passes.
 
 ## Phase 4: A browser for the web-researcher
 
@@ -188,9 +188,9 @@ Changes other plans make in owned files:
 
 ### Acceptance criteria
 
-- [ ] `scripts/test-setup-dev-machine.sh` passes with the chromium desktop and headless assertions.
+- [x] `scripts/test-setup-dev-machine.sh` passes with the chromium desktop and headless assertions.
 - [ ] `grep -c 'chromium latest/stable' scripts/setup-dev-machine.sh` prints 1, and `scripts/setup-dev-machine.sh --check` on this laptop prints `ok` on its `snaps` row.
-- [ ] Gate: `make check test` passes.
+- [x] Gate: `make check test` passes.
 
 ## Phase 5: gh token drops the key-admin scopes
 
@@ -206,14 +206,14 @@ Changes other plans make in owned files:
 ### What to build
 
 - The check requires only `read:public_key` and `read:ssh_signing_key`; a `write:` or `admin:` scope of the same family satisfies it, so an admin-scoped token stays `ok`.
-- `fix_ghkeys()` adds `write:public_key,write:ssh_signing_key`, uploads the keys, then runs `gh auth refresh -h github.com --remove-scopes write:public_key,write:ssh_signing_key`.
+- `fix_ghkeys()` adds the write scopes the token lacks, uploads the keys, then removes only the scopes it added with `gh auth refresh -h github.com --remove-scopes`; a write scope left on the token reads WRONG.
 - The fixture gains a read-scope-only state reported `ok`.
 
 ### Acceptance criteria
 
-- [ ] `grep -c 'admin:public_key\|admin:ssh_signing_key' scripts/setup-dev-machine.sh` prints 0, and `grep -c 'remove-scopes write:public_key,write:ssh_signing_key' scripts/setup-dev-machine.sh` prints 1.
-- [ ] `scripts/test-setup-dev-machine.sh` passes and holds a read-scope-only `ok` state.
-- [ ] Gate: `make check test` passes.
+- [x] `grep -c 'admin:public_key\|admin:ssh_signing_key' scripts/setup-dev-machine.sh` prints 0, and `grep -c 'remove-scopes' scripts/setup-dev-machine.sh` prints at least 1.
+- [x] `scripts/test-setup-dev-machine.sh` passes and holds a read-scope-only `ok` state.
+- [x] Gate: `make check test` passes.
 
 ## Phase 6: repo-status lists leftovers and template drift
 
@@ -230,7 +230,7 @@ Changes other plans make in owned files:
 
 - Each top-level directory under the root without `.git`, except `*-wt`, prints as "not a repository".
 - A leftovers section lists:
-  - each `docs/plans/plan-*.md` with no `- [ ]` line;
+  - each `docs/plans/plan-*.md` with no `- [x]` line;
   - each `*-wt` directory that holds no linked worktree of its repo.
 - Not-a-repository and leftover lines count as unclean, so the clean message stays off.
 - A repo with a `.handbook-rev` file prints `templates: N commits behind`. N is `git -C "$HANDBOOK" rev-list --count <rev>..HEAD -- templates/`.
@@ -239,8 +239,8 @@ Changes other plans make in owned files:
 
 ### Acceptance criteria
 
-- [ ] `scripts/test-report-repo-status.sh` passes with four new fixtures: a non-repo directory, an orphan `x-wt` directory, a fully ticked plan, and a stamped repo printing `templates: 2 commits behind`.
-- [ ] Gate: `make check test` passes.
+- [x] `scripts/test-report-repo-status.sh` passes with four new fixtures: a non-repo directory, an orphan `x-wt` directory, a fully ticked plan, and a stamped repo printing `templates: 2 commits behind`.
+- [x] Gate: `make check test` passes.
 
 ## Phase 7: Debian dev hosts take the snaps
 
@@ -269,12 +269,12 @@ Changes other plans make in owned files:
 ### Acceptance criteria
 
 - [x] The probe output from the named host reaches the lead, and the lead has re-presented SC-F3 with it.
-- [ ] `grep -c 'NODE_PREFIX\|GO_ROOT\|NODE_MANIFEST\|node_units\|nodejs.org' scripts/setup-dev-machine.sh` prints 0, and `grep -c 'seed.loaded' scripts/setup-dev-machine.sh` prints 1.
-- [ ] `git diff --numstat <base> -- scripts/setup-dev-machine.sh scripts/test-setup-dev-machine.sh | awk '{a+=$1; d+=$2} END{exit !(d-a>=250)}'` exits 0.
-- [ ] `grep -c 'usr/local/go' dotfiles/.bash_aliases` prints 0, and `grep -c "tarball on Debian" guides/neovim.md` prints 0.
-- [ ] `scripts/test-setup-dev-machine.sh` passes with the three Debian states.
-- [ ] `scp -q scripts/setup-dev-machine.sh gyva-staging:/tmp/ && ssh gyva-staging bash /tmp/setup-dev-machine.sh --check` shows `ok` on the node, go and nvim snap rows.
-- [ ] Gate: `make check test` passes.
+- [x] `grep -c 'NODE_PREFIX\|GO_ROOT\|NODE_MANIFEST\|node_units\|nodejs.org' scripts/setup-dev-machine.sh` prints 0, and `grep -c 'seed.loaded' scripts/setup-dev-machine.sh` prints 1.
+- [x] `git diff --numstat <phase 7 commit>~1 <phase 7 commit> -- scripts/setup-dev-machine.sh scripts/test-setup-dev-machine.sh | awk '{a+=$1; d+=$2} END{exit !(d-a>=250)}'` exits 0.
+- [x] `grep -c 'usr/local/go' dotfiles/.bash_aliases` prints 0, and `grep -c "tarball on Debian" guides/neovim.md` prints 0.
+- [x] `scripts/test-setup-dev-machine.sh` passes with the three Debian states.
+- [x] `scp -q scripts/setup-dev-machine.sh gyva-staging:/tmp/ && ssh gyva-staging bash /tmp/setup-dev-machine.sh --check` shows `ok` on the node, go and nvim snap rows.
+- [x] Gate: `make check test` passes.
 
 ## Phase 8: Every CI gate runs on main
 

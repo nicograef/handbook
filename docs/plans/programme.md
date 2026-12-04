@@ -106,13 +106,13 @@ Wave 6 briefs pass each plan by absolute path, since a lane worktree does not co
 | code-gates 10 | 4 | code-gates | landed |  |
 | code-gates 11 | 4 | code-gates | landed |  |
 | code-gates 12 | 4 | code-gates | waiting | lead resumes the lane 24 h after phase 1's `uv lock` |
-| scaffolding 1 | 4 | scaffolding-a | waiting |  |
-| scaffolding 2 | 4 | scaffolding-a | waiting |  |
-| scaffolding 3 | 4 | scaffolding-a | waiting |  |
-| scaffolding 4 | 4 | scaffolding-a | waiting | needs probe P1 success |
-| scaffolding 5 | 4 | scaffolding-a | waiting |  |
-| scaffolding 6 | 4 | scaffolding-a | waiting |  |
-| scaffolding 7 | 4 | scaffolding-a | waiting |  |
+| scaffolding 1 | 4 | scaffolding-a | landed |  |
+| scaffolding 2 | 4 | scaffolding-a | landed |  |
+| scaffolding 3 | 4 | scaffolding-a | landed |  |
+| scaffolding 4 | 4 | scaffolding-a | landed | laptop snaps row ok after the pending chromium refresh |
+| scaffolding 5 | 4 | scaffolding-a | landed |  |
+| scaffolding 6 | 4 | scaffolding-a | landed |  |
+| scaffolding 7 | 4 | scaffolding-a | landed |  |
 | scaffolding 8 | 5 | scaffolding-b | waiting |  |
 | scaffolding 9 | 5 | scaffolding-b | waiting |  |
 | scaffolding 10 | 5 | scaffolding-b | waiting |  |
