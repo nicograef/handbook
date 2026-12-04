@@ -5,7 +5,7 @@ This file serves a single-plan run, a [programme](programme.md) and any other le
 ## Upkeep
 
 - Before the first dispatch, arm two fixed-interval scheduled jobs. A self-paced loop is not restored on resume.
-- Check-in, every 15 minutes: read agents' last tool calls with `~/.claude/check-agents.sh <tasks-dir> <id>=<label> ...`. Also read workflow runs, ListAgents, `agent-bus.sh peers`, `free -m`, detached units and the base log. Act only on what changes an agent's next step.
+- Check-in, every 15 minutes: read workflow runs, ListAgents, `free -m`, detached units and the base log. Act only on what changes an agent's next step.
 - Recovery, hourly off the full hour: assume the last turn died. Rebuild state from the scratchpad, verify it, resume dead agents from their last commit, re-arm missing jobs.
 - Both job prompts name the scratchpad and the status file by path, so a fire needs no context.
 - A job fires only while the session is idle and cannot answer a permission prompt. Recurring jobs expire; recovery re-creates one near expiry.
@@ -37,7 +37,7 @@ Record the harness message verbatim in the handoff. Match it by kind, not by wor
 
 One protocol for a run branch and a lane alike.
 
-1. Before every rebase and landing, run `agent-bus.sh radar` as [parallel-sessions](../parallel-sessions/SKILL.md) says. Before landing, also `claim` the base branch. The later branch rebases.
+1. Before landing, `claim` the base branch. The later branch rebases.
 2. Pin the base, dry-run with `git merge-tree`, and rebase the branch onto the pin.
 3. Re-gate. A rebase that brings code needs the full gate. Docs only need the lints and the suites naming the changed directory.
 4. Apply the review's confirmed findings.
