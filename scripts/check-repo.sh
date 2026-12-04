@@ -498,6 +498,15 @@ check_contracts() {
   want="$(sed -nE 's|.*releases/download/v([0-9.]+)/gitleaks_[0-9.]+_linux_x64\.tar\.gz.*|\1|p; s|.*"([0-9a-f]{64})  gitleaks\.tar\.gz".*|\1|p' templates/ci.yml | paste -sd' ')"
   got="$(sed -nE 's/^GITLEAKS_(VERSION|SHA256_X64)=([0-9a-f.]+)$/\2/p' scripts/setup-dev-machine.sh | paste -sd' ')"
   [[ -n "$want" && "$want" == "$got" ]] || log "templates/ci.yml pins gitleaks '$want'; setup-dev-machine.sh pins '$got'"
+
+  # 11. Every workflow action is pinned to a full commit SHA.
+  got=0
+  while IFS= read -r hit; do
+    got=1
+    [[ "$hit" =~ @[0-9a-f]{40}([[:space:]]|$) ]] \
+      || log "$(cut -d: -f1,2 <<<"$hit"): uses: not pinned to a 40-hex commit SHA"
+  done < <(content '.github/*.yml' '.github/*.yaml' 'templates/*.yml' | xargs -r -d '\n' grep -nHE '^\s*(-\s+)?uses:' || true)
+  (( got )) || log "no uses: line read in .github/ or templates/*.yml"
 }
 
 # words prints its input's words sorted, one line, space-separated.
