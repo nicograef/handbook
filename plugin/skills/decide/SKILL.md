@@ -12,4 +12,4 @@ Everything the user needs lives inside the AskUserQuestion call. The chat gets n
 3. Order by dependency: an item whose answer changes another's options goes first. Dependents wait for a later round.
 4. Ask one AskUserQuestion call per round, as many questions as it takes. Each question names where it came from and why it matters now. A reader who skipped the session must understand it alone. Give every option its consequences at equal depth, a recommendation first.
 5. Follow up on answers that open new questions, round by round, until none remain.
-6. Record every decision where the work is tracked: plan file, task, or memory across sessions. Continue the work.
+6. Record each decision as the [global decision rule](../../../claude/global.md#working-rules) says. Grep that home first: a covered decision adds nothing; a contradicted one is rewritten in place. Continue the work.
