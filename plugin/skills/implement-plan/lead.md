@@ -35,7 +35,7 @@ Record the harness message verbatim in the handoff. Match it by kind, not by wor
 
 One protocol for a run branch and a programme lane alike.
 
-1. Pin the base, dry-run with `git merge-tree`, and rebase the branch onto the pin.
+1. Pin the base, dry-run with `git merge-tree --write-tree`, and rebase the branch onto the pin. It signals a conflict by exit 1, not by its output.
 2. Re-gate. A rebase that brings code needs the full gate. Docs only need the lints and the suites naming the changed directory.
 3. Apply the review's confirmed findings.
 4. Push `<branch>:<base>` from the branch's worktree, then SendMessage `landed` to each live peer. The main checkout follows with `pull --ff-only` when no peer shares it.

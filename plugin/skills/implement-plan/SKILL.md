@@ -47,8 +47,7 @@ Two phases run concurrently only if all hold:
 - Neither `**Depends on**` line names the other.
 - The paths in their Context and What to build sections are disjoint.
 - Every symbol either names already resolves at the pinned base.
-- Neither writes a choke file: the plan, a README or other index, lockfiles, manifests, migration sequences.
-- Their branches merge cleanly into the base and into each other. `git merge-tree --write-tree` signals a conflict by exit 1, not by its output.
+- Neither writes a choke file: the plan, a README or other index, the glossary, decision lists, lockfiles, manifests, migration sequences.
 - The gate survives two concurrent runs: separate database names, ports and temp paths.
 
 ## Stops
