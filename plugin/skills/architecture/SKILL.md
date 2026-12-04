@@ -1,11 +1,11 @@
 ---
 name: architecture
-description: "Reviews and improves a codebase's architecture through parallel expert reviewers, verifiers and fixers. Use for an architecture review, layering or modularity cleanup, or a refactor across modules."
+description: "Reviews and improves a codebase's architecture through parallel expert reviewers, verifiers and fixers. Use for an architecture review, layering or modularity cleanup, or a refactor across modules. Triggers: multi-expert review, whole-repo review."
 ---
 
 # Architecture
 
-- Enable ultracode and use workflows.
+- Use workflows.
 - Sweep the codebase and separate it into areas/modules to work at in parallel.
 - Run a multi-expert review on code architecture considering clean code, modularity, readability
   - Clean Architecture: layer boundaries, domain code free of framework and infrastructure types
@@ -22,11 +22,11 @@ description: "Reviews and improves a codebase's architecture through parallel ex
   - Deletion test: delete the module. Complexity that reappears in its callers means it earns its place.
   - One adapter is a hypothetical seam; two make it real.
   - The interface is the test surface.
-- Thresholds come from the project's own gates: its linter config (ruff `max-complexity`, `max-statements`) and its structure tests.
-  Structure tests hold the module line cap, the name length and thin `__init__` files.
-  Where a project sets none: complexity ≤ 15, ≤ 50 statements per function, module ≤ 600 lines.
-  Names have ≥ 3 characters; internals sit behind a package's `__init__`. Reviewers report each violation as a finding.
-- Run as many Opus reviewers on as many areas of the codebase you think is suitable.
+- A finding cites a failed decision test, a gate threshold or a written project rule. The simpler design wins a conflict.
+- Thresholds come from the project's own gates: its linter config and its structure tests.
+  A project without them gets each missing gate as a finding, with the handbook template as its start.
+  Reviewers report each violation as a finding.
+- Run one Opus reviewer per area; each writes its findings to a file before it returns.
 - Run Sonnet verifiers and refuters on the findings.
 - Run Opus fixers and implementers.
 - Keep the workflows lean and efficient.
