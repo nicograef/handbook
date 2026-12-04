@@ -21,7 +21,8 @@ Record the harness message verbatim in the handoff. Match it by kind, not by wor
 
 ## Dispatch and review
 
-- Cap writers at 4, each with its own checkout, install and fold. Read-only scouts and reviewers run at the runtime's cap.
+- In a plan run, cap writers at 4, each with its own checkout, install and fold. Read-only scouts and reviewers run at the runtime's cap.
+- Wide fan-out is welcome: split independent work across several workflows instead of queueing it in one.
 - Set a tier per phase before dispatch. Redoable work gets the gate plus one batched review. Paid or slow reruns get one probe first. Prototype or local-tool work skips review agents, security review and the upkeep job. A look at the running result and any fast gate replace them.
 - Irreversible work follows the [global irreversible-work rule](../../../claude/global.md#models-and-subagents).
 - The gate runs once where the change is, and again only after a fold, rebase or unseen edit. Gate agents run at low effort.
@@ -32,15 +33,14 @@ Record the harness message verbatim in the handoff. Match it by kind, not by wor
 
 ## Landing
 
-One protocol for a run branch and a lane alike.
+One protocol for a run branch and a programme lane alike.
 
-1. Before landing, `claim` the base branch. The later branch rebases.
-2. Pin the base, dry-run with `git merge-tree`, and rebase the branch onto the pin.
-3. Re-gate. A rebase that brings code needs the full gate. Docs only need the lints and the suites naming the changed directory.
-4. Apply the review's confirmed findings.
-5. From the main checkout, `merge --ff-only` into the base, push, then SendMessage `landed` to each live peer.
-6. A refused fast-forward means the base moved: re-pin, rebase, retry once, then stop. A rejected push means fetch, land again, retry once.
-7. Remove the worktree with plain `worktree remove` and delete the branch with `-d`. Refused cleanup goes to the owner as a `! <command>` line in the handoff. The last landing deletes the job.
+1. Pin the base, dry-run with `git merge-tree`, and rebase the branch onto the pin.
+2. Re-gate. A rebase that brings code needs the full gate. Docs only need the lints and the suites naming the changed directory.
+3. Apply the review's confirmed findings.
+4. Push `<branch>:<base>` from the branch's worktree, then SendMessage `landed` to each live peer. The main checkout follows with `pull --ff-only` when no peer shares it.
+5. A rejected push means the base moved: re-pin, rebase, re-gate, retry once, then stop.
+6. Remove the worktree with plain `worktree remove`. Delete the branch with `-d`. If it refuses and `git cherry <base> <branch>` prints no `+` line, note the sha and use `-D`. Refused cleanup goes to the owner as a `! <command>` line in the handoff. The last landing deletes the job.
 
 ## Git hazards
 
