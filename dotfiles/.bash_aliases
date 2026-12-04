@@ -6,8 +6,6 @@ done
 unset _p
 if command -v nvim >/dev/null; then EDITOR=nvim; else EDITOR=nano; fi
 export EDITOR VISUAL="$EDITOR"
-# Go from go.dev's tarball, as on Debian.
-if [ -d /usr/local/go/bin ] && [[ ":$PATH:" != *":/usr/local/go/bin:"* ]]; then PATH="$PATH:/usr/local/go/bin"; fi
 
 # The stock .bashrc loads bash-completion only after this file; fzf and the m
 # completer below need it now.
