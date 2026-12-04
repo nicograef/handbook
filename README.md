@@ -117,7 +117,7 @@ A web app on a fresh server chains Fresh server, Deploy (which schedules the bac
 | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
 | [AGENTS.md](AGENTS.md)                                                   | Repo agent rules                                                                                                                   |
 | `.claude/rules/`                                                         | Per-directory conventions, loaded by path                                                                                          |
-| [scripts/check-repo.sh](scripts/check-repo.sh)                           | Repo self-check; `make check`                                                                                                      |
+| [scripts/check-repo.sh](scripts/check-repo.sh)                           | Repo self-check; `make check`; `make test` runs the fixture tests                                                                  |
 | [plugin/scripts/check-docs.sh](plugin/scripts/check-docs.sh)             | Prose caps and history-word scan for Markdown paths; `check-repo.sh` calls it                                                      |
 | [scripts/test-check-docs.sh](scripts/test-check-docs.sh)                 | Fixture test for `check-docs.sh`                                                                                                   |
 | [scripts/test-agent-bus.sh](scripts/test-agent-bus.sh)                   | Fixture test for `agent-bus.sh`                                                                                                    |
