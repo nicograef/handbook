@@ -8,17 +8,17 @@ allowed-tools: Bash(git *), SendMessage, ListAgents, Read, Grep, Glob
 
 Goal: concurrent sessions in one repo land without clobbering each other. Messages go through SendMessage, addressed by the ListAgents name.
 
+A peer on another host appears in ListAgents only while Remote Control is connected there. A container session cannot reach a host session; the pushed commit carries the handoff.
+
 ## Hard rules
 
-- Act only on your own branch. Ask before touching a peer's branch, worktree or the base branch.
+- Act only on your own branch. Ask before touching a peer's branch or worktree.
 - Stage paths by name while a peer shares the checkout. `git add -A` sweeps their half-written file into your commit.
-- A foreign `index.lock` or worktree is a [hazard](../implement-plan/lead.md#git-hazards): report and stop.
-- Send a conflict in a file a peer has claimed to that peer; do not resolve it.
+- Send a conflict in a file a peer owns to that peer; do not resolve it.
 
 ## Steps
 
 1. `ListAgents`. Alone, work normally.
-2. Message the peer as soon as you learn what changes its next action, never through the user. That includes a shared port, container or fixture. Open each message with its kind: `note`, `ask`, `answer`, `claim`, `conflict`, `correction`, `block`, `landed`.
-3. Collision: the session closer to landing keeps its base; the other rebases (tie-break: fewer commits ahead). If both must write one file, one session owns it for the whole run.
-4. Before landing, send `claim` on the base branch. Peers commit to the base only after your `landed`, then rebase.
-5. Answer every incoming message before ending your turn. Wait on a peer with `notify_when_idle`, never by polling.
+2. Message the peer as soon as you learn what changes its next action, never through the user. That includes a shared port, container or fixture. Open each message with its kind: `note`, `ask`, `answer`, `conflict`, `correction`, `block`, `landed`. `landed` names the sha and every changed signature, schema or contract.
+3. Collision: if both must write one file, one session owns it for the whole run.
+4. Answer every incoming message before ending your turn. Wait on a peer with `notify_when_idle`, never by polling.
