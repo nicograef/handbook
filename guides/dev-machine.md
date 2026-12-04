@@ -48,7 +48,7 @@ A dev or agent server declares it with one [setup-server.sh](../scripts/setup-se
 
 ## Update
 
-Rerun the script to update the tools it installs; unattended upgrades update the rest. `--yes` applies every fix without asking, except the prompts above and removing an apt neovim or nodejs:
+Rerun the script to update the tools it installs. Unattended upgrades update the rest; Docker gets only their security fixes. `--yes` applies every fix without asking, except the prompts above and removing an apt neovim or nodejs:
 
 ```bash
 sudo ~/r/handbook/scripts/setup-dev-machine.sh --yes
@@ -61,16 +61,7 @@ The script keeps the Neovim plugins at the lockfile; [Update plugins](neovim.md#
 `--check` needs no root and changes nothing:
 
 ```bash
-~/r/handbook/scripts/setup-dev-machine.sh --check   # → every line starts with ok, then "Everything matches the handbook"
+~/r/handbook/scripts/setup-dev-machine.sh --check   # → every item row starts with ok, then "Everything matches the handbook"
 docker run --rm hello-world | grep Hello             # → Hello from Docker!
 ```
 
-## Troubleshooting
-
-| Symptom | Cause | Fix |
-| --- | --- | --- |
-| `docker run` needs sudo | The session started before the group change | Log out and back in |
-| `GitHub keys` stays `WRONG` | The key scopes were not approved, or gh could not list the keys | Rerun the script and approve the scopes; else fix the error the row names |
-| `snaps` shows `WRONG` for node | The snap tracks another major | Rerun the script; it switches to `NODE_CHANNEL` |
-| `uv` says it shadows `<path>` | That uv is not pipx's | Answer `y` to put pipx's uv first in your shells; root and cron keep `<path>` |
-| A line starts with `ERROR:` | The probe it names failed | Fix that command, then rerun |
