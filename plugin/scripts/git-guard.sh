@@ -10,11 +10,13 @@
 #      into one word. A command substitution inside double quotes or a heredoc is checked like a
 #      top-level command. A heredoc body is data unless a shell reads it or its line pipes it into one.
 #   3. Finds git behind a path, env, command or global options, per command segment.
-#      In a call that names git, or whose glob or brace command word can expand to git, it blocks
-#      a command word or git argument holding $, a backtick, a glob or a brace expansion, a word
-#      glued to a substitution, and any builtin outside the keywords, cd, pushd, popd, echo, true,
-#      false, test, [, pwd, : and set. Literal external commands pass. Message, file and exec
-#      values are data, and a quoted glob, brace or single-quoted $ is literal.
+#      In a call that names git, or whose glob or brace command word can expand to git, a
+#      non-literal word ($, backtick, glob, brace expansion) blocks only where it can change which
+#      hazard runs: the command word, a word before the subcommand, and a word of a hazard
+#      subcommand that can expand into an option (no literal prefix, or one starting with -).
+#      Read-only subcommands take any argument. alias, eval, source, shopt, enable and trap block,
+#      and so do export, declare, local, readonly, typeset, unset or an assignment naming GIT_* or
+#      PATH. Message, file and exec values are data; quoted globs, braces and single-quoted $ are literal.
 #   4. Blocks pushes and send-packs with force, +refspec, --mirror, --no-verify, a forcing (+)
 #      push refspec or mirror override, or a core.hooksPath override. Abbreviated long options count.
 #   5. Blocks commits with -n, --no-verify or a core.hooksPath override.
@@ -37,10 +39,10 @@
 #      earlier git add -f the ignored files it names.
 #  10. Blocks the commit when gitleaks is absent or fails, or its repo is not a git repo.
 #
-# Threat model: it stops accidental and casual spellings and fails closed on any structure it
-# cannot read. Deliberate shell obfuscation beyond that, aliases, scripts and interpreters stay
-# outside it. The backstop is push-time scanning: the secrets job in templates/ci.yml runs
-# gitleaks on every push.
+# Threat model: it stops accidental and casual spellings of a hazard and fails closed where an
+# expansion it cannot read could change which hazard runs; elsewhere a non-literal passes.
+# Deliberate shell obfuscation beyond that, aliases, scripts and interpreters stay outside it.
+# The backstop is push-time scanning: the secrets job in templates/ci.yml runs gitleaks on every push.
 
 set -euo pipefail
 
@@ -433,7 +435,7 @@ hazard() { # hazard <base> <segment>
   ((si >= 0)) || return 0
   case "${words[si]}" in
     stash)
-      [[ "${words[si + 1]:-}" =~ ^(list|show)$ ]] ||
+      [[ "${words[si + 1]:-}" =~ ^(list|show|create)$ ]] ||
         why='Blocked: git stash hides work. Commit instead, or compare against HEAD in git worktree add --detach ../<repo>-wt/base HEAD.'
       ;;
     pull | rebase)
@@ -462,6 +464,15 @@ hazard() { # hazard <base> <segment>
       ;;
   esac
   [[ -z "$why" ]] || { echo "$why" >&2; exit 2; }
+}
+
+# True when a word holds an expansion, glob or brace expansion with no literal prefix, or a
+# literal prefix that starts with -, so it can expand into an option or a subcommand.
+optlike() { # optlike <word>
+  local pre
+  [[ "$1" =~ $nonlit_re ]] || return 1
+  pre="${1%%[\$\`*?[{]*}"
+  [[ -z "$pre" || "$pre" == -* ]]
 }
 
 # Blocks a commit-creating call whose repo the guard cannot name.
@@ -614,26 +625,36 @@ for line in "${lines[@]:1}"; do
   esac
 done
 
-# Fail closed on a structure the guard cannot read, in a call whose text names git: a command
-# word or git argument with an expansion, glob or brace expansion, a word glued to a
-# substitution, or a builtin that can change what a later command means.
+# Fail closed, in a call whose text names git, where an expansion can change which hazard runs:
+# a command word, a word before the git subcommand, a word of a hazard subcommand that can
+# expand into an option, and a builtin that can change a later git call.
 nonlit_re='[$`*?[]|\{[^{}]*(,|\.\.)[^{}]*\}'
-builtins=" alias bind builtin caller command compgen complete compopt coproc declare dirs disown enable eval exec export fc getopts hash history jobs kill let local mapfile printf read readarray readonly return shift shopt source . trap type typeset ulimit umask unalias unset "
+hazards=" push send-pack commit commit-tree merge cherry-pick revert am rebase pull checkout restore switch clean reset stash config submodule worktree "
 struct=""
 gitcall=false
-prev=""
-for line in "${lines[@]:1}"; do
+for ((n = 1; n < ${#lines[@]}; n++)); do
+  line="${lines[n]}"
   case "$line" in
     $'\x01G 1') gitcall=true; continue ;;
-    $'\x01'*) continue ;;
-    '%{') prev=""; continue ;;
-    '%}') prev="%}"; continue ;;
+    $'\x01'* | '%{' | '%}') continue ;;
   esac
-  [[ "$prev" != "%}" || ! "$line" =~ [^[:space:]] ]] || struct="${struct:-a word glued to a substitution}"
-  prev="$line"
   read -ra ws <<< "$line"
+  if ((${#ws[@]} == 0)); then
+    # A substitution in command position spells the command word.
+    if [[ "${lines[n + 1]:-}" == '%{' ]]; then
+      depth=0
+      for ((m = n + 1; m < ${#lines[@]}; m++)); do
+        case "${lines[m]}" in '%{') depth=$((depth + 1)) ;; '%}') depth=$((depth - 1)) ;; esac
+        ((depth)) || break
+      done
+      [[ ! "${lines[m + 1]:-}" =~ [^[:space:]] ]] || struct="${struct:-a command word from a substitution}"
+    fi
+    continue
+  fi
   for ((i = 0; i < ${#ws[@]}; i++)); do
-    [[ "${ws[i]}" =~ ^[A-Za-z_][A-Za-z0-9_]*= ]] || break
+    [[ "${ws[i]}" =~ ^([A-Za-z_][A-Za-z0-9_]*)= ]] || break
+    [[ "${BASH_REMATCH[1]}" != PATH ]] || struct="${struct:-an assignment of PATH}"
+    if ((${#ws[@]} == 1)) && [[ "${BASH_REMATCH[1]}" == GIT_* ]]; then struct="${struct:-an assignment of ${BASH_REMATCH[1]}}"; fi
   done
   cw="${ws[i]:-}"
   [[ -n "$cw" ]] || continue
@@ -643,18 +664,43 @@ for line in "${lines[@]:1}"; do
     # shellcheck disable=SC2053 # the right side is a glob on purpose
     if [[ "$cw" =~ \{[^{}]*,[^{}]*\} ]] || { [[ "$cw" != *[\$\`]* ]] && [[ git == $cw ]]; }; then gitcall=true; fi
   fi
-  [[ "$builtins" != *" $cw "* ]] || struct="${struct:-builtin $cw}"
+  case "$cw" in
+    alias | eval | source | . | shopt | enable | trap) struct="${struct:-builtin $cw}" ;;
+    export | declare | local | readonly | typeset | unset)
+      for w in "${ws[@]:i+1}"; do
+        [[ ! "$w" =~ (^|=)(GIT_[A-Z_]*|PATH)(=|$) && ! "$w" =~ $nonlit_re ]] || struct="${struct:-$cw $w}"
+      done
+      ;;
+  esac
   [[ "$line" =~ $g ]] || continue
-  for ((i = 0; i < ${#ws[@]}; i++)); do
-    sw="${ws[i]}"
+  gitcmd . "$line"
+  for ((i = 0; i < ${#words[@]}; i++)); do
+    [[ "${words[i]}" =~ (^|/)git$ ]] && break
+  done
+  # Global options and the subcommand: -c values must be literal, others must not expand to an option.
+  for ((i++; i < ${#words[@]} && (si < 0 || i <= si); i++)); do
+    w="${words[i]}"
+    if [[ "$w" == -c || "$w" == --config-env ]]; then
+      i=$((i + 1))
+      [[ ! "${words[i]:-}" =~ $nonlit_re ]] || struct="${struct:-git -c ${words[i]}}"
+    elif ((i == si)) && [[ "$w" =~ $nonlit_re ]]; then
+      struct="${struct:-git subcommand $w}"
+    elif optlike "$w"; then
+      struct="${struct:-git option $w}"
+    fi
+  done
+  ((si >= 0)) && [[ "$hazards" == *" ${words[si]} "* ]] || continue
+  [[ "${words[si]}" != worktree || "${words[si + 1]:-}" == remove ]] || continue
+  for ((i = si + 1; i < ${#words[@]}; i++)); do
+    w="${words[i]}"
     # A message, file or exec value is data; the heredoc message idiom puts $( there.
-    if [[ "$sw" =~ ^(--message|--file|--exec|-x|-[A-Za-z]*[mF])$ ]]; then i=$((i + 1)); continue; fi
-    [[ ! "$sw" =~ ^(--message=|--file=|--exec=|-[A-Za-z]*m.) ]] || continue
-    if [[ "$sw" =~ $nonlit_re ]]; then struct="${struct:-git argument $sw}"; fi
+    if [[ "$w" =~ ^(--message|--file|--exec|-x|-[A-Za-z]*[mF])$ ]]; then i=$((i + 1)); continue; fi
+    [[ ! "$w" =~ ^(--message=|--file=|--exec=|-[A-Za-z]*m.) ]] || continue
+    if optlike "$w"; then struct="${struct:-git ${words[si]} argument $w}"; fi
   done
 done
 if $gitcall && [[ -n "$struct" ]]; then
-  printf 'Blocked: non-literal command structure (%s). Spell the call with literal words, or quote the word.\n' "$struct" >&2
+  printf 'Blocked: non-literal command structure (%s). Spell the word literally or quote it with a literal prefix.\n' "$struct" >&2
   exit 2
 fi
 

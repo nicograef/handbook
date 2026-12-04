@@ -303,7 +303,7 @@ HOME="$WORK" notlit "cd \`echo $O\` && git commit -m x"
 # shellcheck disable=SC2016 # the guard sees the unexpanded words
 for cmd in 'git${IFS}commit -m x' 'g=git; $g commit -m x' '$(echo git) commit -m x' '`echo git` commit -m x' \
   'gi? commit -m x' 'gi[t] commit -m x' '{git,} commit -m x' '{g,}it commit -m x' 'git ${c} -m x' 'git {commit,} -m x' 'git $c -m x' \
-  "trap 'cd /x' DEBUG; git commit -m x" 'printf -v c commit; git "$c" -m x' 'declare -n r=x; git commit -m x' \
+  "trap 'cd /x' DEBUG; git commit -m x" 'printf -v c commit; git "$c" -m x' 'declare -n r=GIT_DIR; r=x; git commit -m x' \
   'export $v; git commit -m x' 'git push origin $b'; do
   notlit "$cmd"
 done
@@ -323,6 +323,20 @@ for cmd in "git rebase -x 'git commit --amend -m x' main" 'git rebase --exec "gi
 done
 expect 0 "rebase --exec of a test command" "git rebase -x 'make test' main"
 expect 0 "timeout around a read-only git call" 'timeout 60 git log -1'
+# Precision: a non-literal passes where it cannot change which hazard runs.
+# shellcheck disable=SC2016 # the guard sees the unexpanded words
+for cmd in 'for r in a b; do git -C ~/r/$r status --short; done' 'git merge --ff-only lane/$r' \
+  'git worktree add ../x-wt/$B -b $B' 'id=$(gh run list --commit $(git rev-parse HEAD) -q .x)' \
+  "printf '%s\n' x; git status" 'read -r x < f; git log -1' 'type git; git status' 'command -v git && git status' \
+  'git stash create' 'git log --oneline -$n' 'git diff $(git merge-base HEAD main)..HEAD' \
+  'git push origin HEAD:refs/heads/$b' 'export LANG=C; git log -1'; do
+  expect 0 "precision: $cmd" "$cmd"
+done
+# shellcheck disable=SC2016 # the guard sees the unexpanded words
+for cmd in 'git rebase $B' 'git -C "$d" checkout -- a.txt' 'git checkout -- "$f"' 'git -c $k=v status' \
+  'git reset -$m' 'export PATH=/tmp/x:$PATH; git status' 'unset GIT_DIR; git status'; do
+  notlit "$cmd"
+done
 expect 0 "GIT_EDITOR prefix on rebase --continue" 'GIT_EDITOR=true git rebase --continue'
 expect 0 "commit -F file" 'git commit -F msg.txt'
 expect 0 "make check, then commit" 'make check && git commit -m x'
