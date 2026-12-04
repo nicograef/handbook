@@ -96,12 +96,12 @@ A React repository skips [Copy the production files](#copy-the-production-files)
    # run the Package scripts block from stack-conventions.md here
    printf 'pnpm-lock.yaml\n' > .prettierignore && pnpm run format && cd ..   # pnpm owns the lockfile format
    ```
-2. Set the Python backend's uv floor and pytest table, and add uvicorn and its dev tools. Write the app factory, a smoke test and an integration test. Expected: `backend/.python-version` holds `<project-python-version>`, and `backend/uv.lock` names `psycopg`, `pytest` and `uvicorn`.
+2. Append the Python tool config, and add uvicorn and its dev tools. Write the app factory, a smoke test and an integration test. Expected: `backend/.python-version` holds `<project-python-version>`, `backend/uv.lock` names `psycopg`, `pytest` and `uvicorn`, and `grep -c max-complexity backend/pyproject.toml` prints `1`.
    ```bash
-   printf '\n[tool.uv]\nrequired-version = ">=<uv-version>"\n' >> backend/pyproject.toml
-   # append the [tool.pytest] block from stack-conventions.md#python here, <marker> = <pytest-marker>
+   cat "$HANDBOOK/templates/pyproject-tools.toml" >> backend/pyproject.toml && sed -i 's|<uv[-]version>|<uv-version>|; s|<marker>|<pytest-marker>|; s|<package>|backend|' backend/pyproject.toml
    uv add --directory backend uvicorn && uv add --directory backend --dev pytest ruff ty 'psycopg[binary]'
-   printf 'def app():\n    async def asgi(scope, receive, send):\n        if scope["type"] != "http":\n            return\n        status = 200 if scope["path"] == "/api/health" else 404\n        await send({"type": "http.response.start", "status": status, "headers": []})\n        await send({"type": "http.response.body", "body": b"ok"})\n\n    return asgi\n' > backend/src/backend/api.py
+   printf 'from collections.abc import Awaitable, Callable, Mapping\n\ntype Message = Mapping[str, object]\ntype Receive = Callable[[], Awaitable[Message]]\ntype Send = Callable[[Message], Awaitable[None]]\ntype App = Callable[[Message, Receive, Send], Awaitable[None]]\n\n\ndef app() -> App:\n    async def asgi(scope: Message, _receive: Receive, send: Send) -> None:\n        if scope["type"] != "http":\n            return\n        status = 200 if scope["path"] == "/api/health" else 404\n        await send({"type": "http.response.start", "status": status, "headers": []})\n        await send({"type": "http.response.body", "body": b"ok"})\n\n    return asgi\n' > backend/src/backend/_api.py
+   printf 'from backend._api import app\n\n__all__ = ["app", "main"]\n\n\ndef main() -> None:\n    print("Hello from backend!")\n' > backend/src/backend/__init__.py
    mkdir -p backend/tests && printf 'from backend import main\n\n\ndef test_main_prints(capsys):\n    main()\n    assert capsys.readouterr().out\n' > backend/tests/test_smoke.py
    printf 'import os\n\nimport psycopg\nimport pytest\n\n\n@pytest.mark.<pytest-marker>\ndef test_first_migration_applied():\n    env = os.environ\n    with psycopg.connect(\n        host=env["DB_HOST"],\n        user=env["POSTGRES_USER"],\n        password=env["POSTGRES_PASSWORD"],\n        dbname=env["POSTGRES_DB"],\n    ) as conn:\n        assert conn.execute("SELECT count(*) FROM app_meta").fetchone() == (0,)\n' > backend/tests/test_database.py
    ```
