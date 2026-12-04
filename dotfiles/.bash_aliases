@@ -66,7 +66,14 @@ pci() {
     pnpm audit
 }
 
-alias update='sudo apt update && sudo apt full-upgrade -y && sudo apt autoremove --purge -y && sudo apt clean'
+unalias update 2>/dev/null
+update() {
+  if [ "$(tr -d '[:space:]' 2>/dev/null </etc/handbook-role)" = prod ]; then
+    echo 'production: follow guides/maintenance.md' >&2
+    return 1
+  fi
+  sudo apt update && sudo apt full-upgrade -y && sudo apt autoremove --purge -y && sudo apt clean
+}
 
 # bat as a colorized cat (apt binary: batcat, cargo binary: bat)
 # The ansi theme takes the terminal's palette; delta reads BAT_THEME too.
