@@ -31,9 +31,10 @@
 #      restore --staged passes. Long options match by any unambiguous prefix.
 #   8. Places each commit-creating command (commit, commit-tree, merge without --ff-only,
 #      cherry-pick, revert, am, rebase, pull, any --continue) by following literal cd words,
-#      subshells and child shells (sh -c, sh <<<). A cd behind a keyword, with a redirection or a
-#      non-literal argument, in a pipeline or background, cd -, pushd or popd leaves the repo
-#      unknown; so do GIT_DIR, GIT_WORK_TREE, GIT_INDEX_FILE and --git-dir. Unknown blocks it.
+#      subshells and child shells (sh -c, sh <<<). A cd after ||, inside an if, case, loop or
+#      brace body, behind a keyword, with a redirection or a non-literal argument, in a pipeline
+#      or background, cd -, pushd or popd leaves the repo unknown; so do GIT_DIR, GIT_WORK_TREE,
+#      GIT_INDEX_FILE and --git-dir. Unknown blocks it.
 #      A word before git that is no assignment (timeout, nice, sudo, nohup, flock, find -exec ...)
 #      blocks it, and a checkout, restore, switch, clean, reset or stash too.
 #      The commands of rebase --exec and submodule foreach run through the whole guard again,
@@ -219,9 +220,9 @@ def scan_cmd:
               + [cut(if $ed == [] then [0, 0] else $ed[-1][1] end; $end)] | add)};
 # Lines %{ and %} enclose a subshell, a substitution or a body, so a cd inside stays there.
 # Backticks in the base text alternate between opening and closing one.
-# %P marks a pipe and %A a background &; a cd next to either does not persist.
+# %P marks a pipe and %A a background &; a cd next to either does not persist. %O marks ||.
 def split_t:
-  gsub("(?<=\\S)%E|%E(?=\\S)"; "") | gsub("(?<![|])\\|(?![|&])"; "\n%P\n") | gsub("(?<![&>|])&(?![&>])"; "\n%A\n")
+  gsub("(?<=\\S)%E|%E(?=\\S)"; "") | gsub("\\|\\|"; "\n%O\n") | gsub("(?<![|])\\|(?![|&])"; "\n%P\n") | gsub("(?<![&>|])&(?![&>])"; "\n%A\n")
   | gsub("[;&|\\n]"; "\n")
   | [splits("`")] | reduce .[1:][] as $p ({t: .[0], i: 1}; .t += (if .i % 2 == 1 then "\n%{\n" else "\n%}\n" end) + $p | .i += 1)
   | .t | gsub("\\("; "\n%{\n") | gsub("\\)"; "\n%}\n");
@@ -616,7 +617,7 @@ for ((n = 1; n < ${#lines[@]}; n++)); do
   line="${lines[n]}"
   case "$line" in
     $'\x01G 1') gitcall=true; continue ;;
-    $'\x01'* | '%'[{}\<\>PA]) continue ;;
+    $'\x01'* | '%'[{}\<\>PAO]) continue ;;
   esac
   read -ra ws <<< "$line"
   if ((${#ws[@]} == 0)); then
@@ -692,15 +693,16 @@ env_cfg=""
 fdir=()
 fpath=()
 # dir follows the literal cd sequence; ? marks a directory the guard cannot follow: a cd behind a
-# keyword, with a redirection or a non-literal argument, in a pipeline or background, cd -,
-# pushd and popd. A substitution body starts in the cwd only while no cd came before.
+# keyword, after ||, inside an if, case, loop or brace body, with a redirection or a non-literal
+# argument, in a pipeline or background, cd -, pushd and popd. A substitution body starts in the cwd only while no cd came before.
 dir="$cwd"
 stack=()
 cdseen=false
+depth=0
 for ((n = 1; n < ${#lines[@]}; n++)); do
   seg="${lines[n]}"
   case "$seg" in
-    $'\x01'* | '%P' | '%A') continue ;;
+    $'\x01'* | '%P' | '%A' | '%O') continue ;;
     '%{' | '%<')
       stack+=("$dir")
       if [[ "$seg" == '%<' ]] && $cdseen; then dir="?"; fi
@@ -716,10 +718,19 @@ for ((n = 1; n < ${#lines[@]}; n++)); do
     pre=$((pre + 1))
     [[ ! "${ws[i]}" =~ ^GIT_(DIR|WORK_TREE|INDEX_FILE)= ]] || envrepo=true
   done
+  # A cd inside an if, case, loop or brace body, or after ||, may not run: the repo is unknown.
+  for w in "${ws[@]}"; do
+    case "$w" in
+      if | case | for | while | until | select | \{) depth=$((depth + 1)) ;;
+      fi | 'esac' | done | \}) ((depth == 0)) || depth=$((depth - 1)) ;;
+      then | else | elif | do | \! | time | command | builtin | exec) continue ;;
+    esac
+    break
+  done
   case "${ws[i]:-}" in
     cd)
       cdseen=true
-      if ((pre == 0 && ${#ws[@]} <= 2)) && [[ ! "${ws[1]:-~}" =~ $nonlit_re && "${ws[1]:-~}" != -* &&
+      if ((pre == 0 && depth == 0 && ${#ws[@]} <= 2)) && [[ "${lines[n - 1]}" != '%O' ]] && [[ ! "${ws[1]:-~}" =~ $nonlit_re && "${ws[1]:-~}" != -* &&
         "${lines[n - 1]}" != '%P' && "${lines[n + 1]:-}" != %[PA\{] ]]; then
         dir="$(resolve "$dir" "$(dec "${ws[1]:-~}")")"
       else

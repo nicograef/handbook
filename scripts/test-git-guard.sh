@@ -307,6 +307,11 @@ for cmd in "git --git-dir $O/.git commit -m x" "git --work-tree $O commit -m x" 
   "git -C \$(echo $O) commit -m x"; do
   notlit "$cmd"
 done
+# A cd that may not run leaves the repo unknown.
+notlit "cd $O || cd $WORK; git commit -m x"
+notlit $'if [ -d '"$O"$' ]; then\n  cd '"$O"$'\nelse\n  cd '"$WORK"$'\nfi\ngit commit -m x'
+notlit $'f() {\n  cd '"$O"$'\n}\ngit commit -m x'
+notlit $'case x in\n  x) cd '"$O"$' ;;\nesac\ngit commit -m x'
 expect 2 "-C below a cd into a missing dir" "cd $O && git -C sub commit -m x"
 # A literal cd sequence, subshells, substitutions and child shells scan the repo the commit runs in.
 scans() { # scans <command> <repo>...: the scans cover exactly these repos
