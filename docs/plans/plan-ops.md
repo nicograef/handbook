@@ -429,6 +429,7 @@ Duplicated rules (log rotation, the 80 % threshold, the TLS heartbeat, unused ne
 - `scripts/check-repo.sh — server_audit_contract()` — "fail2ban: the audited journalmatch tokens and limits are the jail's values".
 - `templates/netcup-firewall-{web,ssh}.json` — "SSH; sshd takes keys only and fail2ban bans brute force".
 - `README.md` — setup-server.sh row "(user, SSH, swap, UFW, fail2ban, Docker)".
+- Owner read, 2026-12-04, on `gyva-staging` (Debian 13) and `gyva-prod`, both identical: `persourcepenalties crash:90 authfail:5 noauth:1 grace-exceeded:10 refuseconnection:10 max:600 min:15 max-sources4:65536 max-sources6:65536 overflow:permissive overflow6:permissive`.
 
 ### What to build
 
@@ -440,8 +441,8 @@ Duplicated rules (log rotation, the 80 % threshold, the TLS heartbeat, unused ne
 
 ### Acceptance criteria
 
-- [ ] Owner step, before the run: the owner reads `sudo sshd -T | grep -i persourcepenalties` on the live host, and the output is pasted into this phase's Context.
-- [ ] The pasted output shows `persourcepenalties` on. If it is absent, the phase stops and the owner hears the result.
+- [x] Owner step, before the run: the owner reads `sudo sshd -T | grep -i persourcepenalties` on the live host, and the output is pasted into this phase's Context.
+- [x] The pasted output shows `persourcepenalties` on. If it is absent, the phase stops and the owner hears the result.
 - [ ] `git grep -n fail2ban -- ':!docs/plans'` prints nothing.
 - [ ] `grep -n 'persourcepenalties' scripts/host-audit.sh` prints the check.
 - [ ] `make check` passes (contracts and readme stages).
