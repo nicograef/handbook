@@ -60,6 +60,7 @@ A web app on a fresh server chains Fresh server, Deploy (which schedules the bac
 | [templates/ci.yml](templates/ci.yml)                             | GitHub Actions CI workflow (Go, Node, Python, integration, security scans, upgrade path, restore drill) |
 | [templates/release.yml](templates/release.yml)                   | GitHub Actions release workflow: a vX.Y.Z tag pushes the app images to GHCR                             |
 | [templates/golangci.yml](templates/golangci.yml)                 | golangci-lint v2 config: security linters, layer guard, goimports                                       |
+| [templates/pyproject-tools.toml](templates/pyproject-tools.toml) | Python lint, type, test and uv config; appended to `backend/pyproject.toml` |
 | [templates/dependabot.yml](templates/dependabot.yml)             | Dependabot config (monthly, one grouped PR per ecosystem)                                               |
 
 ## Server
