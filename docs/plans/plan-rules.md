@@ -113,7 +113,7 @@
 ### Acceptance criteria
 
 - [ ] `d=$(mktemp -d) && git clone -q "$PWD" "$d" && git diff HEAD | git -C "$d" apply --allow-empty && printf 'Word %.0s' $(seq 21) > "$d/guides/scratch.md" && echo . >> "$d/guides/scratch.md" && "$d/scripts/check-repo.sh" prose; echo $?` prints `1` last.
-- [ ] `d=$(mktemp -d) && git clone -q "$PWD" "$d" && git diff HEAD | git -C "$d" apply --allow-empty && mkdir -p "$d/docs/plans" && printf 'Grüße\n' > "$d/docs/plans/x.md" && "$d/scripts/check-repo.sh" language; echo $?` prints `0` last.
+- [ ] `d=$(mktemp -d) && git clone -q "$PWD" "$d" && git diff HEAD | git -C "$d" apply --allow-empty && mkdir -p "$d/docs/plans" && printf 'Gr\303\274\303\237e\n' > "$d/docs/plans/x.md" && "$d/scripts/check-repo.sh" language; echo $?` prints `0` last.
 - [ ] `make help | grep '^contracts:'` prints `contracts: verify the cross-file contracts numbered in check_contracts`.
 - [ ] `grep -cF '[a-z0-9_]*' Makefile` prints 1.
 - [ ] `d=$(mktemp -d) && git clone -q "$PWD" "$d" && git diff HEAD | git -C "$d" apply --allow-empty && sed -i 's/^description: .*/description: >\n  folded text/' "$d/plugin/skills/prog/SKILL.md" && "$d/scripts/check-repo.sh" skills; echo $?` prints `1` last.
