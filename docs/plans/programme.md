@@ -64,7 +64,7 @@ Wave 6 briefs pass each plan by absolute path, since a lane worktree does not co
 | rules 4 | 1 | rules | landed |  |
 | rules 5 | 1 | rules | landed |  |
 | rules 6 | 1 | rules | landed |  |
-| rules 7 | 1 | lead | waiting | outside the repo, after the rules lane lands |
+| rules 7 | 1 | lead | landed |  |
 | orchestration 1 | 2 | orchestration | waiting |  |
 | orchestration 2 | 2 | orchestration | waiting |  |
 | orchestration 3 | 2 | orchestration | waiting |  |
