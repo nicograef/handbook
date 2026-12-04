@@ -22,4 +22,4 @@ jobs:
           persist-credentials: false
 
       - name: Repo self-check and fixture tests
-        run: make check test
+        run: make -k check test
