@@ -591,6 +591,108 @@ check_workflows() {
   rm -r "$stage"
 }
 
+# shellcheck source=scripts/lib/template-fill.sh
+. scripts/lib/template-fill.sh
+
+# guide_list <prefix>: prints the file globs of new-project.md's command line that starts with <prefix>
+# and lists its files as `$(ls GLOB... 2>/dev/null)`.
+guide_list() {
+  # shellcheck disable=SC2016 # a literal $( in the pattern
+  grep -F "$1" guides/new-project.md | sed -n 's/.*\$(ls \(.*\) 2>\/dev\/null).*/\1/p' | head -n1
+}
+
+# stack_rows prints each row of new-project.md's stack table as `<stack>|<other-stacks>`.
+stack_rows() {
+  # shellcheck disable=SC2016 # backticks of the Markdown table
+  sed -n '/^## Pick the stack$/,/^## /p' guides/new-project.md \
+    | sed -n 's/^| \([^|]*[^ |]\) *|.*| `\([a-z ]*\)` |$/\1|\2/p'
+}
+
+# render_row <dir> <other-stacks>: lays the templates out as new-project.md copies them for the row,
+# deletes the <other-stacks> blocks and uncomments the Go blocks as its steps do.
+render_row() {
+  local d="$1" others=" $2 " s
+  mkdir -p "$d/.git" "$d/scripts" "$d/.github/workflows" "$d/.devcontainer"
+  cp templates/Makefile "$d/"
+  cp templates/make-help.awk templates/areas templates/changed-areas.sh templates/setup-dev-tools.sh "$d/scripts/"
+  cp templates/ci.yml "$d/.github/workflows/"
+  cp templates/dependabot.yml "$d/.github/"
+  cp templates/devcontainer.json "$d/.devcontainer/"
+  if [[ "$others" != *" database "* ]]; then
+    mkdir -p "$d/backend" "$d/database"
+    cp templates/docker-compose.yml templates/.env.example "$d/"
+    if [[ "$others" != *" go "* ]]; then
+      cp templates/Dockerfile.go "$d/backend/Dockerfile"
+      cp templates/golangci.yml "$d/backend/.golangci.yml"
+    else
+      cp templates/Dockerfile.python "$d/backend/Dockerfile"
+    fi
+  fi
+  if [[ "$others" != *" prod "* ]]; then
+    mkdir -p "$d/reverse-proxy" "$d/database"
+    cp templates/docker-compose.prod.yml "$d/"
+    cp templates/release.yml "$d/.github/workflows/"
+    cp templates/Caddyfile "$d/reverse-proxy/Caddyfile"
+    cp templates/Dockerfile.edge "$d/reverse-proxy/Dockerfile"
+    cp templates/Dockerfile.migrate "$d/database/Dockerfile"
+  fi
+  [[ "$others" == *" go "* ]] || sed -i '/^# >>> stack: go$/,/^# <<< stack: go$/{/stack: go$/!s/^# //}' "$d/Makefile"
+  # Word splitting expands the guide's globs inside the row directory, as its loop does.
+  # shellcheck disable=SC2046,SC2086
+  (cd "$d" && for s in $2; do sed -i "/# >>> stack: $s\$/,/# <<< stack: $s\$/d" $(ls $BLOCK_FILES 2>/dev/null); done)
+}
+
+## rows: render every new-project stack row and lint the result
+check_rows() {
+  local root row others d s f leftover yaml=true workflows=()
+  BLOCK_FILES="$(guide_list 'for s in <other-stacks>')"
+  # shellcheck disable=SC2016 # the guide's literal text
+  FILL_FILES="$(guide_list 'FILES=$(ls')"
+  if [[ -z "$BLOCK_FILES" || -z "$FILL_FILES" ]]; then
+    log "rows: guides/new-project.md lost its block-deletion loop or its FILES list"
+    return
+  fi
+  python3 -c 'import yaml' 2>/dev/null || {
+    yaml=false
+    printf 'check-repo: rows: python3 has no yaml module; dependabot.yml parse skipped\n' >&2
+  }
+  root="$(mktemp -d)"
+  while IFS='|' read -r row others; do
+    d="$root/${row// /}"
+    d="${d//+/-}"
+    render_row "$d" "$others"
+    # shellcheck disable=SC2086 # the guide's globs, expanded in the row directory
+    for f in $(cd "$d" && ls $FILL_FILES 2>/dev/null); do
+      leftover="$(fill "$d/$f" "$d/$f")" || log "rows: $row: placeholder left in $f: ${leftover#"$d/"}"
+    done
+    for s in $others; do
+      # shellcheck disable=SC2046,SC2086
+      ! leftover="$(cd "$d" && grep -nH "stack: $s\$" $(ls $BLOCK_FILES 2>/dev/null))" \
+        || log "rows: $row: stack $s marker left after the block deletion: $leftover"
+    done
+    bash -n "$d/scripts/setup-dev-tools.sh" || log "rows: $row: scripts/setup-dev-tools.sh does not parse"
+    if ! leftover="$(make -s -C "$d" help 2>&1)" || [[ "$leftover" == *UNCLASSIFIED* ]]; then
+      log "rows: $row: make help fails or lists an UNCLASSIFIED target"
+    fi
+    if [[ "$yaml" == true ]] \
+       && ! leftover="$(python3 -c 'import sys, yaml; yaml.safe_load(open(sys.argv[1]))' "$d/.github/dependabot.yml" 2>&1)"; then
+      log "rows: $row: .github/dependabot.yml does not parse: ${leftover##*$'\n'}"
+    fi
+    for f in "$d"/.github/workflows/*.yml; do workflows+=("${f#"$root/"}"); done
+  done < <(stack_rows)
+  if (( ${#workflows[@]} == 0 )); then
+    log "rows: no stack row found in guides/new-project.md"
+  elif actionlint_ready rows; then
+    actionlint "$root" "the rendered rows" "${workflows[@]}"
+  fi
+  if command -v golangci-lint >/dev/null 2>&1; then
+    golangci-lint config verify --config templates/golangci.yml || log "rows: templates/golangci.yml fails golangci-lint config verify"
+  else
+    printf 'check-repo: rows: golangci-lint not installed; config verify skipped\n' >&2
+  fi
+  rm -r "$root"
+}
+
 # docs_scan runs CHECK_DOCS once on prose_md into DOCS_HITS; exit 1 means hits, any other code a failure.
 DOCS_HITS=""
 DOCS_SCANNED=false

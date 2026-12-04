@@ -135,6 +135,7 @@ A web app on a fresh server chains Fresh server, Deploy (which schedules the bac
 | [scripts/test-dockerfiles.sh](scripts/test-dockerfiles.sh)               | Builds the Dockerfile templates against stub apps until healthy, then probes the edge image's SPA routes; needs Docker and network |
 | [scripts/lib/test-harness.sh](scripts/lib/test-harness.sh)               | Shared setup and verdict the fixture tests source                                                                                  |
 | [scripts/lib/host-config.sh](scripts/lib/host-config.sh) | Recorded host Configuration: key patterns, parser and shared defaults; `setup-server.sh` and `host-audit.sh` source it |
+| [scripts/lib/template-fill.sh](scripts/lib/template-fill.sh) | The new-project placeholder fill with stub values; `test-dockerfiles.sh` and the `rows` stage of `check-repo.sh` source it |
 
 ## License
 
