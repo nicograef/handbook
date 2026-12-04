@@ -102,7 +102,8 @@ The product ships its own update script with a downgrade guard, replacing `make 
 
 ## Roll back
 
-A failed update prints the pre-update dump and the tag to return to. The same steps undo a healthy update.
+A failed update prints the pre-update dump and the tag to return to.
+To undo a healthy update, restore the newest dump taken before it; rows written since are lost.
 
 1. **Revert the tag bump** in git on your machine and push it. Expected: `git show --stat` names `docker-compose.prod.yml`.
 
@@ -110,14 +111,20 @@ A failed update prints the pre-update dump and the tag to return to. The same st
    git revert <bump-commit> && git push
    ```
 
-2. **Restore the pre-update dump** per [backup-restore.md#restore](backup-restore.md#restore), skipping the final `start backend`.
+2. **Pull the old images** on the server, before the restore stops the backend. Expected: `docker compose pull` exits 0.
+
+   ```bash
+   cd /opt/<project> && git pull --ff-only && docker compose pull
+   ```
+
+3. **Restore the pre-update dump** per [backup-restore.md#restore](backup-restore.md#restore), skipping the final `start backend`.
    Expected: `pg_restore` exits 0. The dump must come from the release you return to, or earlier.
 
-3. **Pull and deploy with the override.** `ROLLBACK=1` asserts step 2 happened and lifts the downgrade guard once.
+4. **Deploy with the override.** `ROLLBACK=1` asserts step 3 happened and lifts the downgrade guard once.
    Expected: a `ROLLBACK=1` warning block, then `Deployed v<X.Y.Z> — https://<domain>`, exit 0.
 
    ```bash
-   cd /opt/<project> && git pull --ff-only && ROLLBACK=1 DOMAIN=<domain> make prod-deploy
+   ROLLBACK=1 DOMAIN=<domain> make prod-deploy
    ```
 
 ## Verify

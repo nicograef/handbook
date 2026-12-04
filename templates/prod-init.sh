@@ -163,14 +163,11 @@ fi
 # ── Start and health polling ──
 rollback_hint() {
   [[ -n "$PRE_UPDATE_DUMP" && -n "$DEPLOYED_TAG" ]] || return 0
-  warn "Roll back to $DEPLOYED_TAG (guides/deploy.md, Roll back):"
-  warn "  1. Set the app image tags in $PROD_FILE back to $DEPLOYED_TAG."
-  warn "  2. Restore $PRE_UPDATE_DUMP (guides/backup-restore.md, Restore)."
-  warn "  3. ROLLBACK=1 DOMAIN=$DOMAIN make prod-deploy"
+  warn "Roll back to $DEPLOYED_TAG with $PRE_UPDATE_DUMP: follow guides/deploy.md#roll-back."
 }
 
 log "Pulling the pinned images…"
-"${COMPOSE_PROD[@]}" pull || error "Pull failed. Nothing was changed."
+"${COMPOSE_PROD[@]}" pull || error "Pull failed. This run changed nothing."
 
 # From here on the new release may migrate the schema, so the attempt counts for the guard.
 write_state "$DEPLOYED_TAG" "$TARGET_TAG" "$PRE_UPDATE_DUMP"
