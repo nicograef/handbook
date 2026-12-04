@@ -215,5 +215,6 @@
       "Protected IaC scopes: the machine's managed settings in /etc/claude-code/managed-settings.d/ name them. An agent session never runs an infrastructure deploy or destroy command.",
       "Additional context: single-user machines, no CI secrets held locally. Agent sessions work in git worktrees under ../<repo>-wt/. A session commits without asking; the session that owns a branch pushes it once the touched modules' gate is green. In Nico's own repositories (github.com/nicograef) that includes main; elsewhere work lands as the repository's history and instructions show. A session never force-pushes."
     ]
-  }
+  },
+  "includeGitInstructions": false
 }
