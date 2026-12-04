@@ -49,6 +49,7 @@ Expected: Claude Code starts in auto mode. A command matching an `ask` rule retu
 - Set it on the command line, not in settings, so attended sessions keep failing fast.
 - Rules match the usual command form only: `Bash(git push *)` misses `git -C . push`. The plugin's git guard blocks the git hazards in every spelling.
 - The guard fails closed. While it is missing, every Bash call is blocked; while it crashes, every call that names git is.
+- The settings turn off `includeGitInstructions`, which also drops the gitStatus snapshot from the session context.
 
 ## Let an open session wait out a usage limit
 
