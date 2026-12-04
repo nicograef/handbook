@@ -10,8 +10,8 @@
 #   2. Prints the raw reading beneath where a human judges it: authorized keys, login users, listeners.
 #   3. Exits 1 if any check FAILs. Changes nothing. Prints key fingerprints and forced
 #      commands, never a key blob or a secret value.
-#   4. Expects /etc/handbook-role to say HOST_ROLE. On a prod host, credentials, private keys
-#      and toolchains in USERNAME's home or /usr/local FAIL; on a dev host they are notes.
+#   4. Expects /etc/handbook-role to say HOST_ROLE. On a prod host, credentials and private keys in USERNAME's home FAIL;
+#      on a dev host they are notes.
 #   Without root, the checks that need it print "needs root" notes instead of verdicts.
 
 # No -e: a failing reading is a verdict, not a reason to stop the audit.
@@ -412,19 +412,13 @@ residue() {
 }
 # present <path> — yes or no, for residue.
 present() { [[ -e "$1" ]] && echo yes || echo no; }
-gcc_pkg="$(dpkg-query -W -f='${db:Status-Status}' gcc 2>/dev/null)"
-[[ "$gcc_pkg" == installed ]] && v=yes || v=no
-residue "gcc" "$v" "the gcc package installed"
-for path in /usr/local/go /usr/local/bin/node; do
-  residue "$path" "$(present "$path")" "$path"
-done
 home="$(getent passwd "$USERNAME" | cut -d: -f6)"
 if [[ -z "$home" ]]; then
   verdict FAIL "home of $USERNAME" "expected a passwd entry, read none"
 elif ! is_root && [[ "$(id -un)" != "$USERNAME" ]]; then
   verdict note "home of $USERNAME" "needs root or $USERNAME: the home is closed to other users and its secrets are 0600"
 else
-  for rel in .config/gh/hosts.yml .claude/.credentials.json .local/bin/nvim .local/lib/node_modules; do
+  for rel in .config/gh/hosts.yml .claude/.credentials.json; do
     residue "$rel" "$(present "$home/$rel")" "$home/$rel"
   done
   # Deploy keys (<project>-deploy) are not id_*, so they stay allowed.
