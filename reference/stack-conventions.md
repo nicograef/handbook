@@ -4,6 +4,8 @@
 
 Domain code imports no HTTP or database package; a feature imports only itself and shared code.
 
+Caps make an agent split a function before it absorbs a second concern; each stack's template holds them.
+
 ## Node/TypeScript
 
 Run the current Active LTS, and move within a month of a new LTS. Node executes `.ts` files directly:
