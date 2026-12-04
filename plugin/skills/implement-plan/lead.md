@@ -21,11 +21,13 @@ Record the harness message verbatim in the handoff. Match it by kind, not by wor
 
 ## Dispatch and review
 
-- In a plan run, cap writers at 4, each with its own checkout, install and fold. Read-only scouts and reviewers run at the runtime's cap.
+- In a plan run, cap writers at 4. A lane has one writer and one worktree, with its own install and fold; no sub-writers or scratch clones. Read-only scouts and reviewers run at the runtime's cap.
 - Wide fan-out is welcome: split independent work across several workflows instead of queueing it in one.
 - Set a tier per phase before dispatch. Redoable work gets the gate plus one batched review. Paid or slow reruns get one probe first. Prototype or local-tool work skips review agents, security review and the upkeep job. A look at the running result and any fast gate replace them.
 - Irreversible work follows the [global irreversible-work rule](../../../claude/global.md#models-and-subagents).
-- The gate runs once where the change is, and again only after a fold, rebase or unseen edit. Gate agents run at low effort.
+- Per criterion, run the one targeted check the plan names. The full gate runs only after a critical change; other changes run the project's lint stage.
+- A critical path is one the project's instruction file names, else any executable code, build, CI or settings file.
+- A gate reruns only after a fold, rebase or unseen edit. Gate agents run at low effort.
 - Gates take no shared lock. Only a step that shares a host resource runs under one: Docker images, ports, a database.
 - Review a finished phase or lane once, over its whole diff. Auth, input handling, shell, SQL or dependency manifests add `/security-review`.
 - The phase reviewer gets the plan path. It reports criteria missing, partial or built wrong, and unrequested behaviour, apart from code-quality findings.
@@ -37,7 +39,7 @@ Record the harness message verbatim in the handoff. Match it by kind, not by wor
 One protocol for a run branch and a programme lane alike.
 
 1. Pin the base, dry-run with `git merge-tree --write-tree`, and rebase the branch onto the pin. It signals a conflict by exit 1, not by its output.
-2. Re-gate. A rebase that brings code needs the full gate. Docs only need the lints and the suites naming the changed directory.
+2. Re-gate. A rebase that brings a critical change needs the full gate; any other runs the lint stage. Where the repository runs CI on branch pushes, push the rebased branch and land the commit CI passed. That run replaces the local re-gate.
 3. Apply the review's confirmed findings.
 4. Push `<branch>:<base>` from the branch's worktree, then SendMessage `landed` to each live peer. The main checkout follows with `pull --ff-only` when no peer shares it.
 5. A rejected push means the base moved: re-pin, rebase, re-gate, retry once, then stop.
