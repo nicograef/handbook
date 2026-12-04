@@ -289,6 +289,13 @@ for cmd in 'git${IFS}commit -m x' 'g=git; $g commit -m x' '$(echo git) commit -m
   'export $v; git commit -m x' 'git push origin $b'; do
   notlit "$cmd"
 done
+# A wrapper before git hides the commit or discard from the guard.
+for cmd in 'timeout 60 git commit -m x' 'nice -n 5 git commit -m x' 'stdbuf -oL git commit -m x' 'sudo git commit -m x' \
+  'doas git commit -m x' 'nohup git commit -m x' 'flock /tmp/l git commit -m x' 'chronic git commit -m x' \
+  'find . -name a.txt -exec git checkout -- {} \;' 'find . -execdir git restore {} +' 'timeout 5 git reset HEAD~1'; do
+  notlit "$cmd"
+done
+expect 0 "timeout around a read-only git call" 'timeout 60 git log -1'
 expect 0 "GIT_EDITOR prefix on rebase --continue" 'GIT_EDITOR=true git rebase --continue'
 expect 0 "commit -F file" 'git commit -F msg.txt'
 expect 0 "make check, then commit" 'make check && git commit -m x'

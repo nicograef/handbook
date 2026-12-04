@@ -27,6 +27,8 @@
 #      pull, any --continue) in three shapes only: in the payload cwd, as git -C <literal path>, or
 #      after a first segment cd <literal path> &&. Any other cd-like, env, wrapper, compound or
 #      GIT_DIR/GIT_WORK_TREE/GIT_INDEX_FILE word, a here-string or --git-dir blocks it as not literal.
+#      A word before git that is no assignment (timeout, nice, sudo, nohup, flock, find -exec ...)
+#      blocks it, and a checkout, restore, switch, clean, reset or stash too.
 #   9. Runs gitleaks git on each allowed one, at the top level of its repo. It scans the staged
 #      diff. -a or paths add tracked changes; an earlier git add also untracked files, and an
 #      earlier git add -f the ignored files it names.
@@ -259,7 +261,8 @@ resolve() { # resolve <base> <path>
 }
 
 # Finds the git call in a segment: words holds its words, si the subcommand index (-1 for
-# none) and gdir the repo after each -C, --git-dir and --work-tree.
+# none), gdir the repo after each -C, --git-dir and --work-tree, and wrap the first word
+# before git that is no assignment.
 gitcmd() { # gitcmd <base> <segment>
   local w v i base="$1"
   gdir="$1"
@@ -267,8 +270,10 @@ gitcmd() { # gitcmd <base> <segment>
   gc=false
   gd=false
   read -ra words <<< "$2"
+  wrap=""
   for ((i = 0; i < ${#words[@]}; i++)); do
     [[ "${words[i]}" =~ (^|/)git$ ]] && break
+    [[ -n "$wrap" || "${words[i]}" =~ ^[A-Za-z_][A-Za-z0-9_]*= ]] || wrap="${words[i]}"
   done
   for ((i++; i < ${#words[@]}; i++)); do
     w="${words[i]}"
@@ -622,6 +627,11 @@ for ((n = 1; n < ${#lines[@]}; n++)); do
   gitcmd "$base" "$seg"
   if ((si < 0)) && [[ "${lines[n + 1]:-}" == '%{' ]]; then
     notliteral "a substitution before the git subcommand"
+  fi
+  # A wrapper (timeout, nice, sudo, nohup, flock, find -exec ...) runs git out of the guard's sight.
+  if [[ -n "$wrap" && si -ge 0 && "${words[si]}" =~ ^(checkout|restore|switch|clean|reset|stash)$ ]] ||
+    { [[ -n "$wrap" ]] && creates_commit "$base" "$seg"; }; then
+    notliteral "git under $wrap"
   fi
   if [[ "$seg" =~ ${g}(add|stage)([[:space:]]|$) ]]; then
     added=true
