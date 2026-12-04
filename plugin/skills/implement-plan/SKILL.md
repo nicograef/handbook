@@ -31,14 +31,14 @@ With two or more plan paths, follow [programme.md](programme.md) instead. Open [
 8. Commit per criterion with the trailer `Plan: <slug> phase <N> criterion <M>`. One targeted check per criterion, reusing an existing test or gate before writing one; the full gate once per phase.
 9. Tick a phase's criteria in one commit when it closes, only what a tool result proves. An existing test, lint, typecheck or command output counts.
 10. Fold each lane into `plan/<slug>` in phase order: rebase onto the run tip, `merge --ff-only`, re-verify.
-11. Delete `## Run state` in its own commit, then land as [lead.md](lead.md#landing) says. `git rm` the plan only when every criterion is ticked.
+11. Land as [lead.md](lead.md#landing) says. `git rm` the plan only when every criterion is ticked.
 12. Report phases complete and blocked, criteria ticked, commits landed, dropped agents and the plan file's fate.
 
 ## Resume
 
 - Inspect every worktree from `git worktree list --porcelain`: half-open rebase, merge or cherry-pick, `index.lock`, dirty files.
 - `git log --oneline --all --grep='Plan: <slug> phase'` shows what was committed.
-- Read the plan, `## Run state` included, inside the run worktree. Without that worktree, the `plan/*` branches are the durable record.
+- Read the plan inside the run worktree, and the lead scratchpad. Without that worktree, the `plan/*` branches are the durable record.
 
 ## Concurrency test
 
@@ -53,7 +53,7 @@ Two phases run concurrently only if all hold:
 
 ## Stops
 
-Forced: commit `## Run state`, report, hand back.
+Forced: update the scratchpad, report, hand back.
 
 - Any merge or rebase conflict: abort in the owning worktree and report paths and classes. A declared `.gitattributes` merge driver is the only automatic resolution.
 - Verification fails twice for one reason after root-cause debugging.
@@ -66,10 +66,6 @@ Judgment:
 
 - An ambiguous criterion with one surviving reading: implement it and say so in the commit body. Otherwise ask.
 - A command missing from the allowlist: use an allowlisted equivalent, or stop and name the exact command.
-
-## Run state
-
-A `## Run state` section in the plan file, committed to `plan/<slug>` on a stop. It holds what git does not show: base branch and full sha, run branch, and one `<path> -> <branch> -> phase <N>` line per worktree. Add the next criterion, the verify command verbatim, the Workflow `scriptPath` and `runId`, and any failure string verbatim.
 
 ## Workers
 
