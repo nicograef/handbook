@@ -43,6 +43,39 @@ cd /opt/<project>
 
 The dumps sit on the disk they protect, so losing the server loses them too.
 
+## Copy the dumps off the host
+
+A second host pulls the dumps daily. Production holds no key to it, so a compromised production cannot reach the copies.
+The second host is `ssh-only`: provisioned with `INSTALL_DOCKER=false` and `EXTRA_UFW_PORTS=''`, behind `netcup-firewall-ssh.json`.
+
+1. **Create the pull key** on the second host, as its `<username>`:
+
+   ```bash
+   ssh-keygen -t ed25519 -N '' -C 'backup-pull@<backup-host>' -f ~/.ssh/backup-pull && cat ~/.ssh/backup-pull.pub
+   ```
+
+2. **Allow it read-only on production**: append one line to `~/.ssh/authorized_keys` of `<username>` there. `rrsync` ships with rsync.
+
+   ```text
+   restrict,command="rrsync -ro /opt/backups/postgres" ssh-ed25519 AAAA... backup-pull@<backup-host>
+   ```
+
+3. **Pull once by hand** on the second host and accept production's host key. The pull never uses `--delete`, so a wiped production wipes no copy.
+
+   ```bash
+   mkdir -p ~/backups/<project> && rsync -a -e "ssh -i $HOME/.ssh/backup-pull" <username>@<host>: ~/backups/<project>/
+   ```
+
+   Expected: `ls ~/backups/<project>` lists the same `backup-*.dump` files as production.
+
+4. **Schedule the pull at 04:00**, after the 03:00 backup. [Create a heartbeat](monitoring.md#create-a-heartbeat) named Off-host copy, every 1 day, grace 3 h, then add to `crontab -e`:
+
+   ```bash
+   0 4 * * * rsync -a -e "ssh -i $HOME/.ssh/backup-pull -o BatchMode=yes" <username>@<host>: $HOME/backups/<project>/ && curl -fsS -m 10 <heartbeat-url> >/dev/null
+   ```
+
+   Expected: `crontab -l` prints the line, and the heartbeat turns **Up** after 04:00.
+
 ## Restore
 
 A restore replaces the live database with a dump. Use it after data loss or for a [roll back](deploy.md#roll-back).
@@ -143,6 +176,7 @@ CI's `upgrade-path` job in [templates/ci.yml](../templates/ci.yml) proves the mi
 crontab -l | grep backup-postgres
 find /opt/backups/postgres -name 'backup-*.dump' -mtime -1
 tail -n 1 /opt/backups/postgres/restore-drills.log
+ssh <username>@<backup-host> 'find ~/backups/<project> -name "backup-*.dump" -mtime -1'
 ```
 
-Expected: the cron line, at least one dump younger than a day, and a drill line from this quarter.
+Expected: the cron line, at least one dump younger than a day on both hosts, and a drill line from this quarter.

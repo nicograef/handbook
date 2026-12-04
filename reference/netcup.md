@@ -85,7 +85,7 @@ Whether `customScript` runs as root at first boot is unverified.
 | --- | --- |
 | A snapshot lives on netcup's storage beside the server | A loss on netcup's side takes server and snapshot together |
 | A running database snapshots crash-consistent | The restored database replays its WAL like after a power cut |
-| A snapshot fits the step back before risky host work | Backups are the dumps of [backup-restore.md](../guides/backup-restore.md) |
+| A snapshot fits the step back before risky host work | Backups are the dumps of [backup-restore.md](../guides/backup-restore.md), which share the server's fate until copied off the host. |
 
 ## DNS records
 
