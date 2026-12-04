@@ -1,5 +1,9 @@
 # Stack Conventions
 
+## All stacks
+
+Domain code imports no HTTP or database package; a feature imports only itself and shared code.
+
 ## Node/TypeScript
 
 Run the current Active LTS, and move within a month of a new LTS. Node executes `.ts` files directly:
@@ -104,7 +108,7 @@ CI's setup-uv reads it with `resolution-strategy: lowest`, so CI runs the floor;
 Commit `uv.lock`. CI runs `uv sync --locked`, which fails when the lock is out of sync with
 `pyproject.toml`. The image runs `uv sync --frozen`: it installs the lock as is, unchecked.
 
-Dev tools live in the `dev` dependency group: `pytest`, `ruff`, `ty`. Nothing is installed globally,
+Dev tools live in the `dev` dependency group: `pytest`, `ruff`, `ty`, `import-linter`. Nothing is installed globally,
 so a fresh checkout and CI run the same versions.
 
 Lint, type and test config: [pyproject-tools.toml](../templates/pyproject-tools.toml); `make check` runs it.
@@ -112,13 +116,9 @@ Every Python repo appends the fragment, however small.
 
 The fragment's `exclude-newer` holds back uploads younger than three days; `exclude-newer-package` exempts a named security fix.
 
-A project test under `tests/` enforces what ruff cannot check:
+[test_structure.py](../templates/test_structure.py) holds what ruff cannot check.
 
-- A module holds at most 1,000 lines. The test lists each larger module with its size; it may only shrink.
-- A def or class name has at least 3 characters.
-
-A package's `__init__.py` is its public interface: re-exports and `__all__`.
-The implementation lives in `_private.py` modules beside it.
+A package's `__init__.py` is its interface; `lint-imports` fails an import of another package's `_private` module.
 
 Tests follow the [global test rule](../claude/global.md#tests). CI runs pytest with `--durations=10`:
 the slowest tests show in every log, as a report, never a gate.
