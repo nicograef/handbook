@@ -96,6 +96,8 @@ is_release_tag "$TARGET_TAG" || \
 
 # App images share the app image's path up to its last hyphen; a mixed set would deploy two releases.
 APP_PREFIX="${TARGET_IMAGE%:*}"
+[[ "${APP_PREFIX##*/}" == *-* ]] || \
+  error "$APP_SERVICE image '$TARGET_IMAGE' is not named <project>-<service>, so the other app images cannot be told apart."
 APP_PREFIX="${APP_PREFIX%-*}-"
 while read -r service image; do
   [[ "$image" == "$APP_PREFIX"* ]] || continue
