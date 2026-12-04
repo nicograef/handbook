@@ -21,7 +21,7 @@ set -u
 # HOST_CONFIG_PATTERN, read_host_config and host_config_defaults, shared with setup-server.sh.
 # shellcheck source=scripts/lib/host-config.sh
 . "$(dirname "${BASH_SOURCE[0]}")/lib/host-config.sh"
-HOST_CONFIG_FILE="${HOST_CONFIG_FILE:-/etc/handbook-host.env}"  # where a run records the keys above; a fixture dry run points it elsewhere
+HOST_CONFIG_FILE="${HOST_CONFIG_FILE:-/etc/handbook-host.env}"  # where a run records the keys above
 read_host_config "$HOST_CONFIG_FILE"
 
 # ── Configuration ────────────────────────────────────────────────────────────

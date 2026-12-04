@@ -4,10 +4,10 @@ Set up the verified daily backup of a deployed stack, restore a dump, and prove 
 
 ## Prerequisites
 
-- The stack passes [deploy.md#verify](deploy.md#verify): a clone under `/opt/<project>`, owned by the deploy user.
+- The stack passes [deploy.md#verify](deploy.md#verify): a clone under `/opt/<project>`, owned by `<username>`.
 - Its `.env` sets `COMPOSE_FILE`, so plain `docker compose` targets the production stack.
 - The backup runs without `BACKUP_PING_URL`; [monitoring.md](monitoring.md) adds that heartbeat later.
-- Every command runs as the deploy user in the clone:
+- Every command runs as `<username>` in the clone:
 
 ```bash
 cd /opt/<project>
@@ -17,13 +17,13 @@ cd /opt/<project>
 
 [backup-postgres.sh](../templates/backup-postgres.sh) takes, verifies and prunes the dumps; its header lists each step and setting.
 
-1. **Create the backup directory**, owned by the deploy user:
+1. **Create the backup directory**, owned by `<username>`:
 
    ```bash
    sudo install -d -o "$USER" -g "$USER" -m 0700 /opt/backups/postgres
    ```
 
-   Expected: `ls -ld /opt/backups/postgres` shows `drwx------` and the deploy user as owner.
+   Expected: `ls -ld /opt/backups/postgres` shows `drwx------` and `<username>` as owner.
 
 2. **Take one backup by hand:**
 
@@ -33,7 +33,7 @@ cd /opt/<project>
 
    Expected: `Verified backup written: /opt/backups/postgres/backup-<timestamp>.dump`, then `Backup complete`.
 
-3. **Schedule it daily at 03:00.** Open the deploy user's crontab with `crontab -e`, not root's, and add:
+3. **Schedule it daily at 03:00.** Open the crontab of `<username>` with `crontab -e`, not root's, and add:
 
    ```bash
    0 3 * * * /opt/<project>/scripts/backup-postgres.sh >> /opt/backups/postgres/backup.log 2>&1

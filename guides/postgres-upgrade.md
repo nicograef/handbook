@@ -7,7 +7,7 @@ The old volume stays untouched as the fallback until the new version has proven 
 
 ## Prerequisites
 
-- The stack passes [deploy.md#verify](deploy.md#verify): a clone under `/opt/<project>`, owned by the deploy user.
+- The stack passes [deploy.md#verify](deploy.md#verify): a clone under `/opt/<project>`, owned by `<username>`.
 - The [Daily backup](backup-restore.md#daily-backup) runs, so `scripts/backup-postgres.sh` and `/opt/backups/postgres` exist.
 - A maintenance window that ends before 03:00, when the backup cron runs: the backend is down from the dump until the final deploy.
 
@@ -42,7 +42,7 @@ The old volume stays untouched as the fallback until the new version has proven 
 
 ## Upgrade on the server
 
-Run each step as the deploy user in `/opt/<project>`.
+Run each step as `<username>` in `/opt/<project>`.
 
 1. **Stop the backend and take a verified dump:**
 

@@ -5,7 +5,7 @@ For that key the server runs one fixed command, never a shell, and the command a
 
 ## Prerequisites
 
-- A server provisioned per [provision-server.md](provision-server.md), with SSH as `<user>` and `sudo`.
+- A server provisioned per [provision-server.md](provision-server.md), with SSH as `<username>` and `sudo`.
 - report-health at `/usr/local/bin/report-health`, as provisioning installs it, for the `checks` request.
 - The sysstat record provisioning keeps ([linux-services.md](../reference/linux-services.md#resource-usage)), for the `history` request.
 - Your own login key behind a passphrase; [Why each client option](#why-each-client-option) says why.
@@ -33,7 +33,7 @@ For that key the server runs one fixed command, never a shell, and the command a
 2. **Allow the one root command** the report needs. With `sudo -n`, a missing rule fails at once instead of prompting.
 
    ```bash
-   echo '<user> ALL=(root) NOPASSWD: /usr/local/bin/report-health --check-only' > /tmp/<command>.sudoers
+   echo '<username> ALL=(root) NOPASSWD: /usr/local/bin/report-health --check-only' > /tmp/<command>.sudoers
    sudo visudo -cf /tmp/<command>.sudoers
    sudo install -m 440 -o root -g root /tmp/<command>.sudoers /etc/sudoers.d/<command>
    rm /tmp/<command>.sudoers

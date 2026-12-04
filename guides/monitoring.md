@@ -8,7 +8,7 @@ On-host history and a read-only report: [linux-services.md](../reference/linux-s
 
 - The stack passes [deploy.md#verify](deploy.md#verify), with its clone and `.env` under `/opt/<project>`.
 - The daily backup cron installed per [backup-restore.md#daily-backup](backup-restore.md#daily-backup).
-- SSH access as the deploy user, with `sudo` for `/etc/default/report-health` and `/etc/report-health.d/`.
+- SSH access as `<username>`, with `sudo` for `/etc/default/report-health` and `/etc/report-health.d/`.
 - A Better Stack account on the free plan, with email alerts and optionally Slack configured once.
 - Free plan room: the stack uses 1 monitor and 2 heartbeats, of 10 each.
 
@@ -112,7 +112,7 @@ The same shape fits the other host checks worth a page:
 
 ## Verify
 
-Fire every heartbeat once by hand, as the deploy user:
+Fire every heartbeat once by hand, as `<username>`:
 
 ```bash
 cd /opt/<project>

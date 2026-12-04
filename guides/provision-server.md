@@ -20,8 +20,8 @@ also use placeholders not in that block:
 
 The script runs as root over SSH.
 
-1. **Install the image with root key access.** In the netcup image dialog, pick your SSH key.
-   Leave **Create additional user** off, so the key goes to root.
+1. **Make root reachable by your SSH key.** On netcup, for example, pick your key in the image dialog.
+   Leave **Create additional user** off there, so the key goes to root.
 
    Expected: `ssh root@<host> true` succeeds without a password prompt.
 
@@ -60,7 +60,7 @@ netcup images ship a generated name such as `v2202510308862394466`, which the pr
 ## Install tmux and the CLI tools
 
 Without bat, eza, fd-find or fzf, their aliases in
-[dotfiles/.bash_aliases](../dotfiles/.bash_aliases) stay inactive. All ship in Debian 13 `main`.
+[dotfiles/.bash_aliases](../dotfiles/.bash_aliases) stay inactive.
 
 1. **Log in as `<username>` and install them:**
 
@@ -114,5 +114,3 @@ scripts/netcup.sh firewall-get <server>
 | `hello-world` | Prints the Docker confirmation message; a host with `INSTALL_DOCKER=false` skips it |
 | `ssh root@<host>` | `Permission denied (publickey)` |
 | netcup `firewall-get` | The netcup default policies, then the user policy; `"consistent": true` |
-
-On Debian the stock `50unattended-upgrades` origins include the `label=Debian` stable point releases.

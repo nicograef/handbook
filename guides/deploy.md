@@ -79,10 +79,6 @@ The server builds nothing and never pulls on a schedule; a deploy is the only mo
 The `migrate` service applies pending migrations before `backend` starts.
 `postgres` uses a major-series tag; the edge image's `caddy` base is pinned exactly.
 
-**Distributed self-hosted product run by third parties:** the version lives in the operator's `.env`.
-Images are exact pins, including `postgres`, bumped by Dependabot.
-The product ships its own update script with a downgrade guard, replacing `make prod-deploy`.
-
 1. **Bump every app image tag** in `docker-compose.prod.yml` on your machine, then commit and push. `prod-init.sh` refuses a mixed set.
    Expected: `git log -1 --stat` names `docker-compose.prod.yml`.
 
