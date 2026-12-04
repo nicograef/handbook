@@ -50,9 +50,7 @@ Source: [Development containers](https://code.claude.com/docs/en/devcontainer).
 +    "source=claude-code-config-${devcontainerId},target=/home/vscode/.claude,type=volume",
 +    "source=<handbook>,target=<handbook>,type=bind,readonly",
 +    "source=<handbook>/claude/global.md,target=/home/vscode/.claude/CLAUDE.md,type=bind,readonly",
-+    "source=<handbook>/claude/statusline.sh,target=/home/vscode/.claude/statusline.sh,type=bind,readonly",
-+    "source=<handbook>/plugin/scripts/agent-bus.sh,target=/home/vscode/.claude/agent-bus.sh,type=bind,readonly",
-+    "source=<handbook>/plugin/scripts/check-agents.sh,target=/home/vscode/.claude/check-agents.sh,type=bind,readonly"
++    "source=<handbook>/claude/statusline.sh,target=/home/vscode/.claude/statusline.sh,type=bind,readonly"
 +  ],
 +  "containerEnv": { "CLAUDE_CONFIG_DIR": "/home/vscode/.claude" },
 ```
@@ -61,7 +59,7 @@ Expected: `devcontainer up --workspace-folder .` builds the container without er
 
 - The volume keeps the login and the bypass acceptance across rebuilds; `CLAUDE_CONFIG_DIR` puts `.claude.json` in it too.
 - The handbook mounts at its host path, the marketplace path the settings name. The skills' links into `claude/` resolve there.
-- The four file mounts are the `.claude` rows of `scripts/install-dotfiles.sh --check`, except `settings.json`, which `--settings` loads on every start.
+- The two file mounts are the `.claude` rows of `scripts/install-dotfiles.sh --check`, except `settings.json`, which `--settings` loads on every start.
 - The plugin's PreToolUse hook blocks every Bash command while its git guard is missing or failing.
 
 ## Snapshot what the host runs
