@@ -18,10 +18,11 @@
 #   7. Blocks mutating stash, --autostash on pull or rebase, reset --hard, whole-tree checkout,
 #      restore or clean -f, and worktree remove --force. Single-path discards pass.
 #   8. Runs gitleaks git on every other commit, at the top level of the repo of -C, --git-dir,
-#      --work-tree, cd, pushd or the payload cwd. A cd inside a subshell or substitution
-#      stays there. It scans the staged diff. -a or paths add tracked changes; an earlier git add also
+#      --work-tree, GIT_DIR, GIT_WORK_TREE, cd, pushd or the payload cwd. A cd inside a subshell
+#      or substitution stays there. cd -, any other cd form or an exported GIT_DIR makes the repo
+#      unknown. It scans the staged diff. -a or paths add tracked changes; an earlier git add also
 #      untracked files, and an earlier git add -f the ignored files it names.
-#   9. Blocks the commit when gitleaks is absent or fails, or the repo path is not literal.
+#   9. Blocks the commit when gitleaks is absent or fails, or its repo is unknown, not literal or not a repo.
 #
 # Catches accidental misuse, not evasion; aliases, scripts and interpreters stay outside it.
 
@@ -249,7 +250,12 @@ gitcmd() { # gitcmd <base> <segment>
   si=-1
   read -ra words <<< "$2"
   for ((i = 0; i < ${#words[@]}; i++)); do
-    [[ "${words[i]}" =~ (^|/)git$ ]] && break
+    w="${words[i]}"
+    [[ "$w" =~ (^|/)git$ ]] && break
+    case "$w" in
+      GIT_DIR=*) v="$(resolve "$base" "$(dec "${w#*=}")")"; gdir="${v%/.git}" ;;
+      GIT_WORK_TREE=*) gdir="$(resolve "$base" "$(dec "${w#*=}")")" ;;
+    esac
   done
   for ((i++; i < ${#words[@]}; i++)); do
     w="${words[i]}"
@@ -398,6 +404,7 @@ leaks() { # leaks <repo> [--staged]
 # Scans what the commit can contain. Hook time precedes the whole Bash call, so an earlier
 # git add has not run yet: a scratch index with untracked files as intent-to-add covers it.
 scan() { # scan <repo> <wide> <added>
+  [[ "$1" != \?* ]] || unscanned "its repo is unknown after cd -, a cd the guard cannot read, or GIT_DIR"
   [[ "$1" != *'$'* ]] || unscanned "repo path $1 is not literal"
   command -v "$GITLEAKS" >/dev/null 2>&1 || unscanned "gitleaks not found"
   local top
@@ -426,28 +433,39 @@ stack=()
 pd=()
 fdir=()
 fpath=()
-for seg in "${lines[@]:1}"; do
+gitenv=false
+for ((n = 1; n < ${#lines[@]}; n++)); do
+  seg="${lines[n]}"
   case "$seg" in
     '%{') stack+=("$dir"); continue ;;
     '%}') if ((${#stack[@]})); then dir="${stack[-1]}"; unset 'stack[-1]'; fi; continue ;;
   esac
   if [[ "$seg" =~ ^[[:space:]]*cd(([[:space:]]+-[LPe@]+)*|[[:space:]]+--)([[:space:]]+([^[:space:]]+))?[[:space:]]*$ ]]; then
     target="$(dec "${BASH_REMATCH[4]:-~}")"
-    [[ "$target" == "-" ]] || dir="$(resolve "$dir" "$target")"
+    if [[ "$target" == - || "${lines[n + 1]:-}" == '%{' ]]; then dir="?"; else dir="$(resolve "$dir" "$target")"; fi
     continue
   fi
   if [[ "$seg" =~ ^[[:space:]]*pushd([[:space:]]+--)?[[:space:]]+([^-+[:space:]][^[:space:]]*)[[:space:]]*$ ]]; then
     pd+=("$dir")
     dir="$(resolve "$dir" "$(dec "${BASH_REMATCH[2]}")")"
+    [[ "${lines[n + 1]:-}" != '%{' ]] || dir="?"
     continue
   fi
   if [[ "$seg" =~ ^[[:space:]]*popd[[:space:]]*$ ]]; then
     if ((${#pd[@]})); then dir="${pd[-1]}"; unset 'pd[-1]'; fi
     continue
   fi
+  # Any other cd, pushd or popd form, with a redirection or a flag, leaves the directory unknown.
+  if [[ "$seg" =~ ^[[:space:]]*(cd|pushd|popd)([[:space:]]|$) ]]; then
+    dir="?"
+    continue
+  fi
   low="${seg,,}"
   [[ "$low" =~ git_config_(parameters|count|key_[0-9]+|value_[0-9]+)= ]] && env_cfg+=" $low"
-  [[ "$seg" =~ $g ]] || continue
+  if [[ ! "$seg" =~ $g ]]; then
+    [[ "$seg" =~ (^|[[:space:]])GIT_(DIR|WORK_TREE)= ]] && gitenv=true
+    continue
+  fi
   ctx="$low$env_cfg"
   hooks_off=false
   [[ "$ctx" =~ $hooks_path ]] && hooks_off=true
@@ -475,6 +493,7 @@ for seg in "${lines[@]:1}"; do
       exit 2
     fi
     commit_scope "$dir" "$seg"
+    ! $gitenv || cdir="?"
     scan "$cdir" "$wide" "$added"
   fi
 done

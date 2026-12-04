@@ -41,6 +41,8 @@ else
 fi
 [[ -e "$BROKEN" ]] && { echo "FTL stub failure" >&2; exit 1; }
 [[ -e "$LEAK" ]] || exit 0
+# A leak file that names a repo leaks only there.
+[[ ! -s "$LEAK" || "\$(cat "$LEAK")" == "\$src" ]] || exit 0
 echo "Finding:     aws_access_key_id = REDACTED"
 echo "File:        creds.txt"
 exit 42
@@ -288,6 +290,23 @@ run "cd $FIX/nonrepo && git commit -m x"
 unscanned "commit outside a git repo"
 run "cd \`echo $FIX/nonrepo\` && git commit -m x"
 unscanned "cd to a backtick substitution"
+# A cd the guard cannot read leaves the repo unknown instead of scanning the wrong one.
+for cmd in "cd $FIX/other 2>/dev/null && git commit -m x" "pushd $FIX/other >/dev/null && git commit -m x" \
+  "cd $FIX/other; cd $WORK; cd -; git commit -m x" "export GIT_DIR=$FIX/other/.git; git commit -m x"; do
+  run "$cmd"
+  unscanned "$cmd"
+done
+HOME="$WORK" run "cd \`echo $FIX/other\` && git commit -m x"
+unscanned "cd to a backtick substitution with a repo at ~"
+# GIT_DIR and GIT_WORK_TREE before git name the repo the scan covers.
+echo "$FIX/other" > "$LEAK"
+run "GIT_DIR=$FIX/other/.git GIT_WORK_TREE=$FIX/other git commit -m x"
+if [[ "$rc" -eq 2 ]] && grep -q 'gitleaks found secrets' "$ERR"; then
+  log "GIT_DIR and GIT_WORK_TREE -> scans their repo"
+else
+  fail "GIT_DIR: expected the leak in $FIX/other to block, got $rc: $(cat "$CALLS")"
+fi
+rm "$LEAK"
 
 # 10. A payload that is not JSON is checked as the command itself.
 rc=0
