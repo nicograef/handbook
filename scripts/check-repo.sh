@@ -548,6 +548,16 @@ check_compose() {
   done < <(tracked 'templates/docker-compose*.yml')
 }
 
+# actionlint_skip <stage> <reason>: a notice locally, where the Stop hook runs these stages and no daemon
+# or no image offline must not fail every turn; a failure in CI, so CI never skips actionlint.
+actionlint_skip() {
+  if [[ -n "${CI:-}" ]]; then
+    log "$1: $2; CI must run actionlint"
+  else
+    printf 'check-repo: %s: %s; actionlint skipped\n' "$1" "$2" >&2
+  fi
+}
+
 # actionlint_ready <stage>: sets ACTIONLINT_IMAGE from templates/Makefile; returns 1 when actionlint cannot run.
 actionlint_ready() {
   ACTIONLINT_IMAGE="$(sed -n 's/^ACTIONLINT_IMAGE := //p' templates/Makefile)"
@@ -555,14 +565,13 @@ actionlint_ready() {
     log "templates/Makefile sets no ACTIONLINT_IMAGE"
     return 1
   fi
-  # The Stop hook runs these stages too: no daemon, or no image offline, must not fail every turn.
   if ! command -v docker >/dev/null 2>&1 || ! docker info >/dev/null 2>&1; then
-    printf 'check-repo: %s: docker daemon not reachable; actionlint skipped\n' "$1" >&2
+    actionlint_skip "$1" "docker daemon not reachable"
     return 1
   fi
   if ! docker image inspect "$ACTIONLINT_IMAGE" >/dev/null 2>&1 \
      && ! docker pull -q "$ACTIONLINT_IMAGE" >/dev/null 2>&1; then
-    printf 'check-repo: %s: %s not cached and not pullable; actionlint skipped\n' "$1" "$ACTIONLINT_IMAGE" >&2
+    actionlint_skip "$1" "$ACTIONLINT_IMAGE not cached and not pullable"
     return 1
   fi
 }
