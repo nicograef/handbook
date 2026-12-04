@@ -1,5 +1,5 @@
 {
-  "description": "Fail closed: a missing or failing git guard blocks the Bash call (exit 2). SessionStart, the Python check and the implement-plan skill's Stop hook warn instead (exit 1) when their script is missing, since exit 2 on Stop would trap the session.",
+  "description": "Fail closed: a missing or failing git guard blocks the Bash call (exit 2). The Python check and the implement-plan skill's Stop hook warn instead (exit 1) when their script is missing, since exit 2 on Stop would trap the session.",
   "hooks": {
     "PreToolUse": [
       {
@@ -30,16 +30,6 @@
           {
             "type": "command",
             "command": "jq -c '{t:(now|todate),cwd,tool:.tool_name,cmd:(.tool_input.command // .tool_input.file_path // \"\"),reason}' >> \"$HOME/.claude/denials.log\" 2>/dev/null; exit 0"
-          }
-        ]
-      }
-    ],
-    "SessionStart": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "b=\"${CLAUDE_PLUGIN_ROOT}/scripts/agent-bus.sh\"; [ -x \"$b\" ] || { echo \"agent-bus: $b is missing or not executable; peers are not listed\" >&2; exit 1; }; exec \"$b\" hook session-start"
           }
         ]
       }
