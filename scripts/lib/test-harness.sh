@@ -14,7 +14,7 @@ harness_exit() {
   local rc=$? name
   name="$(basename "$0" .sh)"
   cleanup || FAILED=1
-  rm -rf "$FIX"
+  rm -rf "$FIX" || FAILED=1
   if [[ "$rc" -ne 0 ]]; then
     printf '\033[1;31m%s: FAILED\033[0m\n' "$name" >&2
     exit "$rc"

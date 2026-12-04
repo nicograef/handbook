@@ -186,7 +186,7 @@ prose_scan() {
     }
 
     END { flushpara(); checkblock() }
-  ' "$file"
+  ' < "$file"
 }
 
 # history_scan prints the history words of file $1, code blanked so line numbers hold.
@@ -196,7 +196,7 @@ history_scan() {
     /^[[:space:]]*```/ { fence = !fence; print ""; next }
     fence { print ""; next }
     { gsub(/`[^`]*`/, ""); print }
-  ' "$1" | { grep -noiP "$HISTORY_RE" || true; } | while IFS= read -r hit; do
+  ' < "$1" | { grep -noiP "$HISTORY_RE" || true; } | while IFS= read -r hit; do
     printf '%s:%s: history word "%s"; state the current state\n' "$1" "${hit%%:*}" "${hit#*:}"
   done
 }

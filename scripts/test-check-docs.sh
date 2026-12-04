@@ -11,11 +11,11 @@ CHECK="$REPO_ROOT/plugin/scripts/check-docs.sh"
 # words <n>: a sentence of n words.
 words() { printf 'Word %.0s' $(seq "$1"); printf 'end.\n'; }
 
-# expect <name> <exit code> <output pattern or empty for none> <file content>
+# expect <name> <exit code> <output pattern or empty for none> <file content> [file name]
 expect() {
-  local name="$1" want="$2" pattern="$3" rc=0 out
-  printf '%s' "$4" >"$FIX/doc.md"
-  out="$(cd "$FIX" && "$CHECK" doc.md)" || rc=$?
+  local name="$1" want="$2" pattern="$3" file="${5:-doc.md}" rc=0 out
+  printf '%s' "$4" >"$FIX/$file"
+  out="$(cd "$FIX" && "$CHECK" "$file" </dev/null)" || rc=$?
   if [[ "$rc" -ne "$want" ]]; then
     fail "$name: expected exit $want, got $rc: $out"
   elif [[ -n "$pattern" ]] && ! grep -qE "$pattern" <<<"$out"; then
@@ -34,3 +34,4 @@ expect "fenced code" 0 '' $'```bash\n'"$(words 30)"$'\n```\n'
 expect "inline code" 0 '' "Run \`$(words 30)\` now."$'\n'
 expect "previously" 1 '^doc\.md:1: history word "previously"; state the current state$' $'It previously ran.\n'
 expect "is used to" 0 '' $'The flag is used to skip it.\n'
+expect "awk-assignment file name" 1 '^x=y\.md:1: sentence of 21 words' "$(words 20)" 'x=y.md'
