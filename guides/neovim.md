@@ -33,7 +33,8 @@ Eleven plugins on the built-in `vim.pack`; everything else is a Neovim built-in.
 - Completion is `vim.lsp.completion` with autotrigger.
 - Diagnostic messages show at the end of their line.
 - `<leader>cf` and every save format the buffer. ruff and gopls format where they attach; both also sort imports.
-- Elsewhere prettier formats JSON, YAML, Markdown, CSS, HTML, TypeScript and JavaScript, unsaved buffers included.
+- Elsewhere the nearest `node_modules/.bin/prettier` formats JSON, YAML, Markdown, CSS, HTML, TypeScript and JavaScript.
+- A `package.json` without prettier above the file means no formatting. Outside any Node project, the global prettier runs, unsaved buffers included.
 - oxlint comes from the project's `node_modules` and attaches only where the project configures it.
 
 `setup-dev-machine.sh` installs Neovim, the language servers, `xclip` and a Nerd Font: [dev-machine.md](dev-machine.md).

@@ -365,19 +365,32 @@ local function organize_imports(client, buf)
 end
 
 -- The formatting servers win where they attach: ruff for Python, gopls for Go.
--- Elsewhere prettier formats these filetypes, unsaved buffers included.
+-- Elsewhere the nearest node_modules/.bin/prettier formats these filetypes. A package.json above
+-- without one formats nothing; outside any Node project the global prettier runs, unsaved buffers included.
 local formatters = { 'ruff', 'gopls' }
 local prettier_parser = {
   json = 'json', jsonc = 'jsonc', yaml = 'yaml', markdown = 'markdown', css = 'css', html = 'html',
   typescript = 'typescript', typescriptreact = 'typescript', javascript = 'babel', javascriptreact = 'babel',
 }
 
-local function prettier(buf)
+-- prettier_bin returns the prettier for the buffer, or nil when none applies.
+local function prettier_bin(buf)
+  local name = vim.api.nvim_buf_get_name(buf)
+  local dir = name ~= '' and vim.fs.dirname(name) or vim.fn.getcwd()
+  for d in vim.fs.parents(dir .. '/.') do
+    local bin = d .. '/node_modules/.bin/prettier'
+    if vim.fn.executable(bin) == 1 then return bin end
+  end
+  if vim.fs.root(dir, 'package.json') then return nil end
+  if vim.fn.executable('prettier') == 1 then return 'prettier' end
+end
+
+local function prettier(buf, bin)
   local name = vim.api.nvim_buf_get_name(buf)
   -- With a path prettier reads .prettierrc and .editorconfig; an unsaved buffer gets the bare parser.
   local args = name ~= '' and { '--stdin-filepath', name } or { '--parser', prettier_parser[vim.bo[buf].filetype] }
   local lines = vim.api.nvim_buf_get_lines(buf, 0, -1, false)
-  local res = vim.system({ 'prettier', unpack(args) }, { stdin = table.concat(lines, '\n') .. '\n' }):wait()
+  local res = vim.system({ bin, unpack(args) }, { stdin = table.concat(lines, '\n') .. '\n' }):wait()
   if res.code ~= 0 then return vim.notify('prettier: ' .. vim.trim(res.stderr), vim.log.levels.ERROR) end
   local out = vim.split(res.stdout, '\n', { plain = true })
   if out[#out] == '' then table.remove(out) end
@@ -387,7 +400,7 @@ local function prettier(buf)
   vim.fn.winrestview(view)
 end
 
--- Save calls this quietly: a filetype nothing formats, or a missing prettier, is not an error there.
+-- Save calls this quietly: a filetype nothing formats, or no prettier, is not an error there.
 local function format(buf, quiet)
   for _, client in ipairs(vim.lsp.get_clients({ bufnr = buf })) do
     if vim.list_contains(formatters, client.name) then
@@ -396,12 +409,13 @@ local function format(buf, quiet)
     end
   end
   local ft = vim.bo[buf].filetype
+  local bin = prettier_parser[ft] and prettier_bin(buf)
   if not prettier_parser[ft] then
     if not quiet then vim.notify('No formatter for filetype "' .. ft .. '"', vim.log.levels.WARN) end
-  elseif vim.fn.executable('prettier') == 0 then
-    if not quiet then vim.notify('prettier is not installed', vim.log.levels.ERROR) end
+  elseif not bin then
+    if not quiet then vim.notify('No prettier for this file', vim.log.levels.ERROR) end
   else
-    prettier(buf)
+    prettier(buf, bin)
   end
 end
 
