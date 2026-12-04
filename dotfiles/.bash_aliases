@@ -1,11 +1,11 @@
 # shellcheck shell=bash
-if command -v nvim >/dev/null; then EDITOR=nvim; else EDITOR=nano; fi
-export EDITOR VISUAL="$EDITOR"
 # pipx, npm and the Claude installer put tools in ~/.local/bin; go install builds into ~/go/bin.
 for _p in "$HOME/.local/bin" "$HOME/go/bin"; do
   case ":$PATH:" in *":$_p:"*) ;; *) PATH="$_p:$PATH" ;; esac
 done
 unset _p
+if command -v nvim >/dev/null; then EDITOR=nvim; else EDITOR=nano; fi
+export EDITOR VISUAL="$EDITOR"
 # Go from go.dev's tarball, as on Debian.
 if [ -d /usr/local/go/bin ] && [[ ":$PATH:" != *":/usr/local/go/bin:"* ]]; then PATH="$PATH:/usr/local/go/bin"; fi
 
