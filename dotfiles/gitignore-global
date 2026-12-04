@@ -1,4 +1,5 @@
-# Global ignore — OS, editor and tooling junk. Project-specific rules stay in the repo.
+# Global ignore — OS, editor and tooling junk, env files, logs and Claude runtime state.
+# Project-specific rules stay in the repo.
 # Linked to ~/.config/git/ignore, git's default global ignore path, by scripts/install-dotfiles.sh.
 .DS_Store
 Thumbs.db
