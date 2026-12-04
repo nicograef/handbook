@@ -179,4 +179,4 @@ tail -n 1 /opt/backups/postgres/restore-drills.log
 ssh <username>@<backup-host> 'find ~/backups/<project> -name "backup-*.dump" -mtime -1'
 ```
 
-Expected: the cron line, at least one dump younger than a day on both hosts, and a drill line from this quarter.
+Expected: the cron line and a drill line from this quarter. Both hosts hold a dump younger than a day.
