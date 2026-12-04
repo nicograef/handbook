@@ -100,13 +100,10 @@ Start every project with `uv init --package --python <version>`. It writes `pypr
 `.python-version` and the `src/<package>/` layout, so no layout is invented by hand.
 
 `.python-version` is the interpreter pin; uv reads it locally and in CI. `requires-python` is the floor.
-The `Dockerfile.python` base tag repeats the pin literally.
 
 Set a uv floor with `[tool.uv] required-version = ">=<version>"` in `pyproject.toml`. uv refuses to run below it.
-CI's setup-uv reads it with `resolution-strategy: lowest`, so CI runs the floor; the base tag repeats it.
 
-Commit `uv.lock`. CI runs `uv sync --locked`, which fails when the lock is out of sync with
-`pyproject.toml`. The image runs `uv sync --frozen`: it installs the lock as is, unchecked.
+Commit `uv.lock`. CI and the image run `uv sync --locked`, which fails on a lock out of sync with `pyproject.toml`.
 
 Dev tools live in the `dev` dependency group: `pytest`, `ruff`, `ty`, `import-linter`. Nothing is installed globally,
 so a fresh checkout and CI run the same versions.
@@ -120,16 +117,15 @@ The fragment's `exclude-newer` holds back uploads younger than three days; `excl
 
 A package's `__init__.py` is its interface; `lint-imports` fails an import of another package's `_private` module.
 
-Tests follow the [global test rule](../claude/global.md#tests). CI runs pytest with `--durations=10`:
-the slowest tests show in every log, as a report, never a gate.
+Tests follow the [global test rule](../claude/global.md#tests).
+
+Modules pass frozen dataclasses; pydantic validates at the wire and on file input.
 
 Type-check with ty, not mypy; ty does not report missing annotations, ruff `ANN` does.
 
 `uv.lock` pins pytest, so new strictness options arrive only with a bump.
 
 `addopts` deselects the opt-in marker, so the gate stays offline by default.
-
-`uv audit` is a preview feature and prints an experimental warning; its output may change.
 
 ## Go
 
