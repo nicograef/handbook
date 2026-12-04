@@ -65,6 +65,8 @@ A web app on a fresh server chains Fresh server, Deploy (which schedules the bac
 | [templates/oxlintrc.json](templates/oxlintrc.json) | oxlint rule set: categories, type-aware rules, caps, shared-folder imports; copied to `frontend/.oxlintrc.json` |
 | [templates/frontend-structure.test.ts](templates/frontend-structure.test.ts) | React structure test: no feature imports a sibling feature; copied to `frontend/src/test/` |
 | [templates/pre-push.sh](templates/pre-push.sh) | git pre-push hook: runs `make push-gate`; linked by `make hooks` |
+| [templates/areas](templates/areas) | Path map of the check areas `make check` and CI read; `scripts/areas` |
+| [templates/changed-areas.sh](templates/changed-areas.sh) | Prints the areas of `scripts/areas` a change touches; `scripts/changed-areas.sh` |
 | [templates/dependabot.yml](templates/dependabot.yml)             | Dependabot config (monthly, one grouped PR per ecosystem)                                               |
 
 ## Server
@@ -121,6 +123,7 @@ A web app on a fresh server chains Fresh server, Deploy (which schedules the bac
 | `.claude/rules/`                                                         | Per-directory conventions, loaded by path                                                                                          |
 | [scripts/check-repo.sh](scripts/check-repo.sh)                           | Repo self-check; `make check`; `make test` runs the fixture tests                                                                  |
 | [plugin/scripts/check-docs.sh](plugin/scripts/check-docs.sh)             | Prose caps and history-word scan for Markdown paths; `check-repo.sh` calls it                                                      |
+| [scripts/test-changed-areas.sh](scripts/test-changed-areas.sh) | Fixture test for `changed-areas.sh` and the `areas` template |
 | [scripts/test-check-docs.sh](scripts/test-check-docs.sh)                 | Fixture test for `check-docs.sh`                                                                                                   |
 | [scripts/test-git-guard.sh](scripts/test-git-guard.sh)                   | Fixture test for `git-guard.sh`                                                                                                    |
 | [scripts/test-py-check.sh](scripts/test-py-check.sh)                     | Fixture test for `py-check.sh`                                                                                                     |
