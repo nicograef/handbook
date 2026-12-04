@@ -104,6 +104,8 @@ be-audit:      ## Backend: known vulnerabilities in uv.lock
 # >>> stack: go
 # .PHONY: check-backend be-audit be-integration
 # check-all: be-audit
+# # sqlc diff reads the schema, so a migration runs the Go gate, as backend-ci does in CI.
+# check-database: check-backend
 #
 # check-backend: ## Backend: Go gate (toolchain, build tags, modules, generated code, vet, lint and format, build, tests)
 # 	cd $(BACKEND_DIR) && ! grep -q '^toolchain ' go.mod || { echo 'go.mod has a toolchain line: run go get toolchain@none'; exit 1; }
@@ -127,7 +129,9 @@ be-audit:      ## Backend: known vulnerabilities in uv.lock
 # >>> stack: database
 .PHONY: check-database
 
-check-database: check-backend ## Database: the backend gate, which reads the schema (Go: sqlc diff)
+# Migrations need Postgres: CI's backend-integration-tests and upgrade-path jobs apply them.
+check-database: ## Database: the Go gate on a Go backend; migrations run in CI
+	@echo "check-database: CI's backend-integration-tests and upgrade-path jobs apply the migrations"
 # <<< stack: database
 
 # >>> stack: frontend
