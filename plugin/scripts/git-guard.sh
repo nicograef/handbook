@@ -21,8 +21,8 @@
 #      push refspec or mirror override, or a core.hooksPath override. Abbreviated long options count.
 #   5. Blocks commits with -n, --no-verify or a core.hooksPath override.
 #   6. Blocks an alias from -c or GIT_CONFIG_*, and git config writes of core.hooksPath,
-#      alias.*, remote.*.push, remote.*.mirror or clean.requireForce.
-#   7. Blocks mutating stash, --autostash on pull or rebase, reset --hard, checkout -f, switch -f
+#      alias.*, remote.*.push, remote.*.mirror, clean.requireForce, rebase.autoStash or merge.autoStash.
+#   7. Blocks mutating stash, --autostash or an autoStash key on pull, rebase or merge, reset --hard, checkout -f, switch -f
 #      or --discard-changes, clean -f or under -c/GIT_CONFIG_*, worktree remove --force, and reset
 #      with a non-literal argument. A checkout or restore passes only when every path is a plain
 #      relative path strictly below its effective base, inside that repo and no repo root;
@@ -358,7 +358,7 @@ forced_add() { # forced_add <base> <segment>
 }
 
 # True when a git config call writes a key that disables hooks, defines an alias, forces a push
-# or lets clean delete without -f.
+# lets clean delete without -f, or turns on autostash.
 config_write() { # config_write <segment>
   local w i n=0 key=""
   gitcmd . "${1,,}"
@@ -374,7 +374,7 @@ config_write() { # config_write <segment>
       *) ((n++)) || key="$(dec "$w")" ;;
     esac
   done
-  ((n >= 2)) && [[ "$key" =~ ^(core\.hookspath|alias\..+|remote\..+\.(push|mirror)|clean\.requireforce)$ ]]
+  ((n >= 2)) && [[ "$key" =~ ^(core\.hookspath|alias\..+|remote\..+\.(push|mirror)|clean\.requireforce|(rebase|merge)\.autostash)$ ]]
 }
 
 # True when a word after the subcommand matches the regex.
@@ -438,8 +438,12 @@ hazard() { # hazard <base> <segment>
       [[ "${words[si + 1]:-}" =~ ^(list|show|create)$ ]] ||
         why='Blocked: git stash hides work. Commit instead, or compare against HEAD in git worktree add --detach ../<repo>-wt/base HEAD.'
       ;;
-    pull | rebase)
-      ! has '^--autos(t[a-z]*)?$' || why='Blocked: --autostash stashes work. Commit first, then pull or rebase.' ;;
+    # rebase.autoStash and merge.autoStash from -c or GIT_CONFIG_* stash like --autostash.
+    pull | rebase | merge)
+      if has '^--autos(t[a-z]*)?$' || [[ "$ctx" =~ (rebase|merge)\.autostash ]]; then
+        why='Blocked: --autostash or autoStash stashes work. Commit first, then pull, rebase or merge.'
+      fi
+      ;;
     reset)
       if has '^--h(a(rd?)?)?$' || has "$nonlit_re"; then
         why='Blocked: git reset --hard or a non-literal reset argument discards work. Commit, then git revert.'
@@ -709,7 +713,7 @@ for ((n = 1; n < ${#lines[@]}; n++)); do
   hooks_off=false
   [[ "$ctx" =~ $hooks_path ]] && hooks_off=true
   if config_write "$seg"; then
-    echo 'Blocked: git config may not write core.hooksPath, alias.*, remote.*.push, remote.*.mirror or clean.requireForce.' >&2
+    echo 'Blocked: git config may not write core.hooksPath, alias.*, remote.*.push, remote.*.mirror, clean.requireForce or an autoStash key.' >&2
     exit 2
   fi
   if [[ "$ctx" =~ $alias_cfg ]]; then
