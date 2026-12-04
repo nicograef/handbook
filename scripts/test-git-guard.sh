@@ -238,19 +238,22 @@ if grep -q 'creds.txt' "$ERR"; then log "finding -> summary on stderr"; else fai
 expect 2 "gitleaks finding inside a wrapper" "bash -c 'git commit -m x'"
 rm "$LEAK"
 
-# 9. A broken or absent gitleaks warns and allows.
+# 9. A broken or absent gitleaks blocks the commit.
+unscanned() { # unscanned <label>
+  if [[ "$rc" -eq 2 ]] && grep -q 'commit not scanned' "$ERR"; then
+    log "$1 -> block"
+  else
+    fail "$1: expected exit 2 with 'commit not scanned', got $rc: $(cat "$ERR")"
+  fi
+}
 touch "$BROKEN"
-expect 0 "gitleaks failure" 'git commit -m x'
-if grep -q 'gitleaks failed' "$ERR"; then log "failure -> warning"; else fail "failure: no warning: $(cat "$ERR")"; fi
+run 'git commit -m x'
+unscanned "gitleaks failure"
 rm "$BROKEN"
 rc=0
 jq -n '{tool_input: {command: "git commit -m x"}, cwd: "/tmp"}' |
   GITLEAKS=gitleaks-absent bash "$GUARD" 2> "$ERR" || rc=$?
-if [[ "$rc" -eq 0 ]] && grep -q 'gitleaks not found' "$ERR"; then
-  log "gitleaks absent -> warning, allow"
-else
-  fail "gitleaks absent: rc $rc, stderr: $(cat "$ERR")"
-fi
+unscanned "gitleaks absent"
 
 # 10. A payload that is not JSON is checked as the command itself.
 rc=0

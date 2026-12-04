@@ -19,7 +19,7 @@
 #      --work-tree, cd, pushd or the payload cwd. A cd inside a subshell or substitution
 #      stays there. It scans the staged diff. -a or paths add tracked changes; an earlier git add also
 #      untracked files, and an earlier git add -f the ignored files it names.
-#   8. Without gitleaks it warns on stderr and allows.
+#   8. Blocks the commit when gitleaks is absent or fails, or the repo path is not literal.
 
 set -euo pipefail
 
@@ -336,6 +336,13 @@ config_write() { # config_write <segment>
   ((n >= 2)) && [[ "$key" =~ ^(core\.hookspath|alias\..+|remote\..+\.(push|mirror))$ ]]
 }
 
+# Blocks a commit the guard cannot scan.
+unscanned() { # unscanned <cause> [output]
+  printf 'git-guard: commit not scanned (%s). Install the pinned gitleaks with scripts/setup-dev-machine.sh, or commit in a call of its own from a literal repo path.\n' "$1" >&2
+  [[ -z "${2:-}" ]] || printf '%s\n' "$2" >&2
+  exit 2
+}
+
 # Scans the git diff of the repo, or with --staged its staged diff; a finding blocks.
 leaks() { # leaks <repo> [--staged]
   local out rc=0
@@ -345,17 +352,14 @@ leaks() { # leaks <repo> [--staged]
     printf 'Blocked: gitleaks found secrets in this commit.\n%s\n' "$out" >&2
     exit 2
   elif [[ "$rc" -ne 0 ]]; then
-    printf 'git-guard: gitleaks failed (exit %s); commit not scanned.\n%s\n' "$rc" "$out" >&2
+    unscanned "gitleaks failed with exit $rc" "$out"
   fi
 }
 
 # Scans what the commit can contain. Hook time precedes the whole Bash call, so an earlier
 # git add has not run yet: a scratch index with untracked files as intent-to-add covers it.
 scan() { # scan <repo> <wide> <added>
-  if ! command -v "$GITLEAKS" >/dev/null 2>&1; then
-    echo "git-guard: gitleaks not found; this commit is not scanned for secrets." >&2
-    return 0
-  fi
+  command -v "$GITLEAKS" >/dev/null 2>&1 || unscanned "gitleaks not found"
   local top
   # gitleaks git scans only the diff under the path it gets, so a subdirectory would hide the rest.
   top="$(git -C "$1" rev-parse --show-toplevel 2>/dev/null)" || top="$1"
