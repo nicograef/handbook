@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# test-dockerfiles.sh – build and health-check the three Dockerfile templates
+# test-dockerfiles.sh – build and health-check the Dockerfile templates, the edge image with and without a frontend
 
 set -euo pipefail
 
@@ -15,7 +15,7 @@ NODE_MAJOR="${NODE_MAJOR:-26}"
 . "$(dirname "${BASH_SOURCE[0]}")/lib/test-harness.sh"
 
 TEMPLATES="$REPO_ROOT/templates"
-STACKS=(go python edge)
+STACKS=(go python edge edge-nofrontend)
 
 cleanup() {
   local s
@@ -41,7 +41,13 @@ fill() {
 }
 
 # dockerfile prints where stack $1's Dockerfile sits in its stub, the build context.
-dockerfile() { if [[ "$1" == edge ]]; then echo reverse-proxy/Dockerfile; else echo Dockerfile; fi; }
+dockerfile() { if [[ "$1" == edge* ]]; then echo reverse-proxy/Dockerfile; else echo Dockerfile; fi; }
+
+# template prints the template file of stack $1; edge-nofrontend is the edge template without its frontend blocks.
+template() { echo "$TEMPLATES/Dockerfile.${1%-nofrontend}"; }
+
+# drop_frontend deletes the `stack: frontend` blocks of file $1 in place, as the runbook does on a row without one.
+drop_frontend() { sed -i '/# >>> stack: frontend$/,/# <<< stack: frontend$/d' "$1"; }
 
 # build_image prints the image of Dockerfile $1's first FROM, its build stage.
 build_image() { awk '/^FROM / { print $2; exit }' "$1"; }
@@ -121,8 +127,15 @@ PY
   cp "$TEMPLATES/.dockerignore" "$d/"
 }
 
-# stub_edge pins the newest pnpm through packageManager, as the new-project runbook pins the host's.
+# edge_caddyfile writes the stub's Caddyfile into stub dir $1.
 # The http:// site addresses keep Caddy off ACME, so the probes below speak plain HTTP.
+edge_caddyfile() {
+  sed -e 's|^www\.example\.com {|http://www.localhost {|' -e 's|^example\.com {|http://localhost {|' \
+    "$TEMPLATES/Caddyfile" >"$1/reverse-proxy/Caddyfile"
+  cp "$TEMPLATES/edge.dockerignore" "$1/reverse-proxy/Dockerfile.dockerignore"
+}
+
+# stub_edge pins the newest pnpm through packageManager, as the new-project runbook pins the host's.
 stub_edge() {
   local d="$FIX/edge"
   mkdir -p "$d/frontend"
@@ -139,9 +152,12 @@ JSON
   # shellcheck disable=SC2016 # $(pnpm --version) expands in the container
   lock "$d/frontend" "$1" 'npm install -g pnpm && npm pkg set packageManager="pnpm@$(pnpm --version)" && pnpm install --lockfile-only' \
     package.json pnpm-lock.yaml
-  sed -e 's|^www\.example\.com {|http://www.localhost {|' -e 's|^example\.com {|http://localhost {|' \
-    "$TEMPLATES/Caddyfile" >"$d/reverse-proxy/Caddyfile"
-  cp "$TEMPLATES/edge.dockerignore" "$d/reverse-proxy/Dockerfile.dockerignore"
+  edge_caddyfile "$d"
+}
+
+stub_edge_nofrontend() {
+  edge_caddyfile "$FIX/edge-nofrontend"
+  drop_frontend "$FIX/edge-nofrontend/reverse-proxy/Caddyfile"
 }
 
 # expect fails unless GET path $2 in container $1 answers with status $3 and a header line
@@ -193,9 +209,10 @@ check_stack() {
   local s="$1" d="$FIX/$1" f
   f="$d/$(dockerfile "$s")"
   mkdir -p "$(dirname "$f")"
-  fill "$TEMPLATES/Dockerfile.$s" "$f"
+  fill "$(template "$s")" "$f"
+  [[ "$s" != *-nofrontend ]] || drop_frontend "$f"
   log "$s: stub"
-  "stub_$s" "$(build_image "$f")"
+  "stub_${s//-/_}" "$(build_image "$f")"
   log "$s: build"
   docker build --pull --progress=plain -f "$f" -t "$PREFIX-$s:test" "$d"
   log "$s: run"
