@@ -23,6 +23,8 @@ Header, then `set -euo pipefail`:
 #   1. ...
 ```
 
+- A script an operator runs lists its steps under `What it does`; a test or lib keeps the one-line description. The header is the one exception to the global comment rule.
+
 - Idempotent; configurable values as env-var defaults at the top (`VAR="${VAR:-default}"`); pre-flight checks before anything destructive.
 - File name lowercase with hyphens, verb first for a one-shot task (`backup-postgres.sh`), noun for a tool or hook (`agent-bus.sh`); executable (`chmod +x`).
 
