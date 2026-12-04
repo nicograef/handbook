@@ -111,11 +111,12 @@ A React repository skips [Copy the production files](#copy-the-production-files)
 
 ## Copy the production files
 
-1. Copy the Caddy production stack, the env template, the deploy scripts and the release workflow, and set your domain. The edge image bakes in the Caddyfile and the SPA build. Expected: `grep -c example.com reverse-proxy/Caddyfile` prints `0`, and `docker compose -f docker-compose.prod.yml config --services` lists `postgres`, `backend` and `reverse-proxy`.
+1. Copy the Caddy production stack, the env template, the deploy scripts and the release workflow, and set your domain. The edge image bakes in the Caddyfile and the SPA build. Expected: `grep -c example.com reverse-proxy/Caddyfile` prints `0`, and `docker compose -f docker-compose.prod.yml config --services` lists `postgres`, `migrate`, `backend` and `reverse-proxy`.
    ```bash
    cp "$HANDBOOK"/templates/{docker-compose.prod.yml,.env.example} . && cp "$HANDBOOK"/templates/{prod-init.sh,backup-postgres.sh} scripts/ && cp "$HANDBOOK/templates/release.yml" .github/workflows/
    mkdir -p reverse-proxy && cp "$HANDBOOK/templates/Caddyfile" reverse-proxy/Caddyfile && sed -i 's/example\.com/<domain>/g' reverse-proxy/Caddyfile
    cp "$HANDBOOK/templates/Dockerfile.edge" reverse-proxy/Dockerfile && cp "$HANDBOOK/templates/edge.dockerignore" reverse-proxy/Dockerfile.dockerignore
+   cp "$HANDBOOK/templates/Dockerfile.migrate" database/Dockerfile
    ```
    The production Compose template pins the app images at `v0.1.0`. Push that as the first release tag, or bump the pins to it first, as [deploy.md#update](deploy.md#update) does.
 

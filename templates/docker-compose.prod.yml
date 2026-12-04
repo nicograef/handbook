@@ -44,6 +44,31 @@ services:
           memory: 1G
           cpus: "2.0"
 
+  # ── Migrations ──
+  # One-shot: applies pending migrations, then exits; backend starts only after it succeeds.
+  # Dockerfile: database/Dockerfile.
+  migrate:
+    image: ghcr.io/<owner>/<project>-migrate:v0.1.0
+    restart: "no"
+    logging: *default-logging
+    entrypoint:
+      - migrate
+      - -path
+      - /migrations
+      - -database
+      - postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable
+    command: ["up"]
+    networks:
+      - db-network
+    depends_on:
+      postgres:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+          cpus: "0.5"
+
   # ── Backend ──
   # The release tag is the deploy version: bump it in git, never float on `latest`.
   # scripts/prod-init.sh reads it here and refuses a downgrade.
@@ -62,6 +87,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     # The image's HEALTHCHECK probes /api/health with a tool the image ships; `up --wait` polls it
     # after every deploy. Dockerfile: backend/Dockerfile.
     deploy:

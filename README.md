@@ -95,6 +95,7 @@ A web app on a fresh server chains Fresh server, Deploy (which schedules the bac
 | [templates/Caddyfile](templates/Caddyfile)                               | Caddy site config: www redirect, security headers, API proxy, SPA fallback and cache headers; copied as `reverse-proxy/Caddyfile` |
 | [templates/Dockerfile.edge](templates/Dockerfile.edge)                   | Edge image: Caddy with the Caddyfile and the pnpm-built SPA baked in, with a HEALTHCHECK; copied as `reverse-proxy/Dockerfile`    |
 | [templates/edge.dockerignore](templates/edge.dockerignore)               | Allowlist for the edge image's repo-root build context; copied as `reverse-proxy/Dockerfile.dockerignore`                         |
+| [templates/Dockerfile.migrate](templates/Dockerfile.migrate) | Release-tagged golang-migrate image with the project's migrations; copied as `database/Dockerfile` |
 
 ## Agents
 

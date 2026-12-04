@@ -65,7 +65,7 @@ Run every step on the server as `<username>`, logged in with `ssh <username>@<ho
    docker run --rm "$(docker compose config --images | grep -- '-edge:')" grep -c '<domain>' /etc/caddy/Caddyfile   # 3 or more
    ```
 
-7. **Deploy the release.** The [prod-init.sh](../templates/prod-init.sh) header lists every check and step it runs. Expected: the last lines read `Deployed v<X.Y.Z> — https://<domain>`, exit 0.
+7. **Deploy the release.** The [prod-init.sh](../templates/prod-init.sh) header lists every check and step it runs. The `migrate` service applies pending migrations before `backend` starts. Expected: the last lines read `Deployed v<X.Y.Z> — https://<domain>`, exit 0.
 
    ```bash
    DOMAIN=<domain> make prod-deploy
@@ -76,6 +76,7 @@ Run every step on the server as `<username>`, logged in with `ssh <username>@<ho
 ## Update
 
 The server builds nothing and never pulls on a schedule; a deploy is the only moment images change.
+The `migrate` service applies pending migrations before `backend` starts.
 `postgres` uses a major-series tag; the edge image's `caddy` base is pinned exactly.
 
 **Distributed self-hosted product run by third parties:** the version lives in the operator's `.env`.
