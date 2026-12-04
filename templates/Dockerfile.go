@@ -7,14 +7,10 @@
 # The image sets GOTOOLCHAIN=local, so a patch tag would refuse the module once `go get` raises the directive.
 FROM golang:<go-minor>-alpine AS build
 WORKDIR /src
-
-# Dependencies alone, keyed on the two files that pin them: a source edit rebuilds nothing here.
-COPY go.mod go.sum ./
-RUN --mount=type=cache,target=/go/pkg/mod \
-    go mod download
-
-# CGO_ENABLED=0 links statically, so the binary needs no libc from the runtime image.
 COPY . .
+
+# A separate `go mod download` would also fetch the module trees of the go.mod tool directives.
+# CGO_ENABLED=0 links statically, so the binary needs no libc from the runtime image.
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
     CGO_ENABLED=0 go build -trimpath -ldflags="-s" -o /out/app ./cmd/<name>
