@@ -21,17 +21,62 @@ linters:
     - nilerr
     - nolintlint
     - forbidigo
+    - depguard
+    - cyclop
+    - gocognit
+    - funlen
+    - exhaustive
+    - noctx
+    - sqlclosecheck
+    - rowserrcheck
+    - containedctx
+    - fatcontext
+    - iface
+    - modernize
+    - gomoddirectives
+    - godox
   settings:
+    depguard:
+      rules:
+        domain-core:
+          list-mode: lax
+          files:
+            - "**/internal/*/*.go"
+            - "!**/internal/app/**"
+            - "!**/internal/config/**"
+          deny:
+            - pkg: net/http
+              desc: "domain core: HTTP lives in the domain's httpapi package"
+            - pkg: github.com/jackc/pgx
+              desc: "domain core: SQL lives in the domain's postgres package"
+            - pkg: database/sql
+              desc: "domain core: SQL lives in the domain's postgres package"
+    cyclop:
+      max-complexity: 15
+    gocognit:
+      min-complexity: 20
+    funlen:
+      lines: -1
+      statements: 50
+    nolintlint:
+      require-explanation: true
+      require-specific: true
     gosec:
+      config:
+        global:
+          nosec: true
       excludes:
         - G115 # integer-conversion overflow: false positives on bounded casts
-    forbidigo:
-      # Layer guard: forbid a call that bypasses a business rule, and name the call that enforces it.
-      # The pattern matches the selector as written in source (s.store.GetOrder), without parentheses.
-      # Leave analyze-types unset: it rewrites the matched text to <package>.<Interface>.<Method>.
-      forbid:
-        - pattern: '\.store\.<Method>$'
-          msg: call <Service>.<Method> instead; it enforces <rule>
+    exhaustive:
+      # An ignored member stands as an explicit empty case.
+      default-signifies-exhaustive: false
+    errcheck:
+      check-type-assertions: true
+    iface:
+      enable:
+        - identical
+        - unused
+        - opaque
     gocritic:
       enabled-tags:
         - diagnostic
@@ -39,13 +84,15 @@ linters:
       disabled-checks:
         - hugeParam # passing structs by value is a readability choice, not a bug
         - rangeValCopy
+  exclusions:
+    warn-unused: true
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0
 
 # ── Formatters ───────────────────────────────────────────────────────────────
 # goimports, not gofumpt: gopls applies gofmt and editors organize imports on save, so editor and CI agree.
 formatters:
   enable:
     - goimports
-
-output:
-  sort-order:
-    - file
