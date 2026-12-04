@@ -326,6 +326,8 @@ grep -qsx 'OnCalendar=\*:\*:00' "$dropin" && v=ok || v=FAIL
 verdict "$v" "sysstat every minute" "expected OnCalendar=*:*:00 in $dropin, $([[ $v == ok ]] && echo found || echo 'read none')"
 grep -qsx 'HISTORY=28' /etc/sysstat/sysstat && v=ok || v=FAIL
 verdict "$v" "sysstat history" "expected HISTORY=28 in /etc/sysstat/sysstat, $([[ $v == ok ]] && echo found || echo 'read none')"
+grep -qsx 'ENABLED="true"' /etc/default/sysstat && v=ok || v=FAIL
+verdict "$v" "sysstat enabled" "expected ENABLED=\"true\" in /etc/default/sysstat, $([[ $v == ok ]] && echo found || echo 'read none')"
 
 section "locales"
 lang="$(awk -F= '$1 == "LANG" { gsub(/"/, "", $2); print $2 }' /etc/default/locale 2>/dev/null)"
