@@ -183,12 +183,34 @@ prod-logs:     ## Follow production logs
 
 .PHONY: check-images
 
-# release.yml's matrix is the image list: each entry names a ./ context, then a ./ file.
+# release.yml's matrix is the image list. RELEASE_IMAGES prints "<file> <context>" per include
+# entry, values quoted or not and in either order; it exits 1 on a half entry or on none.
+define RELEASE_IMAGES
+function flush() {
+  if (f != "" && c != "") { print f, c; n++ } else if (f != "" || c != "") bad = 1
+  f = c = ""
+}
+/^ *include:/ { ind = index($$0, "i"); on = 1; next }
+on && !/^ *(#|$$)/ {
+  if (match($$0, /[^ ]/) <= ind) { flush(); on = 0; next }
+  if ($$0 ~ /^ *- /) { flush(); sub(/- /, "  ") }
+  if ($$0 ~ /^ *(context|file):/) {
+    k = $$0; sub(/^ */, "", k); sub(/:.*/, "", k)
+    v = $$0; sub(/^[^:]*: */, "", v); sub(/ +#.*/, "", v); gsub("^[\"" q "]|[\"" q "]$$", "", v)
+    if (k == "file") f = v; else c = v
+  }
+}
+END { flush(); exit bad || n == 0 }
+endef
+export RELEASE_IMAGES
+
 check-images:  ## Prod: build every image release.yml pushes, without pushing (needs Docker)
-	@awk '$$1 == "context:" && $$2 ~ /^\./ { c = $$2 } $$1 == "file:" && $$2 ~ /^\./ { print $$2, c }' .github/workflows/release.yml \
-	  | while read -r file context; do \
-	      echo "docker build -f $$file $$context"; docker build -q -f "$$file" "$$context" >/dev/null || exit 1; \
-	    done
+	@pairs="$$(awk -v q="'" "$$RELEASE_IMAGES" .github/workflows/release.yml)" \
+	  || { echo "check-images: no complete image entry in .github/workflows/release.yml" >&2; exit 1; }; \
+	set -- $$pairs; \
+	while [ $$# -ge 2 ]; do \
+	  echo "docker build -f $$1 $$2"; docker build -q -f "$$1" "$$2" >/dev/null || exit 1; shift 2; \
+	done
 
 .PHONY: prod-release
 

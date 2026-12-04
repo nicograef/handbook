@@ -651,6 +651,36 @@ render_row() {
   (cd "$d" && for s in $2; do sed -i "/# >>> stack: $s\$/,/# <<< stack: $s\$/d" $(ls $BLOCK_FILES 2>/dev/null); done)
 }
 
+# release_images <dir>: runs the Makefile's check-images in <dir> with a docker stub over release.yml shapes.
+# The template and a quoted, reordered entry must build; a half entry, no entry and no file must fail.
+release_images() {
+  local d="$1" shape got
+  local -A want=(
+    [template]=$'./backend/Dockerfile ./backend\n./reverse-proxy/Dockerfile .\n./database/Dockerfile ./database'
+    [quoted]="./b/Dockerfile ./b"
+    [half]=fail [none]=fail [missing]=fail
+  )
+  mkdir -p "$d/bin" "$d/.github/workflows"
+  cp templates/Makefile templates/make-help.awk "$d/"
+  printf '#!/bin/sh\n' >"$d/bin/docker"
+  chmod +x "$d/bin/docker"
+  for shape in template quoted half none missing; do
+    case "$shape" in
+      template) cp templates/release.yml "$d/.github/workflows/release.yml" ;;
+      quoted) printf '%s\n' 'include:' '  - context: "./b"' "    file: './b/Dockerfile'  # b" >"$d/.github/workflows/release.yml" ;;
+      half) printf '%s\n' 'include:' '  - file: ./b/Dockerfile' >"$d/.github/workflows/release.yml" ;;
+      none) printf '%s\n' 'jobs: {}' >"$d/.github/workflows/release.yml" ;;
+      missing) rm "$d/.github/workflows/release.yml" ;;
+    esac
+    if got="$(PATH="$d/bin:$PATH" make -s -C "$d" check-images 2>/dev/null)"; then
+      got="$(sed -n 's/^docker build -f //p' <<<"$got")"
+    else
+      got=fail
+    fi
+    [[ "$got" == "${want[$shape]}" ]] || log "rows: check-images on the $shape release.yml: want '${want[$shape]}', got '$got'"
+  done
+}
+
 ## rows: render every new-project stack row and lint the result
 check_rows() {
   local root row others d s f leftover yaml=true workflows=()
@@ -694,6 +724,7 @@ check_rows() {
   elif actionlint_ready rows; then
     actionlint "$root" "the rendered rows" "${workflows[@]}"
   fi
+  release_images "$root/images"
   if command -v golangci-lint >/dev/null 2>&1; then
     golangci-lint config verify --config templates/golangci.yml || log "rows: templates/golangci.yml fails golangci-lint config verify"
   else
