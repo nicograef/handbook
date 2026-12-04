@@ -547,7 +547,7 @@ check_compose() {
 # actionlint <dir>: runs ACTIONLINT_IMAGE over <dir>/.github/workflows; logs each finding.
 actionlint() {
   local out
-  if ! out="$(docker run --rm --network none -v "$1:/repo:ro" -w /repo "$ACTIONLINT_IMAGE" -no-color 2>&1)"; then
+  if ! out="$(docker run --rm --network none --user "$(id -u):$(id -g)" -v "$1:/repo:ro" -w /repo "$ACTIONLINT_IMAGE" -no-color 2>&1)"; then
     log "actionlint failed on ${2}:"
     printf '%s\n' "$out" >&2
   fi
@@ -568,7 +568,6 @@ check_workflows() {
   # A git project with the templates where a project copies them, so release.yml's ./.github/workflows/ci.yml resolves.
   local stage
   stage="$(mktemp -d)"
-  chmod 755 "$stage"  # the image runs as user guest
   mkdir -p "$stage/.git" "$stage/.github/workflows"
   cp templates/ci.yml templates/release.yml "$stage/.github/workflows/"
   actionlint "$stage" "templates/ci.yml and templates/release.yml"

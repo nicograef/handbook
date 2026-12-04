@@ -70,7 +70,7 @@ check-docs:    ## Docs: prose caps and history words of every Markdown file (nee
 	else echo "check-docs: no handbook clone at $(HANDBOOK); docs scan skipped"; fi
 
 check-ci:      ## CI: actionlint over .github/workflows (needs Docker)
-	docker run --rm -v "$$PWD:/repo:ro" -w /repo $(ACTIONLINT_IMAGE) -color
+	docker run --rm --network none --user "$$(id -u):$$(id -g)" -v "$$PWD:/repo:ro" -w /repo $(ACTIONLINT_IMAGE) -color
 
 # --git-path resolves core.hooksPath and a linked worktree's shared hooks dir. Run it from the
 # main checkout: the link is absolute, and a removed worktree would leave it dangling.
