@@ -179,12 +179,15 @@ expect 2 "abbreviated --pathspec-from-file" 'git checkout --pathspec-from=list.t
 expect 2 "abbreviated --pathspec-from-file on restore" 'git restore --pathspec-f=list.txt'
 expect 2 "quoted brace expansion text as a path" 'git checkout -- "x{a,b}"'
 expect 2 "the repo root reached from -C /" "git -C / checkout -- ${WORK#/}"
-for cmd in 'git rm -f a.txt' 'git rm -rf src' 'git rm --force a.txt' 'git checkout-index -f -a' \
+# shellcheck disable=SC2016 # the guard sees the unexpanded $f
+for cmd in 'git rm -f $f' 'git rm -rf .' 'git rm -f -- :/' 'git checkout-index -f -a' \
   'git checkout-index --force a.txt' 'git read-tree -u --reset HEAD' 'git read-tree -mu HEAD' 'git read-tree -u -m HEAD' \
   'git submodule deinit -f x' 'git submodule deinit --force --all' 'git submodule update --force' 'git submodule update -f'; do
   expect 2 "forced discard: $cmd" "$cmd"
 done
 expect 0 "plain rm" 'git rm a.txt'
+expect 0 "forced rm of plain paths" 'git rm -rf src'
+expect 0 "forced rm in a literal cd chain" "cd $WORK && git rm -qf docs/plans/plan-x.md && grep -rn x . | head"
 expect 0 "read-tree without -u" 'git read-tree --reset HEAD'
 expect 0 "plain submodule update" 'git submodule update --init --recursive'
 expect 2 "clean with clean.requireForce off" 'git -c clean.requireForce=false clean -d'
@@ -344,6 +347,8 @@ scans "set -e; cd $O && git commit -qm x && git merge --ff-only lane/x" "$O"
 scans "cd $O; git commit -qm x" "$O"
 scans "cd $O && git commit -qm x" "$O"
 scans "make check && cd $O && git commit -qm x" "$O"
+expect 0 "a pipeline inside a literal cd chain, then pull --ff-only" \
+  "cd $O && git fetch -q origin && git merge-base --is-ancestor origin/main HEAD && git push -q origin HEAD:main 2>&1 | tail -2 && git push -q origin --delete lane/x && cd $WORK && git status --short | head -3 && git pull -q --ff-only && git log --oneline -1"
 scans 'git commit -qm x && cd sub' "$WORK"
 # shellcheck disable=SC2016 # the guard sees the unexpanded $f
 scans 'for f in a b; do echo $f; done; git commit -qm x' "$WORK"

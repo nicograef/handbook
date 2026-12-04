@@ -26,17 +26,17 @@
 #      alias.*, remote.*.push, remote.*.mirror, clean.requireForce, rebase.autoStash or merge.autoStash.
 #   7. Blocks mutating stash, --autostash or an autoStash key on pull, rebase or merge, reset --hard, checkout -f, switch -f
 #      or --discard-changes, clean -f or under -c/GIT_CONFIG_*, worktree remove --force, reset
-#      with a non-literal argument, rm -f, checkout-index -f, read-tree -u with --reset or -m, and
+#      with a non-literal argument, rm -f of other than plain paths, checkout-index -f, read-tree -u with --reset or -m, and
 #      submodule deinit -f or update --force. A checkout or restore passes only when every path is a plain
 #      relative path strictly below its effective base, inside that repo and no repo root;
 #      restore --staged passes. Long options match by any unambiguous prefix.
-#   8. Places each commit-creating command (commit, commit-tree, merge without --ff-only,
-#      cherry-pick, revert, am, rebase, pull, any --continue) by following literal cd words,
+#   8. Places each commit-creating command (commit, commit-tree, merge or pull unless a final
+#      --ff-only, cherry-pick, revert, am, rebase, any --continue) by following literal cd words,
 #      subshells and child shells (sh -c, sh <<<). A cd after && holds only to the end of its
-#      and-or list. A cd after ||, inside an if, case, loop or brace body, behind a keyword, with
-#      a redirection or a non-literal argument, in a pipeline or background, cd -, pushd or popd
-#      leaves the repo unknown; so do GIT_DIR, GIT_WORK_TREE, GIT_INDEX_FILE and --git-dir.
-#      Unknown blocks it.
+#      and-or list, pipelines included. A cd after ||, inside an if, case, loop or brace body,
+#      behind a keyword, with a redirection or a non-literal argument, in a pipeline or
+#      background, cd -, pushd or popd leaves the repo unknown; so do GIT_DIR, GIT_WORK_TREE,
+#      GIT_INDEX_FILE and --git-dir. Unknown blocks it.
 #      A word before git that is no assignment (timeout, nice, sudo, nohup, flock, find -exec ...)
 #      blocks it, and a checkout, restore, switch, clean, reset, stash, rm, checkout-index or
 #      read-tree too.
@@ -488,7 +488,9 @@ hazard() { # hazard <base> <segment>
       ! $wide || why='Blocked: a whole-tree discard loses work. Commit, then git revert; single-path discards stay allowed.'
       ;;
     rm | checkout-index | read-tree | submodule)
-      if { [[ "${words[si]}" =~ ^(rm|checkout-index)$ ]] && has "$force"; } ||
+      # A forced rm of plain paths inside the repo removes only those files.
+      if { [[ "${words[si]}" == rm ]] && has "$force" && ! plain_args; } ||
+        { [[ "${words[si]}" == checkout-index ]] && has "$force"; } ||
         { [[ "${words[si]}" == read-tree ]] && has '^-[A-Za-z]*u[A-Za-z]*$' &&
           { has '^--reset$' || has '^-[A-Za-z]*m[A-Za-z]*$'; }; } ||
         { [[ "${words[si]}" == submodule && "${words[si + 1]:-}" =~ ^(deinit|update)$ ]] && has "$force"; }; then
@@ -518,14 +520,14 @@ notliteral() { # notliteral <cause>
   exit 2
 }
 
-# True when a git segment creates a commit: commit, commit-tree, merge without --ff-only,
+# True when a git segment creates a commit: commit, commit-tree, merge or pull without --ff-only,
 # cherry-pick, revert, am, rebase, pull, or any --continue.
 creates_commit() { # creates_commit <base> <segment>
   local w
   gitcmd "$1" "$2"
   ((si >= 0)) || return 1
   # The last of --ff-only, --ff and --no-ff wins; only a final --ff-only creates no commit.
-  if [[ "${words[si]}" == merge ]]; then
+  if [[ "${words[si]}" == merge || "${words[si]}" == pull ]]; then
     local ff=""
     for w in "${words[@]:si+1}"; do
       if abbr "$w" --ff-only 6; then ff=only; elif [[ "$w" == --ff || "$w" == --no-ff ]]; then ff="$w"; fi
@@ -728,14 +730,15 @@ for ((n = 1; n < ${#lines[@]}; n++)); do
       ;;
     '%}' | '%>') if ((${#stack[@]})); then dir="${stack[-1]}"; unset 'stack[-1]'; fi; continue ;;
   esac
-  # sep is the && or || that joins this command to the one before, if any.
+  # sep is the &&, || or | that joins this command to the one before, if any.
   sep=""
   for ((m = n - 1; m > 0; m--)); do
     [[ "${lines[m]}" =~ ^[[:space:]]*$ || "${lines[m]}" == '%{' ]] || break
   done
-  [[ "${lines[m]}" != %[NO] ]] || sep="${lines[m]}"
-  # A cd that was not first in its and-or list may not have run once that list ends.
-  if $pending && [[ "$sep" != %N ]]; then dir="?"; pending=false; fi
+  [[ "${lines[m]}" != %[NOP] ]] || sep="${lines[m]}"
+  # A cd that was not first in its and-or list may not have run once that list ends; a
+  # pipeline stays inside the list.
+  if $pending && [[ "$sep" != %[NP] ]]; then dir="?"; pending=false; fi
   read -ra ws <<< "$seg"
   pre=0
   envrepo=false
