@@ -180,7 +180,6 @@
   },
   "outputStyle": "Proactive",
   "feedbackDrafts": "off",
-  "effortLevel": "high",
   "modelSettings": {
     "claude-opus-5-5": {
       "effortLevel": "medium"
@@ -196,12 +195,9 @@
   "tui": "fullscreen",
   "skipWorkflowUsageWarning": true,
   "theme": "custom:nico:catppuccin",
-  "preferredNotifChannel": "auto",
   "fileCheckpointingEnabled": false,
   "showTurnDuration": true,
   "remoteControlAtStartup": false,
-  "inputNeededNotifEnabled": true,
-  "agentPushNotifEnabled": true,
   "autoMode": {
     "environment": [
       "$defaults",
