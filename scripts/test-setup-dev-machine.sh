@@ -772,5 +772,3 @@ else fail "piped --yes: rc $rc: $(grep -E "$human" "$CALLS")"; fi
 # Every claude call ran with stdin from /dev/null: under sudo's pty a tty stdin stops it on SIGTTOU.
 if [[ -s "$FIX/claude-stdin" ]] && ! grep -qvx /dev/null "$FIX/claude-stdin"; then log "claude calls -> stdin /dev/null"
 else fail "claude calls with another stdin: $(sort -u "$FIX/claude-stdin" 2>/dev/null)"; fi
-
-finish

@@ -168,4 +168,3 @@ if [[ -f "$BUS/peers/$A.json" ]]; then PASS=$((PASS + 1)); else fail "live entry
 # ── Result ──────────────────────────────────────────────────────────────────
 
 log "$PASS assertions passed"
-finish

@@ -112,6 +112,4 @@ log "a missing root exits 1"
 if run_status "$FIX/missing"; then
   fail "missing root exited 0"
 fi
-grep -qF "pushed and clean" "$OUT" && fail "missing root reported clean"
-
-finish
+if grep -qF "pushed and clean" "$OUT"; then fail "missing root reported clean"; fi

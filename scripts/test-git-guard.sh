@@ -304,5 +304,3 @@ nojq() { # nojq <expected stderr> <label> <PATH>
 }
 nojq 'jq not found' "jq missing" "$FIX/nojq"
 nojq 'jq failed' "jq fails" "$FIX/badjq:$PATH"
-
-finish

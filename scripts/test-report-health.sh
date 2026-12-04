@@ -248,5 +248,3 @@ for args in "--bogus" "--check-only extra"; do
   run $args
   expect_no_ping 2 "argument '$args'"
 done
-
-finish

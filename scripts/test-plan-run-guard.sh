@@ -207,5 +207,3 @@ if [[ "$rc" -eq 0 && "$(jq -r '.decision' <<< "$out" 2>/dev/null)" == "block" ]]
 else
   fail "hook command, guard present: rc $rc, out '$out'"
 fi
-
-finish

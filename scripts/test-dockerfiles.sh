@@ -237,4 +237,3 @@ if ((${#UNHEALTHY[@]})); then
 else
   log "all ${#STACKS[@]} images healthy: ${STACKS[*]}"
 fi
-finish

@@ -66,5 +66,3 @@ printf 'frame\t(unclosed\n' >"$FIX/bad.txt"
 code=0
 PATTERNS="$FIX/bad.txt" bash "$CHECK" "$FIX/clean" >/dev/null 2>&1 || code=$?
 if [[ "$code" -eq 2 ]]; then log "invalid pattern -> exit 2"; else fail "invalid pattern: expected exit 2, got $code"; fi
-
-finish

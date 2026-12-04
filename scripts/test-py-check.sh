@@ -63,5 +63,3 @@ rm "$PROJ/.venv/bin/ty"
 expect "missing ty, type marker" 0 "$PROJ/src/pkg/types.py"
 calls="$(cat "$FIX/calls")"
 [[ "$calls" == $'ruff ran\nruff ran' ]] || fail "missing ty: expected ruff only, got: $calls"
-
-finish
