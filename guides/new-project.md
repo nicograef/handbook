@@ -60,7 +60,7 @@ A React repository skips [Copy the production files](#copy-the-production-files)
 
 1. Copy the editor, Claude Code, git and make files, and install the pre-push hook. Expected: `make help` prints the DEVELOPER and PRODUCTION sections, and `.git/hooks/pre-push` links to `scripts/pre-push.sh`.
    ```bash
-   HANDBOOK=<handbook>
+   export HANDBOOK=<handbook>
    cp "$HANDBOOK"/templates/{.editorconfig,.gitignore,Makefile} . && mkdir -p .vscode .claude scripts
    cp "$HANDBOOK/templates/vscode-settings.json" .vscode/settings.json && cp "$HANDBOOK/templates/make-help.awk" scripts/ && cp "$HANDBOOK/templates/claude-settings.json" .claude/settings.json   # the hook formats each edited Go or frontend file
    cp "$HANDBOOK/templates/pre-push.sh" scripts/ && make hooks
