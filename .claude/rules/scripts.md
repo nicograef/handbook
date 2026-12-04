@@ -1,5 +1,4 @@
 ---
-description: "Conventions for bash scripts and config templates in scripts/, templates/ and the plugin."
 paths:
   - "scripts/**"
   - "templates/**"

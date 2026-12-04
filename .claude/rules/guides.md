@@ -1,5 +1,4 @@
 ---
-description: "Conventions for guides in guides/ and reference pages in reference/."
 paths:
   - "guides/**"
   - "reference/**"

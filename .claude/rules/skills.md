@@ -1,5 +1,4 @@
 ---
-description: "Conventions for skills in plugin/skills/."
 paths: "plugin/skills/**"
 ---
 
