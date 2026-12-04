@@ -9,7 +9,9 @@ set -euo pipefail
 GUARD="$REPO_ROOT/plugin/scripts/git-guard.sh"
 
 WORK="$FIX/work"
-mkdir -p "$WORK/sub" "$FIX/other" "$FIX/my repo" "$FIX/bin"
+mkdir -p "$WORK/sub" "$FIX/other" "$FIX/my repo" "$FIX/bin" "$FIX/nonrepo"
+git -C "$FIX/other" init -q
+git -C "$FIX/my repo" init -q
 # A repo with a staged, then edited file, an untracked file and an ignored one.
 git -C "$WORK" init -q
 printf 'ignored.txt\n' > "$WORK/.gitignore"
@@ -282,6 +284,10 @@ unscanned "gitleaks absent"
 # shellcheck disable=SC2016 # the guard sees the unexpanded $R
 run 'R=/tmp/x; cd $R && git commit -qm x'
 unscanned "repo path through a variable"
+run "cd $FIX/nonrepo && git commit -m x"
+unscanned "commit outside a git repo"
+run "cd \`echo $FIX/nonrepo\` && git commit -m x"
+unscanned "cd to a backtick substitution"
 
 # 10. A payload that is not JSON is checked as the command itself.
 rc=0

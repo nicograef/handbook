@@ -402,7 +402,7 @@ scan() { # scan <repo> <wide> <added>
   command -v "$GITLEAKS" >/dev/null 2>&1 || unscanned "gitleaks not found"
   local top
   # gitleaks git scans only the diff under the path it gets, so a subdirectory would hide the rest.
-  top="$(git -C "$1" rev-parse --show-toplevel 2>/dev/null)" || top="$1"
+  top="$(git -C "$1" rev-parse --show-toplevel 2>/dev/null)" || unscanned "$1 is not a git repo"
   leaks "$top" --staged
   if [[ "$3" == true ]]; then
     local index k
