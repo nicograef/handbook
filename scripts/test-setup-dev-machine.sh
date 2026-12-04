@@ -122,7 +122,9 @@ case "$name" in
         fi ;;
       "auth login"|"auth refresh")
         touch "$S/ghauth"
+        # $S/refuseremove: the user declines the browser approval for dropping scopes.
         if [[ "${*: -2:1}" == --remove-scopes ]]; then
+          [[ -f "$S/refuseremove" ]] && exit 1
           grep -vxF -f <(tr , '\n' <<<"${*: -1}") "$S/scopes" > "$S/scopes.new" || true; mv "$S/scopes.new" "$S/scopes"
         else tr , '\n' <<<"${*: -1}" >> "$S/scopes"; fi ;;
       "ssh-key list")
@@ -495,6 +497,32 @@ for scopes in 'read:public_key read:ssh_signing_key' 'admin:public_key admin:ssh
     log "token with $scopes -> GitHub keys ok, no refresh"
   else fail "token with $scopes: rc $rc: $(cat "$OUT")"; fi
 done
+
+# 5k. A write scope held before the run: WRONG with its removal command; an upload adds and drops
+#     only the other write scope, and the held one stays.
+printf 'repo\nwrite:public_key\nread:ssh_signing_key\n' > "$STATE/scopes"
+grep -v signing "$STATE/keys" > "$STATE/keys.auth" && mv "$STATE/keys.auth" "$STATE/keys"
+run '' --check
+if [[ "$rc" -eq 1 ]] && grep -qE '^WRONG +GitHub keys +gh login keeps write:public_key; drop it with: gh auth refresh -h github.com --remove-scopes write:public_key; signing key$' "$OUT"; then
+  log "held write scope --check -> WRONG with its removal command"
+else fail "held write scope --check: rc $rc: $(cat "$OUT")"; fi
+run '\n' --yes
+if [[ "$rc" -eq 1 ]] && grep -qx 'gh auth refresh -h github.com -s write:ssh_signing_key' "$CALLS" \
+  && grep -qx 'gh auth refresh -h github.com --remove-scopes write:ssh_signing_key' "$CALLS" \
+  && grep -qx 'write:public_key' "$STATE/scopes" && grep -q 'signing$' "$STATE/keys"; then
+  log "held write scope --yes -> signing key added, only the added scope dropped"
+else fail "held write scope --yes: rc $rc: $(grep '^gh' "$CALLS")"; fi
+
+# 5l. The user declines dropping the write scopes after an upload: the row stays WRONG and names them.
+printf 'repo\nread:public_key\nread:ssh_signing_key\n' > "$STATE/scopes"
+grep -v signing "$STATE/keys" > "$STATE/keys.auth" && mv "$STATE/keys.auth" "$STATE/keys"
+touch "$STATE/refuseremove"
+run '\n' --yes
+if [[ "$rc" -eq 1 ]] && grep -qE '^WRONG +GitHub keys +gh login keeps write:public_key write:ssh_signing_key' "$OUT"; then
+  log "declined scope removal --yes -> WRONG names the kept write scopes"
+else fail "declined scope removal --yes: rc $rc: $(cat "$OUT")"; fi
+rm "$STATE/refuseremove"
+printf 'repo\nread:public_key\nread:ssh_signing_key\n' > "$STATE/scopes"
 
 # 5i. An apt neovim beside the snap: WRONG, kept on an empty answer, removed after a yes.
 touch "$STATE/neovim"

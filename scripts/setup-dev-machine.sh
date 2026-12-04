@@ -516,13 +516,27 @@ fix_sshconfig() {
 
 # missing_scopes — the read scopes the active gh login lacks, space-separated; without them the key list fails.
 # The text status lists every account's scopes, so only the active account's JSON entry counts.
-missing_scopes() {
-  local scopes scope out=""
+active_scopes() {
+  local scopes
   scopes="$(as_user gh auth status --active -h github.com --json hosts \
     --jq '.hosts["github.com"][]? | select(.active) | .scopes // ""' 2>/dev/null || true)"
+  printf '%s' "${scopes//,/ }"
+}
+missing_scopes() {
+  local scopes scope out=""
+  scopes="$(active_scopes)"
   for scope in ${GH_READ_SCOPES//,/ }; do
-    if ! in_list "$scope" "${scopes//,/ }" && ! in_list "write:${scope#read:}" "${scopes//,/ }" \
-      && ! in_list "admin:${scope#read:}" "${scopes//,/ }"; then out+="$scope "; fi
+    if ! in_list "$scope" "$scopes" && ! in_list "write:${scope#read:}" "$scopes" \
+      && ! in_list "admin:${scope#read:}" "$scopes"; then out+="$scope "; fi
+  done
+  printf '%s' "$out"
+}
+# write_scopes — the key write scopes the active gh login holds, space-separated.
+write_scopes() {
+  local scopes scope out=""
+  scopes="$(active_scopes)"
+  for scope in ${GH_WRITE_SCOPES//,/ }; do
+    if in_list "$scope" "$scopes"; then out+="$scope "; fi
   done
   printf '%s' "$out"
 }
@@ -546,25 +560,36 @@ missing_key_types() {
   printf '%s' "$out"
 }
 check_ghkeys() {
-  local missing
+  local missing held
   if [[ ! -f "$KEY.pub" ]]; then flag MISSING "no SSH key"; return; fi
   if ! user_has gh || ! gh_logged_in; then flag MISSING "gh not logged in"; return; fi
+  held="$(write_scopes)" held="${held% }"
+  if [[ -n "$held" ]]; then
+    flag WRONG "gh login keeps $held; drop it with: gh auth refresh -h github.com --remove-scopes ${held// /,}"
+  fi
   missing="$(missing_scopes)"
   if [[ -n "$missing" ]]; then flag WRONG "gh login lacks ${missing% }, so the keys cannot be listed"; return; fi
   if ! missing="$(missing_key_types)"; then flag WRONG "cannot list the GitHub keys: ${missing:-gh failed}"; return; fi
   if [[ -n "$missing" ]]; then flag MISSING "${missing% } key"; fi
 }
 fix_ghkeys() {
-  local type types title=""
+  local type types title="" held scope added=""
   interactive || { printf 'The GitHub keys need a terminal for the key title and the browser approval.\n'; return 1; }
   if [[ -n "$(missing_scopes)" ]]; then as_user gh auth refresh -h github.com -s "$GH_READ_SCOPES"; fi
   if ! types="$(missing_key_types)"; then printf 'Cannot list the GitHub keys: %s\n' "${types:-gh failed}"; return 1; fi
   if [[ -z "$types" ]]; then printf 'GitHub already has both keys.\n'; return 0; fi
   title="$(ask "Key title on GitHub [$(hostname)]:")" || true
   title="${title:-$(hostname)}"
-  # The write scopes live only for the upload, failed or not; the token keeps read access.
-  as_user gh auth refresh -h github.com -s "$GH_WRITE_SCOPES"
-  trap 'as_user gh auth refresh -h github.com --remove-scopes write:public_key,write:ssh_signing_key' EXIT
+  # The write scopes this run adds live only for the upload, failed or not; a held one stays.
+  held="$(write_scopes)"
+  for scope in ${GH_WRITE_SCOPES//,/ }; do
+    if ! in_list "$scope" "$held"; then added+="${added:+,}$scope"; fi
+  done
+  if [[ -n "$added" ]]; then
+    as_user gh auth refresh -h github.com -s "$added"
+    # shellcheck disable=SC2064 # added expands now: the function's locals are gone when the trap fires
+    trap "as_user gh auth refresh -h github.com --remove-scopes $added" EXIT
+  fi
   for type in $types; do
     as_user gh ssh-key add "$KEY.pub" --type "$type" --title "$title"
   done
