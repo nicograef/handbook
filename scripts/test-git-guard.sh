@@ -1,17 +1,5 @@
 #!/usr/bin/env bash
 # test-git-guard.sh – fixture test for plugin/scripts/git-guard.sh.
-#
-# Usage:
-#   scripts/test-git-guard.sh
-#
-# What it does:
-#   1. Puts a gitleaks stub first on PATH that logs its arguments and reports
-#      a finding while a marker file exists. Under a scratch index it also logs
-#      the paths git diff shows there.
-#   2. Feeds synthetic PreToolUse payloads and asserts block (exit 2) vs allow.
-#   3. Asserts which repo and which diff each commit scan covers.
-#   4. Runs the plugin hook command against a missing and a crashing guard; both block.
-#   5. Runs the guard without jq and with a failing jq; both block.
 
 set -euo pipefail
 

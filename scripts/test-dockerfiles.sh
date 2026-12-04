@@ -1,32 +1,5 @@
 #!/usr/bin/env bash
 # test-dockerfiles.sh – build and health-check the three Dockerfile templates
-#
-# Usage:
-#   scripts/test-dockerfiles.sh
-#   PREFIX=<name> scripts/test-dockerfiles.sh   # prefix for every image and container
-#   NODE_MAJOR=<n> scripts/test-dockerfiles.sh   # test a version bump; also UV_VERSION, PYTHON_VERSION, GO_MINOR
-#
-# What it does:
-#   1. Fills each template's placeholders with the versions below and the stub's names.
-#   2. Writes a minimal stub app per template into a temp dir:
-#      go      standard library only, answers GET /api/health on port 8080
-#      python  `uv init --package` output plus a bare ASGI factory on uvicorn,
-#              the only dependency, same endpoint
-#      edge    a frontend/ SPA with no dependencies, pnpm pinned through
-#              packageManager, whose build writes index.html, a hashed asset,
-#              an icon and a manifest; beside it reverse-proxy/ with the
-#              Caddyfile template, its site addresses swapped for http://localhost
-#   3. Scaffolds and locks each stub inside the first FROM image of its filled
-#      Dockerfile, the build image, with the Go and Python versions it names.
-#   4. Copies the stack's dockerignore template beside the Dockerfile, and
-#      builds the image with the stub as context.
-#   5. Runs each image and waits until `docker inspect` reports it healthy.
-#      The edge image must also answer with the SPA fallback and cache headers
-#      the Caddyfile sets, and the manifest type of the base image.
-#   6. Removes every container and image it created; exits 1 on any failure.
-#
-# Needs only Docker. It pulls base images and resolves lockfiles over the
-# network, so it stays out of `make check`. Run it after every base-image bump.
 
 set -euo pipefail
 

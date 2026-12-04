@@ -1,18 +1,5 @@
 #!/usr/bin/env bash
 # test-agent-bus.sh – fixture test for plugin/scripts/agent-bus.sh
-#
-# Usage:
-#   scripts/test-agent-bus.sh
-#
-# What it does:
-#   1. Builds a throwaway git repo under a temp dir, so no real bus is touched.
-#   2. Drives announce, radar and sweep against it.
-#   3. Feeds synthetic hook payloads to the session-start hook body.
-#   4. Asserts every hook stays silent on malformed input and on events without a body.
-#
-# Liveness is faked with a background process whose command line contains
-# "claude", which is what agent-bus.sh checks. Discovery through
-# `claude agents --json` needs a second real session and is not covered here.
 
 set -euo pipefail
 

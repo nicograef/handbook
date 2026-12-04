@@ -1,13 +1,5 @@
 #!/usr/bin/env bash
 # test-py-check.sh – fixture test for plugin/scripts/py-check.sh.
-#
-# Usage:
-#   scripts/test-py-check.sh
-#
-# What it does:
-#   1. Builds a scratch project under mktemp -d with stub .venv/bin/ruff and ty.
-#      A stub fails when the file holds its marker (LINT_FAIL, TYPE_FAIL), so no real ruff is needed.
-#   2. Feeds synthetic PostToolUse payloads and asserts the exit code and stderr.
 
 set -euo pipefail
 

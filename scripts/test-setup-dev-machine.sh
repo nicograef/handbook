@@ -1,18 +1,5 @@
 #!/usr/bin/env bash
 # test-setup-dev-machine.sh – fixture test for scripts/setup-dev-machine.sh.
-#
-# Usage:
-#   scripts/test-setup-dev-machine.sh
-#
-# What it does:
-#   1. Copies the working tree to a temp clone with an HTTPS origin and an empty home.
-#   2. Puts one logging stub first on PATH for apt, snap, gh, npm, uv, nvim and the rest;
-#      marker files hold the fake machine state, and a tool appears when its fix installs it.
-#   3. Asserts the root guard, then --check, --yes and --check again on a fresh Ubuntu machine.
-#   4. Covers install.sh drift, Ptyxis, gh key scopes and key lists, a broken probe, other distros and server roles.
-#   5. Covers the gitleaks release: its install, a digest mismatch, an outdated binary and the apt package's removal.
-#   6. Repeats on a headless Debian: the Node, Go and Neovim tarballs, their upgrades and failed verifications.
-#   Every --check leaves the fixture's files as they were, and every claude call reads /dev/null.
 
 set -euo pipefail
 

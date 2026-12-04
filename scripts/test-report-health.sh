@@ -1,15 +1,5 @@
 #!/usr/bin/env bash
 # test-report-health.sh – fixture test for scripts/report-health.sh.
-#
-# Usage:
-#   scripts/test-report-health.sh
-#
-# What it does:
-#   1. Puts journalctl and curl stubs first on PATH: journalctl prints a fixture
-#      file, curl logs its arguments and pings nothing.
-#   2. Points every path report-health reads at a temp dir through its env overrides.
-#   3. Asserts the ping form's ping or /fail, exit code and log, without and with drop-ins.
-#   4. Asserts --check-only's lines, its silence on the URL and its exit codes.
 
 set -euo pipefail
 

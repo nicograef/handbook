@@ -1,15 +1,5 @@
 # shellcheck shell=bash
 # test-harness.sh – shared setup and verdict for the scripts/test-*.sh fixture tests
-#
-# Usage (sourced right after set -euo pipefail, never run):
-#   # shellcheck source=scripts/lib/test-harness.sh
-#   . "$(dirname "${BASH_SOURCE[0]}")/lib/test-harness.sh"
-#   ...assertions that call log and fail...
-#
-# What it does:
-#   1. Sets REPO_ROOT and FIX, a temp dir removed on exit after the test's cleanup().
-#   2. Defines log for progress and fail, which marks the test failed.
-#   3. On exit prints the verdict: a test that died exits with its code, one with a fail exits 1.
 
 # shellcheck disable=SC2034 # REPO_ROOT and FIX are for the sourcing test
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"

@@ -1,12 +1,5 @@
 #!/usr/bin/env bash
 # test-check-prose.sh – fixture test for plugin/skills/audiobook/check-prose.sh.
-#
-# Usage:
-#   scripts/test-check-prose.sh
-#
-# What it does:
-#   1. Writes chapter dirs under mktemp -d, sized in characters against a small CPM.
-#   2. Asserts the exit code and output for budget, chapter cap and pattern hits.
 
 set -euo pipefail
 

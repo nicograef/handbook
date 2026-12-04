@@ -1,14 +1,5 @@
 #!/usr/bin/env bash
 # test-report-repo-status.sh – fixture test for scripts/report-repo-status.sh.
-#
-# Usage:
-#   scripts/test-report-repo-status.sh
-#
-# What it does:
-#   1. Builds repos pushed to a bare remote under a temp root, isolated from the user's git config.
-#   2. Asserts the clean message for a pushed repo with a clean linked worktree and a pushed tag.
-#   3. Adds one kind of unsaved work per repo and asserts each one's line.
-#   4. Asserts a missing root exits 1 instead of reporting clean.
 
 set -euo pipefail
 

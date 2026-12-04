@@ -1,16 +1,5 @@
 #!/usr/bin/env bash
 # test-plan-run-guard.sh – fixture test for plugin/scripts/plan-run-guard.sh.
-#
-# Usage:
-#   scripts/test-plan-run-guard.sh
-#
-# What it does:
-#   1. Builds a throwaway git repo under mktemp -d with a docs/plans/ tree.
-#   2. Gives the run branch and the base branch different copies of the plan,
-#      so a guard reading the wrong one fails the assertion.
-#   3. Feeds synthetic Stop payloads and asserts block vs allow.
-#   4. Runs the implement-plan skill's hook command with and without the guard.
-#   5. Commits a docs/plans/programme.md and asserts block while a Status row is running.
 
 set -euo pipefail
 
