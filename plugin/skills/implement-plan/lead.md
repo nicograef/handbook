@@ -4,23 +4,20 @@ This file serves a single-plan run, a [programme](programme.md) and any other le
 
 ## Upkeep
 
-- Before the first dispatch, arm two fixed-interval scheduled jobs. A self-paced loop is not restored on resume.
-- Check-in, every 15 minutes: read workflow runs, ListAgents, `free -m`, detached units and the base log. Act only on what changes an agent's next step.
-- Recovery, hourly off the full hour: assume the last turn died. Rebuild state from the scratchpad, verify it, resume dead agents from their last commit, re-arm missing jobs.
-- Both job prompts name the scratchpad and the status file by path, so a fire needs no context.
-- A job fires only while the session is idle and cannot answer a permission prompt. Recurring jobs expire; recovery re-creates one near expiry.
-- The scratchpad holds what git does not: agent ids per lane, tasks directory, job ids, unit names, open owner items. Its first line is the resume action.
+- Before the first dispatch of a run with a writer agent, arm one fixed-interval scheduled job. A self-paced loop is not restored on resume.
+- Check-in, every 30 minutes: read workflow runs, ListAgents, detached units and the base log. Act only on what changes an agent's next step; otherwise print nothing.
+- The job prompt names the scratchpad and the status file by path, so a fire needs no context.
+- A job fires only while the session is idle and cannot answer a permission prompt.
+- The scratchpad `../<repo>-wt/lead-<slug>.md` holds what git does not: agent ids, job id, workflow `scriptPath` and `runId`, verify command, failure strings, open owner items. Its first line is the resume action; it is current before each wave, and the last landing deletes it.
 - At each check-in, hold every scratchpad row against its source and rewrite the row that lies.
 
 ## Failures
 
 Record the harness message verbatim in the handoff. Match it by kind, not by wording.
 
-- Session or weekly usage limit: commit the handoff and name the reset time. It spans all models, so no model switch helps.
+- Session or weekly usage limit: it stops the lead too and spans all models. At the reset, `TaskStop` what must not rerun and resume the rest with `resumeFromRunId`.
 - Model-specific limit: it stops that model's workers. Commit the handoff and name the reset time; a worker never changes model.
 - Subagent ended by an API error: its `agent()` returned `null`, and its branch keeps its commits. Re-dispatch from `git log <branch>`, never from scratch.
-- Throttling that outlasted the retries: stop and hand off.
-- Server error mid-response: output may be partial. Rerun the phase from its last commit.
 
 ## Dispatch and review
 
