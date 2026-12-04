@@ -121,5 +121,5 @@ Wave 6 briefs pass each plan by absolute path, since a lane worktree does not co
 | scaffolding 13 | 5 | scaffolding-b | waiting |  |
 | scaffolding 14 | 5 | scaffolding-b | waiting |  |
 | scaffolding 15 | 5 | scaffolding-b | waiting |  |
-| ci-scope 1 | 4b | ci-scope | waiting |  |
-| ci-scope 2 | 4b | ci-scope | waiting |  |
+| ci-scope 1 | 4b | ci-scope | landed |  |
+| ci-scope 2 | 4b | ci-scope | landed | docs-only push check after landing |

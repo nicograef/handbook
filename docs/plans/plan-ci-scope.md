@@ -100,11 +100,11 @@
 - `README.md`: index `templates/areas`, `templates/changed-areas.sh` and `scripts/test-changed-areas.sh`, and fix the pre-push row.
 
 ### Acceptance criteria
-- [ ] `make test-changed-areas` passes.
-- [ ] `make workflows` passes on `templates/ci.yml` and `templates/release.yml`.
-- [ ] `grep -c 'paths-filter\|push-gate\|be-check\|fe-check' templates/ci.yml templates/Makefile templates/pre-push.sh README.md guides/new-project.md` prints 0 for every file.
-- [ ] `make -C "$(mktemp -d)" -f "$PWD/templates/Makefile" help` lists `check`, `check-all` and `check-<area>` under DEVELOPER.
-- [ ] `make check-all` passes in the handbook.
+- [x] `make test-changed-areas` passes.
+- [x] `make workflows` passes on `templates/ci.yml` and `templates/release.yml`.
+- [x] `grep -c 'paths-filter\|push-gate\|be-check\|fe-check' templates/ci.yml templates/Makefile templates/pre-push.sh README.md guides/new-project.md` prints 0 for every file.
+- [x] `make -C "$(mktemp -d)" -f "$PWD/templates/Makefile" help` lists `check`, `check-all` and `check-<area>` under DEVELOPER.
+- [x] `make check-all` passes in the handbook.
 
 ## Phase 2: Scope the handbook's own CI and `make check`
 
@@ -141,9 +141,9 @@
 - `AGENTS.md`: `make check` runs every self-check stage plus the changed areas' fixture tests. `make check-all` runs every test.
 
 ### Acceptance criteria
-- [ ] `make check-all` passes.
-- [ ] `make workflows` passes on `.github/workflows/check.yml`.
-- [ ] With only a `.md` edit in the tree, `make check 2>&1 | grep -c 'scripts/test-'` prints 0.
-- [ ] `AREAS_FILE=scripts/areas templates/changed-areas.sh --base HEAD~1` on a `plugin/scripts/*.sh`-only commit prints `tests` only.
+- [x] `make check-all` passes.
+- [x] `make workflows` passes on `.github/workflows/check.yml`.
+- [x] With only a `.md` edit in the tree, `make check 2>&1 | grep -c 'scripts/test-'` prints 0.
+- [x] `AREAS_FILE=scripts/areas templates/changed-areas.sh --base HEAD~1` on a `plugin/scripts/*.sh`-only commit prints `tests` only.
 - [ ] On a docs-only push, `gh run view <id> --json jobs --jq '[.jobs[]|select(.conclusion=="skipped").name]'` prints `["test","test-setup"]`.
 
