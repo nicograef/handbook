@@ -459,6 +459,13 @@ check_contracts() {
       || log "$(cut -d: -f1,2 <<<"$hit"): uses: not pinned to a 40-hex commit SHA"
   done < <(content '.github/*.yml' '.github/*.yaml' 'templates/*.yml' | xargs -r -d '\n' grep -nHE '^\s*(-\s+)?uses:' || true)
   (( got )) || log "no uses: line read in .github/ or templates/*.yml"
+
+  # 12. A changed guard or hook file runs the hook tests; a clean tree leaves them to make test.
+  if [[ -n "$(git status --porcelain -- plugin/scripts plugin/hooks scripts/test-git-guard.sh scripts/test-py-check.sh)" ]]; then
+    for file in scripts/test-git-guard.sh scripts/test-py-check.sh; do
+      "$file" >/dev/null 2>&1 || log "$file fails; run it for the details"
+    done
+  fi
 }
 
 # words prints its input's words sorted, one line, space-separated.
