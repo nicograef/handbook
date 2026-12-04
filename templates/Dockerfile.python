@@ -1,4 +1,3 @@
-# Copy to backend/Dockerfile, the name release.yml builds, and copy .dockerignore beside it.
 # Fill <package>: the import name under src/ that `uv init --package` created, `backend` by default.
 # Fill <uv-version> and <project-python-version>; the base tag below says what each repeats.
 # The app answers GET /api/health on port 8080; the production Compose files poll its healthcheck.

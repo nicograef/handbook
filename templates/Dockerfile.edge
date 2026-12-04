@@ -1,10 +1,8 @@
-# Copy to reverse-proxy/Dockerfile, the file release.yml builds with the repo root as context.
 # Copy edge.dockerignore to reverse-proxy/Dockerfile.dockerignore; BuildKit reads it before a root .dockerignore.
 # Fill <node-major>: the Node major in .node-version.
 # The image bakes in reverse-proxy/Caddyfile and the SPA build; Caddy answers on port 80, which its healthcheck probes.
 
 # >>> stack: frontend
-# ── Build ──
 FROM node:<node-major>-alpine AS build
 WORKDIR /app
 
@@ -19,7 +17,6 @@ COPY frontend/ .
 RUN pnpm build
 # <<< stack: frontend
 
-# ── Runtime ──
 # The base image's CMD runs /etc/caddy/Caddyfile; its WORKDIR /srv is the site root.
 FROM caddy:2.11.9-alpine
 COPY reverse-proxy/Caddyfile /etc/caddy/Caddyfile
