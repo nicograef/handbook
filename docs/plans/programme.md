@@ -37,7 +37,7 @@ A file two lanes of one wave touch belongs to the lane that lands first; the oth
 
 ## Landing order
 
-orchestration, skills; harness, ops; scaffolding-a, code-gates; scaffolding-b. Sibling repositories land in their own repositories as each lane finishes.
+orchestration, skills; then each of code-gates, scaffolding-a, harness and ops as its review clears, code-gates first because the sibling repositories wait on its templates; scaffolding-b. The later lane rebases. Sibling repositories land in their own repositories as each lane finishes.
 Within a wave the smaller diff lands first unless the table above names the first lane.
 Wave 6 briefs pass each plan by absolute path, since a lane worktree does not contain it.
 
