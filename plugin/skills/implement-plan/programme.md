@@ -5,7 +5,7 @@ Two or more plans run as one programme. The orchestrator plans, dispatches, revi
 ## Gotchas
 
 - Status rows move only in a landing commit or a commit that changes a plan. A dispatch, a re-slice or a note waits for the next such commit; the scratchpad holds it meanwhile. A Note cell names the blocker alone.
-- A lane agent stops where its plan's phases end unless the brief says the group is the unit. Resume a stopped one by SendMessage with that sentence.
+- A lane agent returns at 30 minutes or where its phases end, with what verifies committed. Resume it by SendMessage.
 - The orchestrator reserves migration numbers in landing order and names them in each brief.
 - One gate per lane on one host exhausts memory. Wrap every gate in one host-wide `flock` and cap the test workers.
 - A committed append-only artefact can outgrow the git host's file-size cap. Shard it per key before the first landing.
@@ -18,7 +18,7 @@ Two or more plans run as one programme. The orchestrator plans, dispatches, revi
 3. Write and commit `docs/plans/programme.md`: waves and lanes, file ownership, landing order, stores, migrations, spend, Status. It is the only status.
 4. Decide the plans' open forks; put only those with no clear winner to the user in one decide round. Record the rulings in the plans.
 5. Create the wave's lanes from the base with the repo's worktree target. Each gets its own store, ports and env, seeded and verified before dispatch.
-6. Write `common.md` and one `<lane>/brief.md` per lane under `../<repo>-wt/w<wave>/`. Lane logs and reports live there too.
+6. Write `common.md` and one `<lane>/brief.md` per lane under `../<repo>-wt/w<wave>/`. Lane logs live there; a lane's report is its final message.
 7. Arm the [lead job](lead.md#upkeep). Spawn one `general-purpose` agent per lane on `opus` in one message. Its prompt names the two brief paths only.
 8. Review each lane report as [lead.md](lead.md#dispatch-and-review) says.
 9. Land in wave order, smallest surface first, as [lead.md](lead.md#landing) says. The gate runs detached, against the lane's store, under the lock.
@@ -36,7 +36,7 @@ Two or more plans run as one programme. The orchestrator plans, dispatches, revi
 - Jobs over a few minutes run as `systemd-run --user` units, logged under the wave directory.
 - The plan file stays untouched; the report carries each criterion with its evidence. An existing gate, test or command output is evidence.
 - A change in another lane's file goes in its own `<phase>: needs <file>` commit.
-- No rebase, merge, landing, push, questions to the user or unnamed subagents. The group is the unit.
+- No rebase, merge, landing, push, questions to the user or unnamed subagents.
 
 `brief.md` names the lane's path, branch, store, ports and phases with deliverables. It names the rulings it carries and the files it owns or must not touch. It says what other lanes add on top.
 
