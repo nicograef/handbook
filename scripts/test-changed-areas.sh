@@ -63,6 +63,10 @@ log "a docs-only change selects docs"
 commit docs/guide.md
 expect "docs-only" "docs"
 
+log "a non-ASCII path matches unquoted"
+commit "docs/über.md"
+expect "non-ASCII" "docs"
+
 log "a path in two areas selects both"
 commit backend/README.md
 expect "backend doc" "docs backend"

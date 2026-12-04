@@ -77,15 +77,15 @@ remote_base() {
 
 if [[ "$MODE" == local ]]; then
   base="$(remote_base)" || all_areas
-  changed="$(git diff --name-only --no-renames "$base")"
-  untracked="$(git ls-files --others --exclude-standard)"
+  changed="$(git -c core.quotePath=false diff --name-only --no-renames "$base")"
+  untracked="$(git -c core.quotePath=false ls-files --others --exclude-standard)"
   changed+=$'\n'"$untracked"
 else
   if [[ "$BASE" =~ ^0+$ ]] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
     BASE="$(remote_base)" || all_areas
     [[ "$BASE" != "$(git rev-parse HEAD)" ]] || all_areas
   fi
-  changed="$(git diff --name-only --no-renames "$BASE" HEAD)"
+  changed="$(git -c core.quotePath=false diff --name-only --no-renames "$BASE" HEAD)"
 fi
 
 set -f
