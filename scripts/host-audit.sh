@@ -102,6 +102,12 @@ if needs_root "sshd -T"; then
     verdict FAIL "sshd -T" "expected the effective config, read: $(head -1 <<<"$sshd_out")"
   fi
 fi
+# sshd's per-source penalties replace fail2ban; a leftover copy still edits the firewall.
+if [[ "$(dpkg-query -W -f='${db:Status-Status}' fail2ban 2>/dev/null)" == installed ]]; then
+  verdict FAIL "fail2ban" "expected absent, read installed; sudo apt purge fail2ban && sudo rm -rf /etc/fail2ban"
+else
+  verdict ok "fail2ban" "expected absent, read absent"
+fi
 
 section "root account"
 if needs_root "root password"; then
