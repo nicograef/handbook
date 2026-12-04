@@ -44,10 +44,20 @@ fe:            ## Start frontend dev server
 # ── Code Quality ──
 
 # Each stack block adds its gate to `check`.
+# The docs scan needs HANDBOOK, the path of a handbook clone, in the environment; CI runs the stack gates only.
 
-.PHONY: check
+.PHONY: check push-gate hooks
 
 check:         ## Run all checks
+	@if [ -x "$(HANDBOOK)/plugin/scripts/check-docs.sh" ]; then \
+	  git ls-files -z '*.md' | xargs -0 -r "$(HANDBOOK)/plugin/scripts/check-docs.sh"; \
+	else echo "check: no handbook clone at $(HANDBOOK); docs scan skipped"; fi
+
+push-gate: check ## Run before every push; a slow repo points it at its affected-modules target
+
+# The common dir is the main repo's .git, so the hook also runs from a linked worktree.
+hooks:         ## Install the pre-push hook
+	ln -sf ../../scripts/pre-push.sh "$$(git rev-parse --git-common-dir)/hooks/pre-push"
 
 # >>> stack: python
 .PHONY: be-check
@@ -161,7 +171,7 @@ db-shell:      ## Open psql shell in running PostgreSQL container (needs the .en
 
 # Every documented target stands in exactly one CLASS_* list, and `make help` prints the
 # lists as its sections. A target in none prints under UNCLASSIFIED.
-CLASS_developer := db be fe be-check be-integration fe-check check up down logs db-shell help
+CLASS_developer := db be fe be-check be-integration fe-check check push-gate hooks up down logs db-shell help
 CLASS_production := prod-deploy prod-down prod-logs prod-release
 
 HELP_WIDTH ?= 96
