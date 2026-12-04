@@ -56,13 +56,13 @@ ACTIONLINT_IMAGE := rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47e
 # The selector runs in the recipe, not in $(shell): its failure then stops make.
 check:         ## Run the checks of the areas changed since origin/main, dirty tree and untracked files included
 	@areas="$$(scripts/changed-areas.sh)" || exit 1; \
-	targets="$$(printf '%s\n' $$areas | sed 's/^/check-/' | tr '\n' ' ')"; \
+	targets="$$(for a in $$areas; do printf 'check-%s ' "$$a"; done)"; \
 	echo "check: $${targets:-no area changed}"; \
 	[ -z "$$areas" ] || $(MAKE) --no-print-directory $$targets
 
 check-all:     ## Run the checks of every area; the gate for critical changes and releases
 	@areas="$$(scripts/changed-areas.sh --list)" || exit 1; \
-	$(MAKE) --no-print-directory $$(printf '%s\n' $$areas | sed 's/^/check-/')
+	$(MAKE) --no-print-directory $$(for a in $$areas; do printf 'check-%s ' "$$a"; done)
 
 check-docs:    ## Docs: prose caps and history words of every Markdown file (needs HANDBOOK)
 	@if [ -x "$(HANDBOOK)/plugin/scripts/check-docs.sh" ]; then \

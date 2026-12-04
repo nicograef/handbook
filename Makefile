@@ -11,7 +11,7 @@ CHANGED_AREAS := AREAS_FILE=scripts/areas templates/changed-areas.sh
 ## check: run every repo self-check stage, then the fixture tests of the areas changed against origin/main
 check: check-repo
 	@areas="$$($(CHANGED_AREAS))" || exit 1; \
-	targets="$$(printf '%s\n' $$areas | sed 's/^/check-/' | tr '\n' ' ')"; \
+	targets="$$(for a in $$areas; do printf 'check-%s ' "$$a"; done)"; \
 	echo "check: $${targets:-no area changed}"; \
 	[ -z "$$areas" ] || $(MAKE) --no-print-directory $$targets
 
