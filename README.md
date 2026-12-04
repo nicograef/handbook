@@ -108,8 +108,6 @@ A web app on a fresh server chains Fresh server, Deploy (which schedules the bac
 | [plugin/scripts/git-guard.sh](plugin/scripts/git-guard.sh)                       | PreToolUse hook that blocks force pushes, skipped hooks and commits gitleaks flags                                |
 | [plugin/scripts/plan-run-guard.sh](plugin/scripts/plan-run-guard.sh)             | Stop hook the implement-plan skill registers; keeps a live plan run from yielding the turn                        |
 | [plugin/scripts/py-check.sh](plugin/scripts/py-check.sh)                         | PostToolUse hook that formats an edited Python file with the project's ruff, then checks it with ruff and ty      |
-| [plugin/scripts/agent-bus.sh](plugin/scripts/agent-bus.sh)                       | Coordination bus for concurrent Claude Code sessions in one repo                                                  |
-| [plugin/scripts/check-agents.sh](plugin/scripts/check-agents.sh)                 | Last activity of background agents, read off their task transcripts                                               |
 
 ## Handbook upkeep
 
@@ -120,7 +118,6 @@ A web app on a fresh server chains Fresh server, Deploy (which schedules the bac
 | [scripts/check-repo.sh](scripts/check-repo.sh)                           | Repo self-check; `make check`; `make test` runs the fixture tests                                                                  |
 | [plugin/scripts/check-docs.sh](plugin/scripts/check-docs.sh)             | Prose caps and history-word scan for Markdown paths; `check-repo.sh` calls it                                                      |
 | [scripts/test-check-docs.sh](scripts/test-check-docs.sh)                 | Fixture test for `check-docs.sh`                                                                                                   |
-| [scripts/test-agent-bus.sh](scripts/test-agent-bus.sh)                   | Fixture test for `agent-bus.sh`                                                                                                    |
 | [scripts/test-plan-run-guard.sh](scripts/test-plan-run-guard.sh)         | Fixture test for `plan-run-guard.sh`                                                                                               |
 | [scripts/test-git-guard.sh](scripts/test-git-guard.sh)                   | Fixture test for `git-guard.sh`                                                                                                    |
 | [scripts/test-py-check.sh](scripts/test-py-check.sh)                     | Fixture test for `py-check.sh`                                                                                                     |

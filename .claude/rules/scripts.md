@@ -30,7 +30,7 @@ Executable scripts start with the header, then `set -euo pipefail`:
 - After editing a Dockerfile, Caddyfile or dockerignore template, run `make test-dockerfiles`.
 
 - Idempotent; configurable values as env-var defaults at the top (`VAR="${VAR:-default}"`); pre-flight checks before anything destructive.
-- File name lowercase with hyphens, verb first for a one-shot task (`backup-postgres.sh`), noun for a tool or hook (`agent-bus.sh`); executable (`chmod +x`).
+- File name lowercase with hyphens, verb first for a one-shot task (`backup-postgres.sh`), noun for a tool or hook (`git-guard.sh`); executable (`chmod +x`).
 
 ## Templates
 

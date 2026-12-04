@@ -2,7 +2,7 @@
 name: prog
 description: Critically re-verifies every item, status, blocker and verdict of the session, rewrites all state files to match, prunes stale state, reports, then runs /nico:decide. "close" adds the close sweep and verdict; "compact" a resume prompt.
 argument-hint: "[close] [compact] [all] [dry-run]"
-allowed-tools: Bash(git *), Bash(gh pr *), Bash(repo-status), Bash(~/.claude/agent-bus.sh *), Read, Grep, Glob, Edit, Write
+allowed-tools: Bash(git *), Bash(gh pr *), Bash(repo-status), Read, Grep, Glob, Edit, Write
 ---
 
 # Prog
@@ -10,7 +10,7 @@ allowed-tools: Bash(git *), Bash(gh pr *), Bash(repo-status), Bash(~/.claude/age
 Arguments: `$ARGUMENTS`. Apply every finding without asking; questions wait for `/nico:decide` at the end.
 
 - Never delete uncommitted work, unpushed commits, stashes or a dirty worktree. Never force past a git refusal.
-- Skip branches and worktrees this session or a live peer holds; `~/.claude/agent-bus.sh peers` lists peers.
+- Skip branches and worktrees this session or a live peer holds; `ListAgents` lists peers.
 - Under `~/.claude`, delete only memory files the review flagged. Harness state ages out by its own retention.
 - Deletion is hard. `dry-run` lists every deletion and applies none.
 - Without `close`, running jobs keep running.
