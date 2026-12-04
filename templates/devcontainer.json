@@ -8,9 +8,7 @@
   // Uncomment the stacks you need. Full list: https://containers.dev/features
   "features": {
     // -- Go --
-    // "ghcr.io/devcontainers/features/go:1": {
-    //   "version": "<project-go-version>"
-    // },
+    // "ghcr.io/devcontainers/features/go:1": {},
     // -- Node --
     // "ghcr.io/devcontainers/features/node:1": {
     //   "version": "<node-major>"

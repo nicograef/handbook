@@ -14,7 +14,7 @@ Take an empty directory to a repository whose `make check` passes.
 | `<visibility>` | Repo visibility | `public` or `private` |
 | `<handbook>` | Path to your local handbook clone | `~/r/handbook` |
 | `<database-name>` | Postgres database name | `orders` |
-| `<project-go-version>` | Go release: the `go` directive of `go.mod`, the devcontainer Go feature, `setup-dev-tools.sh`; its minor tags the `Dockerfile.go` base | `1.27.1` |
+| `<project-go-version>` | Go release: the `go` directive of `go.mod`; its minor tags the `Dockerfile.go` base | `1.27.1` |
 | `<project-python-version>` | Python minor: `uv init`, the `Dockerfile.python` base tag | `3.15` |
 | `<uv-version>` | uv floor: `pyproject.toml`, the `Dockerfile.python` base tag, `setup-dev-tools.sh` | `0.13.10` |
 | `<pytest-marker>` | Opt-in pytest marker for integration tests | `integration` |
@@ -84,7 +84,7 @@ A React repository skips [Copy the production files](#copy-the-production-files)
    mkdir -p backend/cmd/<project-name> && printf 'package main\n\nimport (\n\t"log"\n\t"net/http"\n\t"time"\n)\n\nfunc main() {\n\tmux := http.NewServeMux()\n\tmux.HandleFunc("GET /api/health", func(w http.ResponseWriter, _ *http.Request) {\n\t\t_, _ = w.Write([]byte("ok"))\n\t})\n\tsrv := &http.Server{Addr: ":8080", Handler: mux, ReadHeaderTimeout: 5 * time.Second}\n\tlog.Fatal(srv.ListenAndServe())\n}\n' > backend/cmd/<project-name>/main.go
    cp "$HANDBOOK/templates/golangci.yml" backend/.golangci.yml && mkdir -p backend/sqlc/queries && printf -- '-- name: GetMeta :one\nSELECT value FROM app_meta WHERE key = $1;\n' > backend/sqlc/queries/meta.sql
    printf 'version: "2"\nsql:\n  - engine: postgresql\n    schema: ../database/migrations\n    queries: sqlc/queries\n    strict_function_checks: true\n    gen:\n      go: {package: db, out: internal/meta/postgres/internal/db, sql_package: pgx/v5, emit_pointers_for_null_types: true}\n' > backend/sqlc.yaml
-   (cd backend && go get -tool golang.org/x/tools/cmd/goimports github.com/sqlc-dev/sqlc/cmd/sqlc golang.org/x/vuln/cmd/govulncheck && go get github.com/jackc/pgx/v5 && go tool sqlc generate && go mod tidy)
+   (cd backend && go get -tool golang.org/x/tools/cmd/goimports golang.org/x/tools/cmd/deadcode github.com/sqlc-dev/sqlc/cmd/sqlc golang.org/x/vuln/cmd/govulncheck && go get github.com/jackc/pgx/v5 && go tool sqlc generate && go mod tidy)
    sed -i '/^# >>> stack: go$/,/^# <<< stack: go$/{/stack: go$/!s/^# //}' Makefile
    ```
 
@@ -128,7 +128,7 @@ A React repository skips [Copy the production files](#copy-the-production-files)
    PROJECT=<project-name> OWNER=<github-owner> DB=<database-name> MARKER=<pytest-marker> GOV=<project-go-version> UV=<uv-version> PY=<project-python-version> NODE=<node-major>
    GOMINOR=${GOV%.*} FILES=$(ls Makefile docker-compose*.yml .devcontainer/* scripts/setup-dev-tools.sh .github/*.yml .github/workflows/*.yml */Dockerfile 2>/dev/null)
    sed -i -e "s|<owner>|$OWNER|g; s|<project>|$PROJECT|g; s|<name>|$PROJECT|g; s|<package>|backend|g; s|<database-name>|$DB|g; s|<marker>|$MARKER|g" \
-     -e "s|<project-go-version>|$GOV|g; s|<go-minor>|$GOMINOR|g; s|<uv-version>|$UV|g; s|<project-python-version>|$PY|g; s|<node-major>|$NODE|g; s|my-project-dev|$PROJECT-dev|" $FILES
+     -e "s|<go-minor>|$GOMINOR|g; s|<uv-version>|$UV|g; s|<project-python-version>|$PY|g; s|<node-major>|$NODE|g; s|my-project-dev|$PROJECT-dev|" $FILES
    sed -i "s|^name: [a-z]*|name: $PROJECT|" docker-compose*.yml
    grep -n '^[^#]*<[a-z][a-z-]\+>' $FILES    # placeholders outside comments
    ```
