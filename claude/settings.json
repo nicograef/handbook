@@ -6,7 +6,9 @@
   "env": {
     "CLAUDE_CODE_MAX_WEB_SEARCHES_PER_SESSION": "100000",
     "CLAUDE_CODE_SUBAGENT_MODEL": "opus",
-    "CLAUDE_CODE_WORKFLOW_SUBAGENT_MODEL": "opus"
+    "CLAUDE_CODE_WORKFLOW_SUBAGENT_MODEL": "opus",
+    "PLAYWRIGHT_MCP_EXECUTABLE_PATH": "/snap/bin/chromium",
+    "PLAYWRIGHT_MCP_ISOLATED": "true"
   },
   "attribution": {
     "commit": "",
