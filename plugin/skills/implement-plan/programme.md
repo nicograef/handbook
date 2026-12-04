@@ -25,7 +25,7 @@ Two or more plans run as one programme. The orchestrator plans, dispatches, revi
 10. A rebase bringing a lower migration number re-initialises the lane's store.
 11. The landing commit flips the lane's Status rows with sha and migrations, and ticks the criteria the reviewed report proves.
 12. A lane waiting for another starts from the new base with its own brief.
-13. After each wave, remove every lane's worktree, branch and store, then run `prog compact`. Delete both jobs after the last wave.
+13. After each wave, remove every lane's worktree, branch and store, then run `prog compact`. Remove the wave directory once its report is committed. After the last wave, delete the job; the landing commit `git rm`s `docs/plans/programme.md`.
 
 ## Briefs
 
