@@ -51,7 +51,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "jq -c '{t:(now|todate),cwd,tool:.tool_name,cmd:(.tool_input.command // .tool_input.file_path // \"\"),reason}' >> \"$HOME/.claude/denials.log\" 2>/dev/null; exit 0"
+            "command": "jq -c '{t:(now|todate),cwd,tool:.tool_name,cmd:((.tool_input.command // .tool_input.file_path // \"\")[:300]),reason}' >> \"$HOME/.claude/denials.log\" 2>/dev/null; exit 0"
           }
         ]
       }
