@@ -218,10 +218,13 @@ HELP_WIDTH ?= 96
 .PHONY: help
 
 # `$(firstword $(MAKEFILE_LIST))`, not the whole list: `include .env` would put `.env` in it.
+# The awk file sits in a project's scripts/, and beside this file in the handbook's templates/.
+HELP_AWK := $(firstword $(wildcard $(addprefix $(dir $(firstword $(MAKEFILE_LIST))),scripts/make-help.awk make-help.awk)))
+
 help:          ## Show every target, by class (HELP_WIDTH=<n> moves the wrap column)
 	@grep -hE '^[a-zA-Z0-9_-]+:.*##' $(firstword $(MAKEFILE_LIST)) \
 	  | awk -v width=$(HELP_WIDTH) \
 	        -v developer='$(CLASS_developer)' -v production='$(CLASS_production)' \
-	        -f scripts/make-help.awk
+	        -f $(HELP_AWK)
 
 .DEFAULT_GOAL := help
