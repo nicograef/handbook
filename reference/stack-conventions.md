@@ -118,10 +118,11 @@ backend/
 In Go, depguard's `domain-core` rule enforces the All stacks boundary for each domain core.
 Interfaces are declared by their consumer, in the core's `ports.go`.
 
-`service.go` depends on a store interface it declares, so business rules are tested without a database.
+Test by layer. The core's service runs against a stateful in-memory fake of its `ports.go` store interface; handler tests never double the service.
+Store code and SQL run against a real database only; a fake cannot catch a wrong query.
 
-Test by layer. Service logic runs against the store interface and a stateful in-memory fake.
-Repository code and SQL run against a real database only; a fake cannot catch a wrong query.
+Integration tests never truncate: each runs in a transaction rolled back in `t.Cleanup` through one helper, or owns its rows.
+A repo that must reset state has one reset helper and runs `-p 1`.
 
 CI runs `go test -shuffle=on`, so a test that depends on another's order fails.
 `-race` slows a run 2–20× ([race detector](https://go.dev/doc/articles/race_detector)); keep it on the packages that start goroutines.
@@ -129,8 +130,6 @@ CI runs `go test -shuffle=on`, so a test that depends on another's order fails.
 Unit tests carry no build tag; only integration test files start with `//go:build integration`.
 gopls loads untagged files by default, so a tagged unit test loses editor support
 ([gopls settings](https://go.dev/gopls/settings#buildflags)).
-
-Write migrations in the repo root's `database/migrations/` and sqlc queries in `backend/sqlc/queries/`.
 
 Lint with golangci-lint v2 from [templates/golangci.yml](../templates/golangci.yml).
 
