@@ -76,13 +76,14 @@ fi
 log "Scanning for the patterns in $(basename "$PATTERNS")"
 
 # Each paragraph is matched as one line, so a pattern spans a hard wrap; a hit
-# reports the physical line where it starts. Prints "chapter:line:match".
+# reports the physical line where it starts. Prints "chapter:line:match"; exits 2 on
+# an invalid pattern, 3 on an unreadable chapter.
 # shellcheck disable=SC2016 # Perl source, not shell
 MATCH='
   my ($regex, @files) = @ARGV;
   my $rx = eval { qr/$regex/im } or exit 2;
   for my $file (@files) {
-    open my $fh, "<", $file or die "$file: $!\n";
+    open my $fh, "<", $file or do { print STDERR "$file: $!\n"; exit 3 };
     my $text = do { local $/; <$fh> };
     (my $flat = $text) =~ s/(?<!\n)\n(?![ \t]*\n)/ /g;
     (my $name = $file) =~ s{.*/}{};
