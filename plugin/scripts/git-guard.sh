@@ -357,24 +357,33 @@ forced_add() { # forced_add <base> <segment>
   done
 }
 
-# True when a git config call writes a key that disables hooks, defines an alias, forces a push
-# lets clean delete without -f, or turns on autostash.
+# True when a git config call writes a key that disables hooks, defines an alias, forces a push,
+# lets clean delete without -f, or turns on autostash; also an edit, or an unset or section
+# change that drops core.hooksPath.
 config_write() { # config_write <segment>
-  local w i n=0 key=""
+  local w i n=0 key="" mode=set
   gitcmd . "${1,,}"
   ((si >= 0)) && [[ "${words[si]}" == config ]] || return 1
   for ((i = si + 1; i < ${#words[@]}; i++)); do
     w="${words[i]}"
     case "$w" in
-      --get* | -l | --list | --unset* | --remove-section | --rename-section | -e | --edit | \
-        get | list | unset | remove-section | rename-section | edit) return 1 ;;
+      --get* | -l | --list | get | list) return 1 ;;
+      -e | --edit | edit) return 0 ;;
+      --unset* | unset) mode="unset" ;;
+      remove-section | rename-section) mode=section ;;
       -f | --file | --blob | --type | --default | --comment | --value | --url) i=$((i + 1)) ;;
       [0-9]\>* | \>* | \<*) break ;;
-      set | -*) ;;
+      set) ;;
+      -*) if abbr "$w" --remove-section 5 || abbr "$w" --rename-section 5; then mode=section; fi ;;
       *) ((n++)) || key="$(dec "$w")" ;;
     esac
   done
-  ((n >= 2)) && [[ "$key" =~ ^(core\.hookspath|alias\..+|remote\..+\.(push|mirror)|clean\.requireforce|(rebase|merge)\.autostash)$ ]]
+  # Any write to core.hooksPath blocks: unsetting it, or its section, drops a protective hook path.
+  case "$mode" in
+    unset) [[ "$key" == core.hookspath ]] ;;
+    section) [[ "$key" == core ]] ;;
+    *) ((n >= 2)) && [[ "$key" =~ ^(core\.hookspath|alias\..+|remote\..+\.(push|mirror)|clean\.requireforce|(rebase|merge)\.autostash)$ ]] ;;
+  esac
 }
 
 # True when a word after the subcommand matches the regex.
