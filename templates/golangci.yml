@@ -44,6 +44,8 @@ linters:
             - "**/internal/*/*.go"
             - "!**/internal/app/**"
             - "!**/internal/config/**"
+            # A nested internal/ lives inside an adapter, e.g. <domain>/postgres/internal/db.
+            - "!**/internal/*/*/internal/**"
           deny:
             - pkg: net/http
               desc: "domain core: HTTP lives in the domain's httpapi package"
