@@ -16,14 +16,13 @@ Arguments: `$ARGUMENTS`. Apply every finding without asking; questions wait for 
 - Without `close`, running jobs keep running.
 - An action the harness or a permission rule blocks goes to the user, never around it.
 
-Scope is the current project and repo. `all` adds every project's memory and every repo under `~/r`, one `opus` subagent per project with a repo.
+Scope is the current project and repo. `all` adds every project's memory and every repo under `~/r`, one subagent per project with a repo.
 
 ## Steps
 
 1. Verify. Recall and earlier verdicts are claims, not evidence. Check every item at every level against git, PRs, jobs, agents and a fresh check run. A failed claim becomes the verified state.
-2. Check all shells and workflows. What is slowing the session down? How can we make the release cut and everything else faster and leaner? Anything ready to be cleaned and pruned yet?
-3. Critically verify the progress and state of all shells, monitors, agents and workflows. Is any idle, stuck or outdated and to be removed?
-4. Rewrite every state file to the verified state: scratchpad, memory and `MEMORY.md`, plan, programme and PRD files, run state, lead notes. Open steps go to the plan file, durable facts to memory.
+2. Critically verify all shells, monitors, agents and workflows. Is any idle, stuck, outdated or slowing the session, and ready to be removed?
+3. Rewrite every state file to the verified state: scratchpad, memory and `MEMORY.md`, plan and PRD files, the lead scratchpad. Open steps go to the plan file, durable facts to memory.
 5. Prune by content, not age: memory, rules, other sessions' scratchpad leftovers, fully ticked plans, shipped PRDs. Also merged or squash-merged branches with their remotes and clean worktrees. A memory deletion removes its index line too.
 6. Sweep stale worktree entries, dead remote-tracking refs and this session's finished jobs.
 7. With `close`: additionally, run the close sweep below.
