@@ -806,7 +806,7 @@ for entry in "${ITEMS[@]}"; do
   run_check "$id"
   if [[ "$STATUS" == ok ]]; then continue; fi
   reply=y
-  # Removing a package the user may have installed asks, --yes included.
+  # Removing an apt neovim or nodejs asks, --yes included; an apt gitleaks goes unasked once the release gitleaks runs.
   if [[ "$MODE" == ask || "$id" == aptnvim || "$id" == aptnode ]]; then
     reply="$(ask "Fix $label ($DETAIL)? [Y/n/q]")" || reply=n
   fi
