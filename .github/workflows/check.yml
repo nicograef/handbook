@@ -1,18 +1,50 @@
 # ubuntu-latest ships every tool the targets call: shellcheck, docker compose, jq, perl.
+# The `changes` job selects the areas of scripts/areas a push touched, as `make check` does locally;
+# the self-check runs on every push. The schedule and a manual dispatch test every area.
 name: Check
 
 on:
   push:
     branches: ['**']
+  schedule:
+    - cron: "0 4 * * 1"  # Mondays 04:00 UTC
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+# A push to main never cancels: each diffs against its own `before`, so a cancelled run
+# would leave its push untested.
 concurrency:
-  group: check-${{ github.ref }}
-  cancel-in-progress: true
+  group: check-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      tests: ${{ steps.areas.outputs.tests == 'true' }}
+      setup: ${{ steps.areas.outputs.setup == 'true' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0  # the push's base commit and origin/main for the diff
+
+      # bash runs with pipefail, so a failing selector fails the job instead of selecting nothing.
+      - name: Select the changed areas
+        id: areas
+        shell: bash
+        env:
+          ALL: ${{ github.event_name != 'push' }}
+          BASE: ${{ github.event.before }}
+          AREAS_FILE: scripts/areas
+        run: |
+          if [ "$ALL" = true ]; then set -- --all; else set -- --base "$BASE"; fi
+          templates/changed-areas.sh "$@" | sed 's/$/=true/' | tee -a "$GITHUB_OUTPUT"
+
+  # Every stage, the workflows stage's actionlint included.
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -21,5 +53,31 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Repo self-check and fixture tests
-        run: make -k check test
+      - name: Repo self-check
+        run: make check-repo
+
+  test:
+    needs: changes
+    if: ${{ needs.changes.outputs.tests == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Fixture tests
+        run: make -k check-tests
+
+  test-setup:
+    needs: changes
+    if: ${{ needs.changes.outputs.setup == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: setup-dev-machine fixture test
+        run: make check-setup
