@@ -35,7 +35,7 @@ Two or more plans run as one programme. The orchestrator plans, dispatches, revi
 - Jobs over a few minutes run as `systemd-run --user` units, logged under the wave directory.
 - The plan file stays untouched; the report carries each criterion with its evidence. An existing gate, test or command output is evidence.
 - A change in another lane's file goes in its own `<phase>: needs <file>` commit.
-- No rebase, merge, landing, push, questions to the user or unnamed subagents.
+- No rebase, merge, landing, push, questions to the user, unnamed subagents or repository-settings writes. The lead runs a settings write after landing.
 
 `brief.md` names the lane's path, branch, store, ports and phases with deliverables. It names the rulings it carries and the files it owns or must not touch. It says what other lanes add on top.
 
