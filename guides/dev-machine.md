@@ -54,6 +54,8 @@ Rerun the script to update the tools it installs; unattended upgrades update the
 sudo ~/r/handbook/scripts/setup-dev-machine.sh --yes
 ```
 
+The script keeps the Neovim plugins at the lockfile; [Update plugins](neovim.md#update-plugins) moves the lockfile.
+
 ## Verify
 
 `--check` needs no root and changes nothing:

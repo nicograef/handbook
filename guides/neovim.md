@@ -26,7 +26,7 @@ Eleven plugins on the built-in `vim.pack`; everything else is a Neovim built-in.
 | --- | --- |
 | TypeScript, JavaScript | `tsc` (TypeScript 7), oxlint |
 | Python | ruff, ty |
-| Go | gopls, installed with `go install golang.org/x/tools/gopls@latest` |
+| Go | `gopls` |
 | Shell, YAML, JSON | bashls, yamlls, jsonls |
 | Markdown | marksman |
 
@@ -36,56 +36,17 @@ Eleven plugins on the built-in `vim.pack`; everything else is a Neovim built-in.
 - Elsewhere prettier formats JSON, YAML, Markdown, CSS, HTML, TypeScript and JavaScript, unsaved buffers included.
 - oxlint comes from the project's `node_modules` and attaches only where the project configures it.
 
-On a dev machine, [setup-dev-machine.sh](../scripts/setup-dev-machine.sh) does Steps 1–3 and installs `xclip` and a Nerd Font.
-It takes Neovim from the snap on Ubuntu and Step 1's tarball on Debian. The steps below are for servers.
+`setup-dev-machine.sh` installs Neovim, the language servers, `xclip` and a Nerd Font: [dev-machine.md](dev-machine.md).
 
-## Prerequisites
+## Update plugins
 
-- The latest Neovim release; `vim.pack` needs 0.12. apt lags a major version behind and is not used.
-- The handbook cloned and [`install.sh`](../install.sh) run.
-- Node with an npm prefix of `~/.local`, uv, and a C compiler (`build-essential`).
-- A desktop clipboard needs `xclip`; the clipboard comment in [dotfiles/nvim/init.lua](../dotfiles/nvim/init.lua) says why.
-- A Nerd Font where the terminal renders, for picker and status line icons. The symbols-only one is enough.
+`vim.pack.update()` opens a review tab; `:write` applies it.
+An nvim-treesitter update rebuilds the parsers. Commit the changed lockfile.
 
-## Steps
-
-1. **Install Neovim.** The pre-built tarball, unpacked into `~/.local` — no sudo.
-
-   ```bash
-   curl -fsSLO https://github.com/neovim/neovim/releases/latest/download/nvim-linux-x86_64.tar.gz
-   rm -rf ~/.local/nvim-linux-x86_64 && tar -C ~/.local -xzf nvim-linux-x86_64.tar.gz
-   ln -sfn ~/.local/nvim-linux-x86_64/bin/nvim ~/.local/bin/nvim && rm nvim-linux-x86_64.tar.gz
-   ```
-
-   The tarball does not refresh itself; the [release page](https://github.com/neovim/neovim/releases/latest)
-   shows when a re-run is due. Source: [INSTALL.md](https://github.com/neovim/neovim/blob/master/INSTALL.md).
-
-2. **Install the language servers and the tree-sitter CLI.** Only TypeScript 7 has `tsc --lsp`,
-   so the global one serves projects that pin an older one. npm must allow tree-sitter-cli's install script, which fetches its binary.
-   marksman has no package; take its release binary, not the snap, which cannot read `~/.config/marksman`.
-
-   ```bash
-   uv tool install ruff && uv tool install ty
-   npm install -g --allow-scripts=tree-sitter-cli typescript bash-language-server \
-     yaml-language-server vscode-langservers-extracted prettier tree-sitter-cli
-   curl -fsSL https://github.com/artempyanykh/marksman/releases/latest/download/marksman-linux-x64 \
-     -o ~/.local/bin/marksman && chmod +x ~/.local/bin/marksman
-   ```
-
-3. **Start Neovim once.** `vim.pack` clones the plugins at the lockfile's revisions,
-   then nvim-treesitter builds the parsers in `parsers.txt` in the background.
-
-   ```bash
-   nvim
-   ```
-
-4. **Update plugins.** `vim.pack.update()` opens a review tab; `:write` applies it.
-   An nvim-treesitter update rebuilds the parsers. Commit the changed lockfile.
-
-   ```bash
-   nvim +'lua vim.pack.update()'
-   git -C <clone> commit -m 'chore(nvim): update plugins' dotfiles/nvim/nvim-pack-lock.json
-   ```
+```bash
+nvim +'lua vim.pack.update()'
+git -C <clone> commit -m 'chore(nvim): update plugins' dotfiles/nvim/nvim-pack-lock.json
+```
 
 ## Keys
 
