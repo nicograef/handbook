@@ -47,7 +47,7 @@ One protocol for a run branch and a programme lane alike.
 
 ## Git hazards
 
-`git-guard.sh` blocks force-push, `--no-verify`, mutating `stash`, `reset --hard`, whole-tree discards and `worktree remove --force` in every spelling. Its message names the alternative. [claude/settings.json](../../../claude/settings.json) denies only the plain spelling of the rows below, so use the alternative in every spelling:
+`git-guard.sh` blocks force-push, `--no-verify`, mutating `stash`, `reset --hard`, whole-tree discards and `worktree remove --force` in every spelling. Its message names the alternative. [claude/settings.json](../../../claude/settings.json) denies the plain spelling of force-push, `push --no-verify` and `reset --hard`. It also denies `checkout -- .`, `restore .`, `clean -fd`, mutating `stash` and the rows below. `git -C`, reordered flags and other spellings pass those rules, so use the alternative in every spelling:
 
 | Denied | Use instead |
 | --- | --- |
