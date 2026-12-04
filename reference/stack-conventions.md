@@ -106,19 +106,17 @@ Organise new projects by domain, not by layer; an existing repo with a documente
 
 ```
 backend/
-  cmd/
-    <name>/
-      main.go      # wiring only: config, stores, services, handlers, server
+  cmd/<name>/main.go   # config, pool, server, shutdown
   internal/
-    config/        # environment and config loading
-    <domain>/      # one package per domain, e.g. order/
-      handler.go   # HTTP handlers and request/response types
-      service.go   # business rules
-      store.go     # database access
+    app/app.go         # wiring: stores, services, handlers, router
+    config/            # environment and config loading
+    <domain>/          # core: types, rules, ports.go with the interfaces it consumes
+      httpapi/         # HTTP handlers, request and response types
+      postgres/        # store; sqlc output in postgres/internal/db
 ```
 
-Each domain package owns its handler, service and store. `internal/` keeps them unimportable from
-other modules.
+In Go, depguard's `domain-core` rule enforces the All stacks boundary for each domain core.
+Interfaces are declared by their consumer, in the core's `ports.go`.
 
 `service.go` depends on a store interface it declares, so business rules are tested without a database.
 
@@ -134,8 +132,7 @@ gopls loads untagged files by default, so a tagged unit test loses editor suppor
 
 Write migrations in the repo root's `database/migrations/` and sqlc queries in `backend/sqlc/queries/`.
 
-Lint with golangci-lint v2 from [templates/golangci.yml](../templates/golangci.yml). Its forbidigo rule
-shows how to guard a layer boundary.
+Lint with golangci-lint v2 from [templates/golangci.yml](../templates/golangci.yml).
 
 The `go` directive in `go.mod` is the pin. CI reads it through `go-version-file`; the `Dockerfile.go` base tag
 repeats its minor. That tag carries the newest patch, so the image's `GOTOOLCHAIN=local` accepts any patch directive.
