@@ -16,7 +16,7 @@
 #   4. Renames the temp file to the final timestamped name ONLY after verification,
 #      so BACKUP_DIR never holds an unverified dump. With BACKUP_RESULT_FILE set,
 #      writes that final path to it (prod-init.sh reads its pre-update dump from there).
-#   5. Prunes dumps older than RETENTION_DAYS.
+#   5. Prunes dumps older than RETENTION_DAYS days.
 #   6. Pings BACKUP_PING_URL (dead-man's switch) only after everything succeeds;
 #      skips with a notice when unset. Any failure → non-zero exit, and with BACKUP_PING_URL set,
 #      its error line posted to <URL>/fail, which alerts at once.
@@ -89,7 +89,8 @@ log "Verified backup written: $final_file"
 [[ -z "$BACKUP_RESULT_FILE" ]] || printf '%s\n' "$final_file" > "$BACKUP_RESULT_FILE"
 
 log "Pruning backups older than $RETENTION_DAYS days…"
-find "$BACKUP_DIR" -maxdepth 1 -name 'backup-*.dump' -mtime +"$RETENTION_DAYS" -delete
+# -mtime +N matches N+1 whole days or more, so N-1 prunes at RETENTION_DAYS.
+find "$BACKUP_DIR" -maxdepth 1 -name 'backup-*.dump' -mtime +$((RETENTION_DAYS - 1)) -delete
 
 if [[ -z "$BACKUP_PING_URL" ]]; then
   warn "BACKUP_PING_URL unset — skipping success ping."

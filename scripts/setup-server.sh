@@ -224,12 +224,12 @@ else
   run chmod 600 /swapfile
   run mkswap /swapfile
   run swapon /swapfile
-  grep -q '^/swapfile ' /etc/fstab 2>/dev/null || append_line /etc/fstab '/swapfile none swap sw 0 0'
+  grep -qs '^/swapfile ' /etc/fstab || append_line /etc/fstab '/swapfile none swap sw 0 0'
 fi
 
 # A tmpfs /tmp is RAM- and swap-backed; it cannot be dropped like page cache.
 # Report it and leave it: a disk /tmp survives a reboot, a change the operator should choose.
-if findmnt -no FSTYPE /tmp 2>/dev/null | grep -q tmpfs; then
+if findmnt -no FSTYPE /tmp 2>/dev/null | grep -qs tmpfs; then
   echo "  NOTE: /tmp is a tmpfs — everything written there is RAM."
   echo "        For build or agent workloads: systemctl mask tmp.mount && reboot"
 fi
@@ -284,7 +284,7 @@ log "Creating user '$USERNAME'"
 if id "$USERNAME" &>/dev/null; then
   echo "User '$USERNAME' already exists – skipping."
 else
-  run adduser --disabled-password --gecos "" "$USERNAME"
+  run adduser --disabled-password --comment "" "$USERNAME"
 fi
 run usermod -aG sudo "$USERNAME"
 # The provider's image ships a root password; locked, root has no login of any kind.

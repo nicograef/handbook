@@ -50,7 +50,7 @@ That heartbeat then exists already; reuse it instead of creating a second one.
 1. Check whether provisioning stored a URL:
 
    ```bash
-   sudo grep -q '^HEALTH_PING_URL=.' /etc/default/report-health && echo "health URL set"
+   sudo grep -qs '^HEALTH_PING_URL=.' /etc/default/report-health && echo "health URL set"
    ```
 
    Expected: `health URL set` means this section is done; no output means continue with the next step.
@@ -121,7 +121,7 @@ scripts/backup-postgres.sh
 # health checks: one line per check, no ping
 sudo report-health --check-only && echo "health checks pass"
 # health: runs the daily check, see the report-health.sh header
-sudo grep -q '^HEALTH_PING_URL=.' /etc/default/report-health && sudo report-health && echo "health ping sent"
+sudo grep -qs '^HEALTH_PING_URL=.' /etc/default/report-health && sudo report-health && echo "health ping sent"
 ```
 
 Expected: the backup run logs `Pinging BACKUP_PING_URL…`, then `Backup complete`.
