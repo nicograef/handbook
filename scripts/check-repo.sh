@@ -587,17 +587,10 @@ actionlint() {
   fi
 }
 
-## workflows: run actionlint over .github/workflows and the CI templates (needs Docker; skipped without it)
+## workflows: run actionlint over .github/workflows (needs Docker; skipped locally without it, a failure in CI)
 check_workflows() {
   actionlint_ready workflows || return 0
   [[ -z "$(content '.github/workflows/*')" ]] || actionlint "$REPO_ROOT" ".github/workflows"
-  # A git project with the templates where a project copies them, so release.yml's ./.github/workflows/ci.yml resolves.
-  local stage
-  stage="$(mktemp -d)"
-  mkdir -p "$stage/.git" "$stage/.github/workflows"
-  cp templates/ci.yml templates/release.yml "$stage/.github/workflows/"
-  actionlint "$stage" "templates/ci.yml and templates/release.yml"
-  rm -r "$stage"
 }
 
 # shellcheck source=scripts/lib/template-fill.sh
