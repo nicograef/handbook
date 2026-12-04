@@ -135,6 +135,7 @@ stub_edge() {
   }
 }
 JSON
+  : >"$d/frontend/pnpm-workspace.yaml"
   # shellcheck disable=SC2016 # $(pnpm --version) expands in the container
   lock "$d/frontend" "$1" 'npm install -g pnpm && npm pkg set packageManager="pnpm@$(pnpm --version)" && pnpm install --lockfile-only' \
     package.json pnpm-lock.yaml
