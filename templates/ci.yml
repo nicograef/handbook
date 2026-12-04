@@ -204,9 +204,6 @@ jobs:
       fail-fast: false
       matrix:
         module: [backend]  # one entry per go.mod
-    defaults:
-      run:
-        working-directory: ./${{ matrix.module }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -216,14 +213,14 @@ jobs:
           go-version-file: ${{ matrix.module }}/go.mod
           cache-dependency-path: ${{ matrix.module }}/go.sum
 
-      # It fails only on vulnerabilities the module's code can reach.
-      - name: govulncheck
-        run: go tool govulncheck ./...
+      - name: Audit
+        run: make be-audit BACKEND_DIR=${{ matrix.module }}
 
       # Schedule only: unreachable code is debt to review, not a push blocker.
       # A deadcode crash fails the step; a negated pipe would read green.
       - name: deadcode
         if: github.event_name == 'schedule'
+        working-directory: ./${{ matrix.module }}
         run: out=$(go tool deadcode -test ./...) && echo "$out" && test -z "$out"
   # <<< stack: go
 
@@ -233,9 +230,6 @@ jobs:
     if: ${{ !cancelled() && (github.event_name == 'schedule' || needs.changes.outputs.frontend == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: ./frontend
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -250,9 +244,8 @@ jobs:
         with:
           node-version-file: frontend/.node-version
 
-      # Reads pnpm-lock.yaml, so no install. Blocking from "high" upward.
-      - name: pnpm audit
-        run: pnpm audit --audit-level high
+      - name: Audit
+        run: make fe-audit
   # <<< stack: frontend
 
   # >>> stack: python
@@ -261,9 +254,6 @@ jobs:
     if: ${{ !cancelled() && (github.event_name == 'schedule' || needs.changes.outputs.backend == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: ./backend
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -275,8 +265,8 @@ jobs:
           resolution-strategy: lowest  # the floor, as in backend-python-ci
 
       # Reads uv.lock, so no sync; --locked fails on a lock out of sync with pyproject.toml.
-      - name: uv audit
-        run: uv audit --locked
+      - name: Audit
+        run: make be-audit
   # <<< stack: python
 
   # >>> stack: database

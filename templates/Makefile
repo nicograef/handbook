@@ -43,7 +43,8 @@ fe:            ## Start frontend dev server
 
 # ── Code Quality ──
 
-# Each stack block adds its gate to `check`.
+# Each stack block adds its gate to `check`. Its audit target stays out of `check`: a new upstream
+# advisory must not turn a gate red without a code change. CI's security-* jobs run the audits.
 # The docs scan needs HANDBOOK, the path of a handbook clone, in the environment; CI runs the stack gates only.
 
 .PHONY: check push-gate hooks
@@ -60,24 +61,26 @@ hooks:         ## Install the pre-push hook
 	ln -sf ../../scripts/pre-push.sh "$$(git rev-parse --git-common-dir)/hooks/pre-push"
 
 # >>> stack: python
-.PHONY: be-check
+.PHONY: be-check be-audit
 check: be-check
 
-be-check:      ## Backend: uv gate (sync, lint, format, types, imports, tests, audit)
+be-check:      ## Backend: uv gate (sync, lint, format, types, imports, tests)
 	cd $(BACKEND_DIR) && uv sync --locked
 	cd $(BACKEND_DIR) && uv run ruff check .
 	cd $(BACKEND_DIR) && uv run ruff format --check .
 	cd $(BACKEND_DIR) && uv run ty check .
 	cd $(BACKEND_DIR) && uv run lint-imports
 	cd $(BACKEND_DIR) && uv run pytest --durations=10
-	cd $(BACKEND_DIR) && uv audit
+
+be-audit:      ## Backend: known vulnerabilities in uv.lock
+	cd $(BACKEND_DIR) && uv audit --locked
 # <<< stack: python
 
 # >>> stack: go
-# .PHONY: be-check be-integration
+# .PHONY: be-check be-audit be-integration
 # check: be-check
 #
-# be-check:      ## Backend: Go gate (toolchain, build tags, modules, generated code, vet, lint and format, build, tests, vulns)
+# be-check:      ## Backend: Go gate (toolchain, build tags, modules, generated code, vet, lint and format, build, tests)
 # 	cd $(BACKEND_DIR) && ! grep -q '^toolchain ' go.mod || { echo 'go.mod has a toolchain line: run go get toolchain@none'; exit 1; }
 # # Only integration test files carry a build tag; a tag counts up to the package clause.
 # 	cd $(BACKEND_DIR) && find . -name '*.go' -not -path './vendor/*' -exec awk '/^package /{nextfile} /^\/\/go:build/ && $$0 != "//go:build integration" {print FILENAME ": " $$0; bad = 1} END {exit bad}' {} +
@@ -88,6 +91,8 @@ be-check:      ## Backend: uv gate (sync, lint, format, types, imports, tests, a
 # 	cd $(BACKEND_DIR) && golangci-lint run
 # 	cd $(BACKEND_DIR) && go build ./...
 # 	cd $(BACKEND_DIR) && go test -shuffle=on -race ./...
+#
+# be-audit:      ## Backend: vulnerabilities the module's code can reach
 # 	cd $(BACKEND_DIR) && go tool govulncheck ./...
 #
 # be-integration: ## Backend: Go integration tests against the running database (make db)
@@ -95,11 +100,11 @@ be-check:      ## Backend: uv gate (sync, lint, format, types, imports, tests, a
 # <<< stack: go
 
 # >>> stack: frontend
-.PHONY: fe-check
+.PHONY: fe-check fe-audit
 check: fe-check
 
 # The package.json scripts named in reference/stack-conventions.md (Node/TypeScript).
-fe-check:      ## Frontend: pnpm gate (install, format, lint, dead code, types, tests, build, audit)
+fe-check:      ## Frontend: pnpm gate (install, format, lint, dead code, types, tests, build)
 	cd $(FRONTEND_DIR) && pnpm install --frozen-lockfile
 	cd $(FRONTEND_DIR) && pnpm run format:check
 	cd $(FRONTEND_DIR) && pnpm run lint
@@ -107,6 +112,9 @@ fe-check:      ## Frontend: pnpm gate (install, format, lint, dead code, types, 
 	cd $(FRONTEND_DIR) && pnpm run typecheck
 	cd $(FRONTEND_DIR) && pnpm run test
 	cd $(FRONTEND_DIR) && pnpm run build
+
+# Reads pnpm-lock.yaml, so no install. Blocking from "high" upward.
+fe-audit:      ## Frontend: known vulnerabilities in pnpm-lock.yaml
 	cd $(FRONTEND_DIR) && pnpm audit --audit-level high
 # <<< stack: frontend
 
@@ -173,7 +181,7 @@ db-shell:      ## Open psql shell in running PostgreSQL container (needs the .en
 
 # Every documented target stands in exactly one CLASS_* list, and `make help` prints the
 # lists as its sections. A target in none prints under UNCLASSIFIED.
-CLASS_developer := db be fe be-check be-integration fe-check check push-gate hooks up down logs db-shell help
+CLASS_developer := db be fe be-check be-audit be-integration fe-check fe-audit check push-gate hooks up down logs db-shell help
 CLASS_production := prod-deploy prod-down prod-logs prod-release
 
 HELP_WIDTH ?= 96
