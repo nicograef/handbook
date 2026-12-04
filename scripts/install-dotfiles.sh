@@ -16,7 +16,6 @@
 #   5. Merges the /config prefs into ~/.claude.json
 #   6. Sets git config defaults (pull.rebase, fetch.prune, etc.)
 #   7. Sets up SSH commit signing when ~/.ssh/id_ed25519.pub exists
-#   8. Points to the gh install docs if gh is missing
 #
 # Each step acts only when its item differs. --status runs the same probes: one MISSING or WRONG line
 # per item, an ok line for a note, exit 1 when an item differs. A failed pre-flight or command exits 2.
@@ -245,12 +244,6 @@ fi
 if [[ "$MODE" == status ]]; then
   if [[ "$DRIFT" == true ]]; then exit 1; fi
   exit 0
-fi
-
-if command -v gh >/dev/null 2>&1; then
-  log "gh already installed: $(gh --version | head -1)"
-else
-  log "gh missing: install it from its apt repo, https://github.com/cli/cli/blob/trunk/docs/install_linux.md"
 fi
 
 log "Done – restart your shell or run: source ~/.bashrc"

@@ -1,6 +1,3 @@
-# In a recipe, $$ escapes the $ so the shell expands it, not make. A make variable
-# holding shell output needs $(shell ...); `VAR := $$(cmd)` stores the literal text.
-
 BACKEND_DIR ?= backend
 FRONTEND_DIR ?= frontend
 
