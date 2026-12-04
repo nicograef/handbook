@@ -319,6 +319,8 @@ commit_scope() { # commit_scope <base> <segment>
           esac
         done
         ;;
+      # A redirection and its target are no paths.
+      [0-9]\>* | \>* | [0-9]\<* | \<*) [[ ! "$w" =~ ^[0-9]*(\>\>?|\<)$ ]] || i=$((i + 1)) ;;
       *) wide=true; return 0 ;;
     esac
   done

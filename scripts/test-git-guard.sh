@@ -221,6 +221,16 @@ else
   fail "staged commit: unexpected scans: $(cat "$CALLS")"
 fi
 
+# A redirection or a pipe after the commit is no path.
+for cmd in 'git commit -m x 2>&1' 'git commit -m x >log' 'git commit -m x > log' 'git commit -m x | tail -3'; do
+  run "$cmd"
+  if [[ "$(cat "$CALLS")" == "git --pre-commit --staged $SCAN" ]]; then
+    log "$cmd -> one staged scan"
+  else
+    fail "$cmd: unexpected scans: $(cat "$CALLS")"
+  fi
+done
+
 # 5. -a, --all and paths add the tracked working-tree changes.
 for cmd in 'git commit -am x' 'git commit --all -m x' 'git commit -m "a b" tracked.txt'; do
   run "$cmd"
