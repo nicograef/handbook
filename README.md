@@ -62,6 +62,8 @@ A web app on a fresh server chains Fresh server, Deploy (which schedules the bac
 | [templates/golangci.yml](templates/golangci.yml)                 | golangci-lint v2 config: security linters, layer guard, goimports                                       |
 | [templates/pyproject-tools.toml](templates/pyproject-tools.toml) | Python lint, type, test and uv config; appended to `backend/pyproject.toml` |
 | [templates/test_structure.py](templates/test_structure.py) | Python structure test: module line cap and name length; copied to `backend/tests/` |
+| [templates/oxlintrc.json](templates/oxlintrc.json) | oxlint rule set: categories, type-aware rules, caps, shared-folder imports; copied to `frontend/.oxlintrc.json` |
+| [templates/frontend-structure.test.ts](templates/frontend-structure.test.ts) | React structure test: no feature imports a sibling feature; copied to `frontend/src/test/` |
 | [templates/dependabot.yml](templates/dependabot.yml)             | Dependabot config (monthly, one grouped PR per ecosystem)                                               |
 
 ## Server

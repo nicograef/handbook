@@ -76,7 +76,7 @@ A React repository skips [Copy the production files](#copy-the-production-files)
    ```bash
    uv init --package --python <project-python-version> backend && cp "$HANDBOOK/templates/Dockerfile.python" backend/Dockerfile && cp "$HANDBOOK/templates/.dockerignore" backend/   # Python
    (mkdir -p backend && cd backend && go mod init github.com/<github-owner>/<project-name> && go mod edit -go=<project-go-version>) && cp "$HANDBOOK/templates/Dockerfile.go" backend/Dockerfile && cp "$HANDBOOK/templates/.dockerignore" backend/   # Go
-   pnpm create vite frontend --template react-ts --no-interactive   # React
+   pnpm create vite frontend --template react-ts --no-interactive && cp "$HANDBOOK/templates/oxlintrc.json" frontend/.oxlintrc.json && mkdir -p frontend/src/test && cp "$HANDBOOK/templates/frontend-structure.test.ts" frontend/src/test/structure.test.ts && printf "import { StrictMode } from 'react'\nimport { createRoot } from 'react-dom/client'\nimport './index.css'\nimport App from './App.tsx'\n\nconst root = document.getElementById('root')\nif (!root) throw new Error('no #root element')\ncreateRoot(root).render(\n  <StrictMode>\n    <App />\n  </StrictMode>,\n)\n" > frontend/src/main.tsx && sed -i 's/(count) => count + 1/(c) => c + 1/' frontend/src/App.tsx   # React
    mkdir -p database/migrations && printf 'CREATE TABLE app_meta (key text PRIMARY KEY, value text NOT NULL);\n' > database/migrations/000001_init.up.sql   # Python or Go
    ```
 3. A Go backend adds its health server, linter config, tools and first sqlc query, and uncomments the Makefile's Go blocks. Expected: `go tool sqlc diff` and `go build -o /dev/null ./cmd/<project-name>` in `backend/` exit 0.
