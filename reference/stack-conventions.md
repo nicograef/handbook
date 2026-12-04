@@ -65,7 +65,7 @@ Use TanStack Query for server state.
 
 Components call their feature's API functions; no raw `fetch` in components or hooks.
 
-A React package adds `pnpm add -D jsdom @testing-library/react @testing-library/user-event` and sets `test.environment: 'jsdom'` in `vite.config.ts`.
+The scaffold has no component test. The first one adds `pnpm add -D jsdom @testing-library/react @testing-library/user-event` and sets `test.environment: 'jsdom'` in `vite.config.ts`.
 That file imports `defineConfig` from `vitest/config`, which types the `test` key for `tsc -b`.
 Component tests query by role and accessible name, use a real TanStack Query client and fake only the API client.
 
