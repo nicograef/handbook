@@ -70,14 +70,18 @@ jobs:
             backend:
               - 'backend/**'
               - 'scripts/setup-dev-tools.sh'  # pins the lint and tool versions
+              - 'Makefile'  # holds the gate the job runs
               - '.github/workflows/ci.yml'
             frontend:
               - 'frontend/**'
+              - 'Makefile'
               - '.github/workflows/ci.yml'
             database:
               - 'database/**'
               - 'docker-compose.prod.yml'  # the postgres image the restore drill runs
               - '.github/workflows/ci.yml'
+
+  # Each stack job runs its Makefile gate, so a green `make check` predicts a green job.
 
   # >>> stack: go
   # ── Go Backend ─────────────────────────────────────────────────────────────
@@ -87,81 +91,31 @@ jobs:
     if: ${{ (needs.changes.outputs.backend == 'true') || (needs.changes.outputs.database == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: ./backend
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-
-      # First: any go command fails on the download of an unknown toolchain line.
-      - name: Check go.mod has no toolchain line
-        run: "! grep -q '^toolchain ' go.mod || { echo 'go.mod has a toolchain line: run go get toolchain@none'; exit 1; }"
-
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: backend/go.mod  # relative to the repo root
           cache-dependency-path: backend/go.sum
 
-      - name: Download dependencies
-        run: go mod download
-
-      - name: Verify dependencies
-        run: go mod verify
-
-      - name: Verify go.mod/go.sum are tidy
-        run: go mod tidy -diff
-
-      # Generated code must match its source; sqlc is a go.mod tool and reads database/migrations.
-      - name: Check generated code is current
-        run: go tool sqlc diff
-
-      # Only integration test files carry a build tag, so a misspelt tag cannot hide a file.
-      - name: Check build tags
-        run: "! git grep -n '^//go:build' -- '*.go' | grep -v ':1://go:build integration$'"
-
-      - name: Vet
-        run: go vet ./...
-
-      - name: Build
-        run: go build -v ./...
-
-      - name: Test
-        run: go test -v -shuffle=on -race ./...
-
-  # ── golangci-lint (separate job for caching) ───────────────────────────────
-  backend-golangci:
-    needs: changes
-    if: ${{ needs.changes.outputs.backend == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: ./backend
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: backend/go.mod
-          cache-dependency-path: backend/go.sum
-
       # scripts/setup-dev-tools.sh holds the pin, so CI and a dev machine run one golangci-lint.
       - name: Read the golangci-lint version
         id: lint-version
-        working-directory: .
         run: |
           VERSION="$(sed -n 's/^GOLANGCI_LINT_VERSION="\(.*\)"$/\1/p' scripts/setup-dev-tools.sh)"
           [ -n "$VERSION" ] || { echo "No GOLANGCI_LINT_VERSION in scripts/setup-dev-tools.sh."; exit 1; }
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
-      - name: golangci-lint
+      - name: Install golangci-lint
         uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
         with:
           version: ${{ steps.lint-version.outputs.version }}
-          working-directory: ./backend
+          install-only: true
+
+      - name: Gate
+        run: make be-check
   # <<< stack: go
 
   # >>> stack: frontend
@@ -171,9 +125,6 @@ jobs:
     if: ${{ needs.changes.outputs.frontend == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: ./frontend
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -190,26 +141,8 @@ jobs:
           cache: "pnpm"
           cache-dependency-path: frontend/pnpm-lock.yaml
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Check formatting
-        run: pnpm run format:check
-
-      - name: Run lint
-        run: pnpm run lint
-
-      - name: Dead code
-        run: pnpm run knip
-
-      - name: Typecheck
-        run: pnpm run typecheck
-
-      - name: Run tests
-        run: pnpm run test
-
-      - name: Build
-        run: pnpm run build
+      - name: Gate
+        run: make fe-check
   # <<< stack: frontend
 
   # >>> stack: python
@@ -219,9 +152,6 @@ jobs:
     if: ${{ needs.changes.outputs.backend == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    defaults:
-      run:
-        working-directory: ./backend
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -234,24 +164,8 @@ jobs:
           version-file: backend/pyproject.toml  # relative to the repo root
           resolution-strategy: lowest
 
-      # --locked fails when uv.lock no longer matches pyproject.toml.
-      - name: Sync dependencies
-        run: uv sync --locked
-
-      - name: Lint
-        run: uv run ruff check .
-
-      - name: Check format
-        run: uv run ruff format --check .
-
-      - name: Typecheck
-        run: uv run ty check .
-
-      - name: Import contracts
-        run: uv run lint-imports
-
-      - name: Test
-        run: uv run pytest --durations=10
+      - name: Gate
+        run: make be-check
   # <<< stack: python
 
   # ── Security ───────────────────────────────────────────────────────────────

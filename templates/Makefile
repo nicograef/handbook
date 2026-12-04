@@ -69,7 +69,7 @@ be-check:      ## Backend: uv gate (sync, lint, format, types, imports, tests, a
 	cd $(BACKEND_DIR) && uv run ruff format --check .
 	cd $(BACKEND_DIR) && uv run ty check .
 	cd $(BACKEND_DIR) && uv run lint-imports
-	cd $(BACKEND_DIR) && uv run pytest
+	cd $(BACKEND_DIR) && uv run pytest --durations=10
 	cd $(BACKEND_DIR) && uv audit
 # <<< stack: python
 
@@ -77,8 +77,9 @@ be-check:      ## Backend: uv gate (sync, lint, format, types, imports, tests, a
 # .PHONY: be-check be-integration
 # check: be-check
 #
-# be-check:      ## Backend: Go gate (toolchain, modules, generated code, vet, lint and format, build, tests, vulns)
+# be-check:      ## Backend: Go gate (toolchain, build tags, modules, generated code, vet, lint and format, build, tests, vulns)
 # 	cd $(BACKEND_DIR) && ! grep -q '^toolchain ' go.mod || { echo 'go.mod has a toolchain line: run go get toolchain@none'; exit 1; }
+# 	cd $(BACKEND_DIR) && ! git grep -n '^//go:build' -- '*.go' | grep -v ':1://go:build integration$$'
 # 	cd $(BACKEND_DIR) && go mod verify
 # 	cd $(BACKEND_DIR) && go mod tidy -diff
 # 	cd $(BACKEND_DIR) && go tool sqlc diff
