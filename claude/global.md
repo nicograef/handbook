@@ -31,7 +31,7 @@ Lead with the answer or the problem. Sentences ≤ 20 words, one claim each. Par
 - End a turn on the thing done, not on what comes next. Only a forced stop, a question that passed the ask test or running background work ends a turn mid-task. Name what runs and when it finishes. I will not notice a session that waits for me.
 - Autonomy is configured, not prompted: `permissions.allow` / `deny`, `autoMode.environment`, the permission mode, a container. A scheduled wake-up cannot answer a permission prompt.
 - Before implementing, ask how it ships fast and lean. Batch checks instead of verifying each small step.
-- Debugging: name the root cause before the fix, and change one thing at a time. After two failed fixes, question the design instead of trying a third patch.
+- Debugging: build a command that shows the symptom and goes red, name the root cause, then fix it there. Change one thing at a time; after two failed fixes, question the design.
 - Review feedback: verify each item against the code before implementing it. Push back with the specific reason when a suggestion is wrong. Reply to inline PR comments in their thread.
 - A finished branch: run the project's gate for the touched modules, then offer merge, PR, keep or discard. Delete a branch only after merge or discard.
 - Isolated work lives in `../<repo>-wt/<branch>`, via the project's worktree target where it has one, else `git worktree add`. A sibling directory keeps linters that walk `.` out of the lanes.
