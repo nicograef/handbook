@@ -31,28 +31,6 @@ migrate create -ext sql -dir database/migrations -seq add_users_table
 rm database/migrations/*_add_users_table.down.sql
 ```
 
-### Run migrations
-
-Run `migrate` as a throwaway container on the Compose network `<project>_db-network`, where `<project>` is the Compose project name.
-It reaches the database by its service name, `postgres`, with no published port.
-
-```bash
-DB_URL="postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable"
-
-migrate() {
-  docker run --rm \
-    --network <project>_db-network \
-    -v "$PWD/database/migrations:/migrations" \
-    migrate/migrate:<MIGRATE_VERSION> \
-    -path /migrations -database "$DB_URL" "$@"
-}
-
-migrate up                 # apply all pending
-```
-
-`<MIGRATE_VERSION>` is the `MIGRATE_VERSION` pin in [templates/ci.yml](../templates/ci.yml), so CI and the server run one release.
-
-**Published-port form.** If `postgres` publishes `5432` to the host, use `@localhost:5432` in `DB_URL` instead of the wrapper.
 Install `migrate` with the `Install golang-migrate` step of [templates/ci.yml](../templates/ci.yml).
 Export its `MIGRATE_VERSION` and `MIGRATE_SHA256` env values first; the step checks the download against the digest.
 
@@ -61,6 +39,6 @@ Export its `MIGRATE_VERSION` and `MIGRATE_SHA256` env values first; the step che
 ```bash
 # "dirty database version" after failed migration
 # → check which version is dirty, fix the SQL, then force
-migrate version
-migrate force <last-good-version>
+docker compose run --rm migrate version
+docker compose run --rm migrate force <last-good-version>
 ```
