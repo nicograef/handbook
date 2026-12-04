@@ -1,6 +1,6 @@
 # Nico's Global Claude Context
 
-Nico Gräf, full-stack developer at gyva (AugRep GmbH, Freiburg), since 2026-09-01. Stacks: Node/TypeScript and Python. GitHub `nicograef`. Chat is English; answer in German only while I write German. Files are English by default; a project's `AGENTS.md` may name its domain-language text: UI, operator docs, domain terms, statutes.
+Nico Gräf, full-stack developer at gyva (AugRep GmbH, Freiburg), since 2026-09-01. Stacks: Node/TypeScript and Python. GitHub `nicograef`. Chat is English; answer in German only while I write German. Files are English by default; a project's instruction file may name its domain-language text: UI, operator docs, domain terms, statutes.
 
 ## Repo conventions
 
