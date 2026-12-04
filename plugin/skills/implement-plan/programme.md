@@ -19,7 +19,7 @@ Two or more plans run as one programme. The orchestrator plans, dispatches, revi
 4. Decide the plans' open forks; put only those with no clear winner to the user in one decide round. Record the rulings in the plans.
 5. Create the wave's lanes from the base with the repo's worktree target. Each gets its own store, ports and env, seeded and verified before dispatch.
 6. Write `common.md` and one `<lane>/brief.md` per lane under `../<repo>-wt/w<wave>/`. Lane logs and reports live there too.
-7. Arm the [lead jobs](lead.md#upkeep). Spawn one `general-purpose` agent per lane on `opus` in one message. Its prompt names the two brief paths only.
+7. Arm the [lead job](lead.md#upkeep). Spawn one `general-purpose` agent per lane on `opus` in one message. Its prompt names the two brief paths only.
 8. Review each lane report as [lead.md](lead.md#dispatch-and-review) says.
 9. Land in wave order, smallest surface first, as [lead.md](lead.md#landing) says. The gate runs detached, against the lane's store, under the lock.
 10. A rebase bringing a lower migration number re-initialises the lane's store.
