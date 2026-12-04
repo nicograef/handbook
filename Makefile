@@ -2,11 +2,31 @@
 STAGES := $(shell sed -n 's/^check_\([a-z0-9_]*\)() {$$/\1/p' scripts/check-repo.sh)
 TESTS := $(filter-out test-dockerfiles,$(basename $(notdir $(wildcard scripts/test-*.sh))))
 
-.PHONY: check test help $(STAGES)
+# The areas live in scripts/areas; the selector is the template's, so the handbook runs the copy it ships.
+CHANGED_AREAS := AREAS_FILE=scripts/areas templates/changed-areas.sh
 
-## check: run every repo self-check stage listed below
-check:
+.PHONY: check check-all check-repo check-tests check-setup test help $(STAGES)
+
+# The selector runs in the recipe, not in $(shell): its failure then stops make.
+## check: run every repo self-check stage, then the fixture tests of the areas changed against origin/main
+check: check-repo
+	@areas="$$($(CHANGED_AREAS))" || exit 1; \
+	targets="$$(printf '%s\n' $$areas | sed 's/^/check-/' | tr '\n' ' ')"; \
+	echo "check: $${targets:-no area changed}"; \
+	[ -z "$$areas" ] || $(MAKE) --no-print-directory $$targets
+
+## check-all: run every repo self-check stage and every fixture test; the gate for critical changes
+check-all: check-repo test
+
+## check-repo: run every repo self-check stage listed below; the Stop hook runs the same
+check-repo:
 	@scripts/check-repo.sh all
+
+## check-tests: run every fixture test but test-setup-dev-machine and test-dockerfiles
+check-tests: $(filter-out test-setup-dev-machine,$(TESTS))
+
+## check-setup: run test-setup-dev-machine
+check-setup: test-setup-dev-machine
 
 $(STAGES):
 	@scripts/check-repo.sh $@
