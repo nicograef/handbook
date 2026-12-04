@@ -36,14 +36,7 @@ Pin TypeScript to `~7.0`, the Go-native compiler. Its `tsc -b` builds project re
 ([TypeScript 7.0](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/)).
 An Astro site stays on TypeScript 6: `astro check` needs the TS compiler API, which TS 7.0 lacks.
 
-Lint with oxlint in type-aware mode. create-vite's React template ships oxlint
-([vite#22638](https://github.com/vitejs/vite/pull/22638)).
-
-Type-aware oxlint runs on `oxlint-tsgolint`. It covers nearly all type-checked
-typescript-eslint rules, `no-floating-promises` and `no-misused-promises` included
-([type-aware linting](https://oxc.rs/docs/guide/usage/linter/type-aware.html)).
-
-oxlint reports these rules as warnings by default, so `--deny-warnings` makes a warning fail the gate.
+Lint with oxlint from [templates/oxlintrc.json](../templates/oxlintrc.json); a project adds or tunes rules and never switches a category off.
 
 Format with Prettier, the formatter the editor settings template names. `.prettierignore` lists
 `pnpm-lock.yaml`: pnpm rewrites it in its own format, which would fail `format:check`.
@@ -59,11 +52,11 @@ Test with Vitest: it runs TypeScript without a build step.
 ### Package scripts
 
 Every package carries these dev tools and scripts; the Makefile and CI call the scripts by name.
-`test` runs `vitest run --passWithNoTests`: plain `vitest` watches and never exits, and a new package holds no test yet. `build` stays `tsc -b && vite build`, as create-vite writes it.
+`test` runs `vitest run --passWithNoTests`: plain `vitest` watches and never exits, and a new package holds no test yet.
 
 ```bash
-pnpm add -D typescript@~7.0 oxlint-tsgolint prettier vitest     # writes pnpm-lock.yaml
-npm pkg set scripts.format="prettier --write ." "scripts.format:check=prettier --check ." scripts.lint="oxlint --type-aware --deny-warnings" scripts.typecheck="tsc -b" scripts.test="vitest run --passWithNoTests"
+pnpm add -D typescript@~7.0 oxlint oxlint-tsgolint prettier vitest     # writes pnpm-lock.yaml
+npm pkg set scripts.format="prettier --write ." "scripts.format:check=prettier --check ." scripts.lint="oxlint --deny-warnings" scripts.typecheck="tsc -b" scripts.test="vitest run --passWithNoTests"
 ```
 
 ## React
@@ -79,8 +72,7 @@ src/
   test/          # shared test setup and utilities
 ```
 
-Code leaves a feature folder only when a second feature uses it. Until then, helpers, types and
-sub-components stay next to their one user.
+A feature imports `components/`, `lib/` and itself. `components/` and `lib/` import no feature, and `lib/` imports no `components/`.
 
 Prefer explicit return types on non-trivial functions. Validate data with Zod at API boundaries.
 
