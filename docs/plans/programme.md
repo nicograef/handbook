@@ -14,7 +14,7 @@ The sibling-repository plans are local files under `docs/plans/repos/` and run a
 | 6 | one lane per sibling repository, in its own repository | a repository phase starts once every handbook phase it names has landed |
 
 - Each lane is one `opus` writer in `../handbook-wt/w<wave>/<lane>` on branch `lane/<lane>`, phases in plan order. A criterion naming `plan/<slug>` means the lane's branch.
-- Owner ruling 2026-12-04: run everything that can run in parallel. Ops, code-gates and scaffolding-a start from the current base; only harness waits, since it rewrites orchestration's settings and hooks files. Landing order is unchanged: the later lane rebases, and the lead resolves rebase conflicts, re-gates and has the lane's reviewer read the resolution.
+- Owner ruling 2026-12-04: run everything that can run in parallel. Ops, code-gates and scaffolding-a start from the current base; only harness waits, since it rewrites orchestration's settings and hooks files. The later lane rebases, and the lead resolves rebase conflicts, re-gates and has the lane's reviewer read the resolution.
 - Probe P1 passed (commit 0486b08 body `Probe P1: success`): harness 8 and scaffolding 4 run.
 - A lane never writes repository settings; the lead runs such a command after the lane lands.
 - After wave 2 lands, the lead re-reads the implement-plan `SKILL.md`, `lead.md` and `programme.md` from `main` and follows that version: no bus, radar, claim or `check-agents.sh`, the upkeep jobs it names, landing as it says. A `plan-run-guard.sh` error at a stop is the stale session hook.
