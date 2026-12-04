@@ -451,9 +451,14 @@ EOF
   LOG_KEYS='"log-driver": "json-file",
   "log-opts": { "max-size": "10m", "max-file": "3" }'
   if [[ -f /etc/docker/daemon.json ]]; then
-    echo "  /etc/docker/daemon.json already exists — merge these log-rotation keys manually:"
-    echo "  $LOG_KEYS"
-    echo "  On an IPv6-only host, also merge the IPv6 keys of step 6b in setup-server.sh."
+    # shellcheck disable=SC2016 # jq expands $want
+    if jq -e --argjson want "{$LOG_KEYS}" '."log-driver" == $want."log-driver" and ."log-opts" == $want."log-opts"' /etc/docker/daemon.json >/dev/null 2>&1; then
+      log "/etc/docker/daemon.json already sets the log rotation"
+    else
+      echo "  /etc/docker/daemon.json already exists — merge these log-rotation keys manually:"
+      echo "  $LOG_KEYS"
+      echo "  On an IPv6-only host, also merge the IPv6 keys of step 6b in setup-server.sh."
+    fi
   elif ! ip -4 route get 1.1.1.1 &>/dev/null; then
     log "No IPv4 route — enabling IPv6-only container networking + log rotation"
     write_file /etc/docker/daemon.json <<EOF
