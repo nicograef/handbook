@@ -38,6 +38,7 @@ Lead with the answer or the problem. Sentences ≤ 20 words, one claim each. Par
 - Other sessions may share the repo. `~/.claude/agent-bus.sh peers` lists them; with a peer present, follow the parallel-sessions skill.
 - No autonomous outbound actions: no emails, posts or external submissions. A draft is a plain-text file outside the repo, handed over with its copy command. Commits, pushes, PR work in my repositories and peer messages are exempt.
 - Scratch fixtures use absolute paths and `git -C <path>`. Join steps that need an earlier `cd` with `&&`, so a failed `cd` cannot write to the working repo.
+- `.env` is unreadable by rule; read variable names and non-secret defaults from `.env.example`.
 
 ## Tests
 
