@@ -8,8 +8,19 @@ const sources = import.meta.glob<string>("/src/features/**/*.{ts,tsx}", {
 
 const SPECIFIER = /(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/gu;
 
-function featureOf(path: string): string | undefined {
+/** The first segment under /src/features/ that another segment follows: a directory. */
+function directoryOf(path: string): string | undefined {
   return /^\/src\/features\/([^/]+)\//u.exec(path)?.[1];
+}
+
+/** A feature is a directory under src/features; a file there, such as a registry, is none. */
+const FEATURES = new Set(
+  Object.keys(sources).flatMap((file) => directoryOf(file) ?? []),
+);
+
+function featureOf(path: string): string | undefined {
+  const name = directoryOf(path);
+  return name !== undefined && FEATURES.has(name) ? name : undefined;
 }
 
 function target(file: string, specifier: string): string {
