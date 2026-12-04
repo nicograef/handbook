@@ -87,6 +87,7 @@ MATCH='
     (my $flat = $text) =~ s/(?<!\n)\n(?![ \t]*\n)/ /g;
     (my $name = $file) =~ s{.*/}{};
     while ($flat =~ /$rx/g) {
+      next unless length $&;
       my $line = 1 + (substr($text, 0, $-[0]) =~ tr/\n//);
       (my $match = $&) =~ tr/\n/ /;
       print "$name:$line:$match\n";
