@@ -12,8 +12,9 @@
 #   3. Finds git behind a path, env, command or global options, per command segment.
 #      In a call that names git, or whose glob or brace command word can expand to git, a
 #      non-literal word ($, backtick, glob, brace expansion) blocks only where it can change which
-#      hazard runs: the command word, a word before the subcommand, and a word of a hazard
-#      subcommand that can expand into an option (no literal prefix, or one starting with -).
+#      hazard runs: the command word, a word before the subcommand other than a -C value, and a
+#      word of a hazard subcommand that can expand into an option (no literal prefix, or one
+#      starting with -). A commit under a non-literal -C still blocks for its unknown scan scope.
 #      Read-only subcommands take any argument. alias, eval, source, shopt, enable and trap block,
 #      and so do export, declare, local, readonly, typeset, unset or an assignment naming GIT_* or
 #      PATH. Message, file and exec values are data; quoted globs, braces and single-quoted $ are literal.
@@ -653,6 +654,9 @@ for ((n = 1; n < ${#lines[@]}; n++)); do
     if [[ "$w" == -c || "$w" == --config-env ]]; then
       i=$((i + 1))
       [[ ! "${words[i]:-}" =~ $nonlit_re ]] || struct="${struct:-git -c ${words[i]}}"
+    elif [[ "$w" == -C ]]; then
+      # A -C value names a directory; a commit under a non-literal one blocks at the scan.
+      i=$((i + 1))
     elif ((i == si)) && [[ "$w" =~ $nonlit_re ]]; then
       struct="${struct:-git subcommand $w}"
     elif optlike "$w"; then

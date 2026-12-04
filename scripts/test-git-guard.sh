@@ -373,14 +373,18 @@ for cmd in 'for r in a b; do git -C ~/r/$r status --short; done' 'git merge --ff
   'git worktree add ../x-wt/$B -b $B' 'id=$(gh run list --commit $(git rev-parse HEAD) -q .x)' \
   "printf '%s\n' x; git status" 'read -r x < f; git log -1' 'type git; git status' 'command -v git && git status' \
   'git stash create' 'git log --oneline -$n' 'git diff $(git merge-base HEAD main)..HEAD' \
-  'git push origin HEAD:refs/heads/$b' 'export LANG=C; git log -1'; do
+  'git push origin HEAD:refs/heads/$b' 'export LANG=C; git log -1' 'for w in a b; do git -C $w status --short; done'; do
   expect 0 "precision: $cmd" "$cmd"
 done
 # shellcheck disable=SC2016 # the guard sees the unexpanded words
-for cmd in 'git rebase $B' 'git -C "$d" checkout -- a.txt' 'git checkout -- "$f"' 'git -c $k=v status' \
+for cmd in 'git rebase $B' 'git checkout -- "$f"' 'git -c $k=v status' \
   'git reset -$m' 'export PATH=/tmp/x:$PATH; git status' 'unset GIT_DIR; git status'; do
   notlit "$cmd"
 done
+# shellcheck disable=SC2016 # the guard sees the unexpanded words
+expect 2 "commit under a non-literal -C" 'git -C $w commit -m x'
+# shellcheck disable=SC2016 # the guard sees the unexpanded words
+expect 2 "checkout under a non-literal -C" 'git -C "$d" checkout -- a.txt'
 expect 0 "GIT_EDITOR prefix on rebase --continue" 'GIT_EDITOR=true git rebase --continue'
 expect 0 "commit -F file" 'git commit -F msg.txt'
 expect 0 "make check, then commit" 'make check && git commit -m x'
