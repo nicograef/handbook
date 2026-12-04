@@ -54,48 +54,52 @@ None.
 ### Context
 
 - Changes: H-C1, H-C2, H-C6, H-C3 with the lead.md narrowing.
-- `plugin/scripts/git-guard.sh` — `scan()` warns "gitleaks not found" and returns 0; `leaks()` warns "gitleaks failed (exit %s)" and returns; header item "8. Without gitleaks it warns on stderr and allows."
-- `plugin/scripts/git-guard.sh` — `config_write()` counts `2>&1` as a value word, so `git config core.hooksPath 2>&1` blocks.
-- `plugin/scripts/git-guard.sh` — main loop, `gitcmd()` resolves `-C`, global options, flag clusters; the push branch matches `${g}push`.
-- `scripts/test-git-guard.sh` — the gitleaks stub accepts any argv; step 9 "A broken or absent gitleaks warns and allows."; steps 1 and 2 (block and pass rows).
-- `plugin/skills/implement-plan/lead.md` — section "Git hazards": intro "denies only the plain spelling of these", rows `stash`, "`checkout -- .`, `restore .`, `clean -fd`, `reset --hard`", "Force-push, `--no-verify`"; bullet "`worktree remove --force` discards staged work".
+- `plugin/scripts/git-guard.sh` — `scan()`, `leaks()` and `unscanned()`; header items 3, 7, 8 and 10 and the threat model.
+- `plugin/scripts/git-guard.sh` — `config_write()`; `gitcmd()` resolves `-C`, global options and flag clusters; `hazard()`, `notliteral()`, `commit_scope()`.
+- `scripts/test-git-guard.sh` — the gitleaks stub; steps 1 and 2 (block and pass rows), 7 (repo placement, non-literal precision) and 9 (broken or absent scanner).
+- `plugin/skills/implement-plan/lead.md` — section "Git hazards": the intro and its `gc`, `update-ref`, `rebase --update-refs` and `branch -D main` rows.
 
 ### What to build
 
-- `scan` and `leaks` exit 2 when gitleaks is absent, exits with anything but 0 or 42, or the repo path holds an unexpanded `$` or `$(`.
+- `scan` and `leaks` exit 2 when gitleaks is absent or exits with anything but 0 or 42, or the repo is no git repo.
+- A commit whose repo is unknown blocks with `Blocked: repo not literal (<cause>)`. Unknown: a non-literal `-C` or `cd`, a conditional `cd`, `pushd`, `GIT_DIR`.
 - Blocked line: `git-guard: commit not scanned (<cause>). Install the pinned gitleaks with scripts/setup-dev-machine.sh, or commit in a call of its own from a literal repo path.`
-- Header item 8 reads: "Blocks the commit when gitleaks is absent or fails, or the repo path is not literal."
+- Header item 10 reads: "Blocks the commit when gitleaks is absent or fails, or its repo is not a git repo."
 - The stub exits 126 unless its argv equals the guard's exact argv: `git --pre-commit [--staged] --no-banner --redact -v --log-level error --exit-code 42 -- <repo>`. No flag table, no live gitleaks probe.
-- Step 9 expects exit 2 for a broken scanner, an absent scanner and `R=/tmp/x; cd $R && git commit -qm x`.
+- Step 9 expects exit 2 with `commit not scanned` for a broken scanner, an absent scanner and a commit outside a git repo.
+- Step 7 expects `repo not literal` for `R=/tmp/x; cd $R && git commit -qm x` and `cd $O || cd $WORK; git commit -m x`.
 - `config_write` stops counting words at a redirection word (`>`, `>>`, `<`, `2>&1`, `>file`).
-- The header gains: "Catches accidental misuse, not evasion; aliases, scripts and interpreters stay outside it."
+- The header's threat model: the guard stops accidental and casual spellings of a hazard. It fails closed where an expansion it cannot read could change which hazard runs.
+- A non-literal word blocks only as the command word, before the subcommand except as a `-C` value, or as a hazard subcommand's possible option.
+- Deliberate obfuscation, aliases, scripts and interpreters stay outside it; push-time gitleaks in `templates/ci.yml` is the backstop.
 - Test rows: `git config core.hooksPath 2>&1` passes; `git config core.hooksPath /dev/null 2>&1` blocks.
 - In every spelling the parser resolves (`-C`, `-q`, global options, clusters, abbreviated long options), the guard blocks:
   - mutating `stash` (every form except `list` and `show`): `Blocked: git stash hides work. Commit instead, or compare against HEAD in git worktree add --detach ../<repo>-wt/base HEAD.`
-  - `pull` or `rebase` with `--autostash`: `Blocked: --autostash stashes work. Commit first, then pull or rebase.`
-  - `reset --hard`: `Blocked: git reset --hard discards work. Commit, then git revert.`
-  - whole-tree `checkout`/`restore` (`.`, `:/`, `-A`) and `clean` with `-f`: `Blocked: a whole-tree discard loses work. Commit, then git revert; single-path discards stay allowed.`
+  - `--autostash` or an `autoStash` key on `pull`, `rebase` or `merge`: `Blocked: --autostash or autoStash stashes work. Commit first, then pull, rebase or merge.`
+  - `reset --hard` or a non-literal `reset` argument: `Blocked: git reset --hard or a non-literal reset argument discards work. Commit, then git revert.`
+  - a `checkout`/`restore` with any path but a plain relative one strictly below its base, `checkout -f`, `switch -f`, and `clean` with `-f`: `Blocked: a whole-tree discard loses work. Commit, then git revert; single-path discards stay allowed.`
+  - `rm -f` of other than plain paths, `checkout-index -f`, `read-tree -u` with `--reset` or `-m`, `submodule deinit -f` or `update --force`.
   - `worktree remove -f`/`--force`: `Blocked: git worktree remove --force discards staged work. Use plain git worktree remove and read its refusal.`
   - `send-pack`, checked like `push`.
 - Unmeasured hazards stay out: `update-ref`, `gc --prune=now`, `rebase --update-refs`, default-branch `branch -f`/`-D`.
 - Must-block rows: `git stash`, `git -C x stash push`, `git reset -q --hard`, `git reset --har`, `git pull --autostash`, `git rebase --autos main`, `git checkout -- .`, `git -C x restore :/`, `git clean -fd`, `git clean -xdf`, `git worktree remove -f ../x`, `git send-pack --force origin main`.
 - Must-pass rows: `git log --grep="reset --hard"`, `git -C x checkout -- a.txt`, `git restore a.txt`, `git stash list`, `git stash show`, `git worktree remove ../x`, `git clean -n`, `git checkout -b feature`.
-- lead.md "Git hazards", in the hazards commit:
-  - The intro becomes: "`git-guard.sh` blocks force-push, `--no-verify`, mutating `stash`, `reset --hard`, whole-tree discards and `worktree remove --force` in every spelling. Its message names the alternative. `[claude/settings.json](../../../claude/settings.json)` denies only the plain spelling of the rows below, so use the alternative in every spelling:"
-  - Delete the rows `stash`, the whole-tree discard row and "Force-push, `--no-verify`", and the `worktree remove --force` bullet.
+- lead.md "Git hazards":
+  - The intro names what `git-guard.sh` blocks in every spelling it resolves, and what `claude/settings.json` denies only in the plain spelling.
+  - The rows `stash`, the whole-tree discard row and "Force-push, `--no-verify`" go, and so does the `worktree remove --force` bullet.
   - The `gc`, `update-ref`, `rebase --update-refs` and `branch -D main` rows stay.
   - The foreign-worktree and `index.lock` bullet, the reflog bullet and the heading stay.
 
 ### Acceptance criteria
 
-- [ ] `jq -nc '{cwd:"/tmp",tool_input:{command:"git commit -qm x"}}' | GITLEAKS=/bin/false plugin/scripts/git-guard.sh; echo $?` prints `commit not scanned` on stderr and `2`.
-- [ ] `jq -nc --arg c 'R=/tmp/x; cd $R && git commit -qm x' '{cwd:"/tmp",tool_input:{command:$c}}' | GITLEAKS=/bin/true plugin/scripts/git-guard.sh; echo $?` prints `commit not scanned` on stderr and `2`.
-- [ ] `jq -nc '{cwd:"/tmp",tool_input:{command:"git config core.hooksPath 2>&1"}}' | plugin/scripts/git-guard.sh; echo $?` prints `0`.
-- [ ] `scripts/test-git-guard.sh` passes with every row above.
-- [ ] With the guard's `"$GITLEAKS" git` changed to `"$GITLEAKS" detect` locally, `scripts/test-git-guard.sh` fails; reverted, it passes.
-- [ ] `grep -nE '^\| (`stash`|`checkout -- \.`|Force-push)' plugin/skills/implement-plan/lead.md` prints nothing, and `grep -c '^| `gc --prune=now`' plugin/skills/implement-plan/lead.md` prints `1`.
-- [ ] `grep -c '^- `worktree remove --force`' plugin/skills/implement-plan/lead.md` prints `0`.
-- [ ] `make check` passes (links, prose caps on lead.md).
+- [x] `jq -nc --arg d "$PWD" '{cwd:$d,tool_input:{command:"git commit -qm x"}}' | GITLEAKS=/bin/false plugin/scripts/git-guard.sh; echo $?` prints `commit not scanned (gitleaks failed` on stderr and `2`.
+- [x] `jq -nc --arg c 'R=/tmp/x; cd $R && git commit -qm x' '{cwd:"/tmp",tool_input:{command:$c}}' | GITLEAKS=/bin/true plugin/scripts/git-guard.sh; echo $?` prints `repo not literal` on stderr and `2`.
+- [x] `jq -nc '{cwd:"/tmp",tool_input:{command:"git config core.hooksPath 2>&1"}}' | plugin/scripts/git-guard.sh; echo $?` prints `0`.
+- [x] `scripts/test-git-guard.sh` passes with every row above. Its precision rows pass `git -C ~/r/$r status --short` and block `git rebase $B` and `git -C $w commit -m x`.
+- [x] With the guard's `"$GITLEAKS" git` changed to `"$GITLEAKS" detect` locally, `scripts/test-git-guard.sh` fails; reverted, it passes.
+- [x] `grep -nE '^\| (`stash`|`checkout -- \.`|Force-push)' plugin/skills/implement-plan/lead.md` prints nothing, and `grep -c '^| `gc --prune=now`' plugin/skills/implement-plan/lead.md` prints `1`.
+- [x] `grep -c '^- `worktree remove --force`' plugin/skills/implement-plan/lead.md` prints `0`.
+- [x] `make check` passes (links, prose caps on lead.md).
 
 ## Phase 2: Kill denies, effort key, dead notification keys and lead duties
 
@@ -110,13 +114,14 @@ None.
 
 - `permissions.deny` gains `Bash(pkill:*)` and `Bash(killall:*)`.
 - Delete top-level `effortLevel`, `preferredNotifChannel`, `inputNeededNotifEnabled` and `agentPushNotifEnabled`. `modelSettings`, `autoUpdatesChannel`, `showTurnDuration` and `defaultMode` stay.
-- `autoMode.environment` gains one entry right after `"$defaults"`: "A session reads the transcripts and task outputs of its own subagents and workflows under /home/nico/.claude/projects. A session removes worktrees and local branches that it or its workflows created, once their work is landed or dropped."
+- `autoMode.environment` gains one entry right after `"$defaults"`. A session reads its own transcript and session directory under /home/nico/.claude/projects.
+- The same entry lets it remove a worktree it or its resumed run's lead scratchpad names, with plain `git worktree remove`. It deletes the branch with `-d`, or `-D` only when `git cherry` prints no `+` line.
 
 ### Acceptance criteria
 
-- [ ] `jq -e '.permissions.deny | index("Bash(pkill:*)") and index("Bash(killall:*)")' claude/settings.json` prints `true`.
-- [ ] `jq -e '[has("effortLevel", "preferredNotifChannel", "inputNeededNotifEnabled", "agentPushNotifEnabled")] | any | not' claude/settings.json` prints `true`.
-- [ ] `jq -e '.modelSettings["claude-fable-5-2"].effortLevel == "medium" and (.autoMode.environment | index("$defaults") == 0 and (.[1] | startswith("A session reads")))' claude/settings.json` prints `true`.
+- [x] `jq -e '.permissions.deny | index("Bash(pkill:*)") and index("Bash(killall:*)")' claude/settings.json` prints `true`.
+- [x] `jq -e '[has("effortLevel", "preferredNotifChannel", "inputNeededNotifEnabled", "agentPushNotifEnabled")] | any | not' claude/settings.json` prints `true`.
+- [x] `jq -e '.modelSettings["claude-fable-5-2"].effortLevel == "medium" and (.autoMode.environment | index("$defaults") == 0 and (.[1] | startswith("A session reads its own transcript") and contains("git cherry <base> <branch>")))' claude/settings.json` prints `true`.
 
 ## Phase 3: Fail closed through `onFailure: "block"`
 
@@ -141,10 +146,10 @@ None.
 
 ### Acceptance criteria
 
-- [ ] Probe recorded in the phase commit body: each of the three broken guards blocks the Bash call, or which one did not.
-- [ ] `jq -e '.hooks.PreToolUse[0].hooks[0] | .onFailure == "block" and .timeout == 15' plugin/hooks/hooks.json` prints `true`.
-- [ ] On a passing probe, `grep -c 'is missing or not executable' plugin/hooks/hooks.json` prints `0`.
-- [ ] `scripts/check-repo.sh contracts` and `scripts/test-git-guard.sh` pass.
+- [x] Probe recorded in the phase commit body: each of the three broken guards blocks the Bash call, or which one did not.
+- [x] `jq -e '.hooks.PreToolUse[0].hooks[0] | .onFailure == "block" and .timeout == 15' plugin/hooks/hooks.json` prints `true`.
+- [x] On a passing probe, `grep -c 'is missing or not executable' plugin/hooks/hooks.json` prints `0`.
+- [x] `scripts/check-repo.sh contracts` and `scripts/test-git-guard.sh` pass.
 
 ## Phase 4: py-check reaches Bash edits, workspace members and fresh worktrees; denial log capped
 
@@ -165,6 +170,7 @@ None.
 - With no `file_path`, py-check checks each `.py` file that `git status --porcelain` lists in the payload `cwd` and exits 0 at once when none exist. No stamp file.
 - Root rule: walk up to the nearest ancestor holding `.venv/bin/ruff`. With none, a `pyproject.toml` on the path that mentions `ruff` exits 2 with `py-check: no .venv in <root>; run uv sync --locked`; otherwise the file is skipped.
 - `ruff format`, `ruff check` and `ty check` each gain `--force-exclude`.
+- At a stop py-check only checks: `ruff check`, `ruff format --check` and `ty check`. It never rewrites a peer's file.
 - With `stop_hook_active` true in the Stop payload, py-check prints its findings on stderr and exits 0. A dirty file it cannot fix never traps the session.
 - The header states the file source, the root rule, the three commands and exit 2; the `--fix` reason line stays.
 - Test: the stub records `$(basename "$0") $*`. The clean-file case asserts the literal `ruff format`, `ruff check` and `ty check` lines; the missing-ty case the first two. The `grep -c 'ty ran'` line goes.
@@ -174,11 +180,12 @@ None.
 
 ### Acceptance criteria
 
-- [ ] `scripts/test-py-check.sh` passes.
-- [ ] With `ruff format` changed to `ruff check --fix` in py-check.sh locally, `scripts/test-py-check.sh` fails; reverted, it passes.
-- [ ] `jq -e '.hooks.PostToolUse[0].matcher == "Edit|Write" and (.hooks.Stop | length) == 1 and (.hooks.SubagentStop | length) == 1' plugin/hooks/hooks.json` prints `true`.
-- [ ] `jq -nc '{tool_input:{command:("x"*1000)}}' | bash -c "$(jq -r '.hooks.PermissionDenied[0].hooks[0].command' plugin/hooks/hooks.json | sed 's|>> .*denials.log.*|; exit 0|')" | jq -r '.cmd | length'` prints `300`.
-- [ ] `make check` passes (README index, contract 7 for the new entries).
+- [x] `scripts/test-py-check.sh` passes.
+- [x] With the edit-time `ruff format --force-exclude` changed to `ruff check --fix --force-exclude` in py-check.sh locally, `scripts/test-py-check.sh` fails; reverted, it passes.
+- [x] With the stop-time `ruff format --check` changed to `ruff format` in py-check.sh locally, `scripts/test-py-check.sh` fails; reverted, it passes.
+- [x] `jq -e '.hooks.PostToolUse[0].matcher == "Edit|Write" and (.hooks.Stop | length) == 1 and (.hooks.SubagentStop | length) == 1' plugin/hooks/hooks.json` prints `true`.
+- [x] `jq -nc '{tool_input:{command:("x"*1000)}}' | bash -c "$(jq -r '.hooks.PermissionDenied[0].hooks[0].command' plugin/hooks/hooks.json | sed 's|>> .*denials.log.*|; exit 0|')" | jq -r '.cmd | length'` prints `300`.
+- [x] `make check` passes (README index, contract 7 for the new entries).
 
 ## Phase 5: Hook tests run in `make check` when guard files changed
 
@@ -197,8 +204,8 @@ None.
 
 ### Acceptance criteria
 
-- [ ] With `exit 1` inserted after `set -euo pipefail` in `plugin/scripts/git-guard.sh`, `scripts/check-repo.sh contracts` exits 1 and names `scripts/test-git-guard.sh`; restored, it passes.
-- [ ] With `exit 1` inserted the same way in `plugin/scripts/py-check.sh`, `scripts/check-repo.sh contracts` exits 1 and names `scripts/test-py-check.sh`; restored, it passes.
+- [x] With `exit 1` inserted after `set -euo pipefail` in `plugin/scripts/git-guard.sh`, `scripts/check-repo.sh contracts` exits 1 and names `scripts/test-git-guard.sh`; restored, it passes.
+- [x] With `exit 1` inserted the same way in `plugin/scripts/py-check.sh`, `scripts/check-repo.sh contracts` exits 1 and names `scripts/test-py-check.sh`; restored, it passes.
 
 ## Phase 6: Anchor the `gh api` ask rules to option words
 
@@ -215,16 +222,16 @@ None.
 - Probe first: a scratch project whose `.claude/settings.json` holds allow `Bash(gh api:*)` and the six rules below. A `gh` stub that logs its argv comes first on PATH, so no call reaches github.com. Run `claude -p --setting-sources project --permission-mode default --output-format json` there per command and read `.permission_denials`.
   - Must run: `gh api repos/o/r/contents/my-file.md`.
   - Must be denied: `gh api -X POST repos/o/r/issues`, `gh api repos/o/r/issues -f title=x`, `gh api --method POST repos/o/r/issues`, `gh api -XPOST repos/o/r/issues`.
-- The ask list becomes `Bash(gh api *-X *)`, `Bash(gh api *--method*)`, `Bash(gh api *-f *)`, `Bash(gh api *-F *)`, `Bash(gh api *-field*)`, `Bash(gh api *--input*)`.
-- Probe outcomes:
-  - Flag-first `-X POST` runs unprompted: add `Bash(gh api -X *)`, `Bash(gh api -f *)`, `Bash(gh api -F *)` beside them.
-  - `-XPOST` runs unprompted: keep `Bash(gh api *-X*)` for that flag.
+- The ask list anchors each short write flag at a word start, flag-first and after a word, bare and in an `-i` cluster.
+  - Short rules: `Bash(gh api -X*)`, `Bash(gh api * -X*)`, the same for `-f`, `-F`, `-if`, `-iF` and `-iX`.
+  - Long rules: `Bash(gh api *--method*)`, `Bash(gh api *--field*)`, `Bash(gh api *--raw-field*)`, `Bash(gh api *--input*)`.
+- Attached values (`-XPOST`, `-ftitle=x`, `-f=title=x`) and `-i` clusters must be denied too.
 
 ### Acceptance criteria
 
-- [ ] Probe result per command recorded in the phase commit body.
-- [ ] `jq -e '.permissions.ask | index("Bash(gh api *-f *)") and (index("Bash(gh api *-f*)") | not)' claude/settings.json` prints `true`.
-- [ ] Rerun of the probe against the landed list: the read runs, every write command is denied.
+- [x] Probe result per command recorded in the phase commit body.
+- [x] `jq -e '.permissions.ask | index("Bash(gh api * -f*)") and index("Bash(gh api -iX*)") and index("Bash(gh api *--raw-field*)") and (index("Bash(gh api *-f*)") | not)' claude/settings.json` prints `true`.
+- [x] Rerun of the probe against the landed list: the read runs, every write command is denied.
 
 ## Phase 7: Switch off the harness's own git instructions
 
@@ -244,8 +251,8 @@ None.
 
 ### Acceptance criteria
 
-- [ ] Both probe answers recorded in the phase commit body, or in the run report when nothing lands.
-- [ ] On a passing probe, `jq .includeGitInstructions claude/settings.json` prints `false`.
+- [x] Both probe answers recorded in the phase commit body, or in the run report when nothing lands.
+- [x] On a passing probe, `jq .includeGitInstructions claude/settings.json` prints `false`.
 
 ## Phase 8: Browser env lines for the web-researcher
 
@@ -263,7 +270,7 @@ None.
 
 ### Acceptance criteria
 
-- [ ] `jq -e '.env.PLAYWRIGHT_MCP_EXECUTABLE_PATH == "/snap/bin/chromium" and .env.PLAYWRIGHT_MCP_ISOLATED == "true"' claude/settings.json` prints `true`.
+- [x] `jq -e '.env.PLAYWRIGHT_MCP_EXECUTABLE_PATH == "/snap/bin/chromium" and .env.PLAYWRIGHT_MCP_ISOLATED == "true"' claude/settings.json` prints `true`.
 
 ## Phase 9: Plugin description and status line model name
 
@@ -282,9 +289,9 @@ None.
 
 ### Acceptance criteria
 
-- [ ] `jq -r .description plugin/.claude-plugin/plugin.json` prints `Nico's shared skills, agent, hooks and theme`.
-- [ ] `echo '{"model":{"display_name":"Opus 5.5"},"workspace":{"current_dir":"/tmp"}}' | bash claude/statusline.sh` shows `Opus 5.5`.
-- [ ] `grep -c short_model claude/statusline.sh` prints `0`.
+- [x] `jq -r .description plugin/.claude-plugin/plugin.json` prints `Nico's shared skills, agent, hooks and theme`.
+- [x] `echo '{"model":{"display_name":"Opus 5.5"},"workspace":{"current_dir":"/tmp"}}' | bash claude/statusline.sh` shows `Opus 5.5`.
+- [x] `grep -c short_model claude/statusline.sh` prints `0`.
 
 ## Phase 10: Unattended guide: facts and host auto mode
 
@@ -309,8 +316,8 @@ None.
 
 ### Acceptance criteria
 
-- [ ] The `ask`-to-denial probe result is recorded in the phase commit body.
-- [ ] `grep -nE '2\.1\.234|5 minutes|three hours' guides/unattended-agents.md` prints nothing.
-- [ ] `grep -c 'systemd-inhibit --what=idle:sleep' guides/unattended-agents.md` prints at least `1`.
-- [ ] `grep -cE 'devcontainer|bypassPermissions' guides/unattended-agents.md` prints `0`.
-- [ ] `make check` passes (links, prose caps).
+- [x] The `ask`-to-denial probe result is recorded in the phase commit body.
+- [x] `grep -nE '2\.1\.234|5 minutes|three hours' guides/unattended-agents.md` prints nothing.
+- [x] `grep -c 'systemd-inhibit --what=idle:sleep' guides/unattended-agents.md` prints at least `1`.
+- [x] `grep -cE 'devcontainer|bypassPermissions' guides/unattended-agents.md` prints `0`.
+- [x] `make check` passes (links, prose caps).
