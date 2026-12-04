@@ -77,6 +77,9 @@ expect 2 "push --no-verify" 'git push --no-verify'
 expect 2 "push in a later segment" 'make check && git push -f origin main'
 expect 2 "commit -n" 'git commit -n -m x'
 expect 2 "commit --no-verify" 'git commit --no-verify -m x'
+for sub in 'merge x' 'am x.patch' 'rebase main' 'cherry-pick abc123' 'rebase --continue'; do
+  expect 2 "${sub%% *} --no-verify" "git $sub --no-verify"
+done
 expect 2 "commit -an cluster" 'git commit -an -m x'
 expect 2 "bash -c --" "bash -c -- 'git push -f'"
 expect 2 "shell option with an argument" "bash -o pipefail -c 'git push -f'"

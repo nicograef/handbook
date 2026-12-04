@@ -19,7 +19,8 @@
 #      PATH. Message, file and exec values are data; quoted globs, braces and single-quoted $ are literal.
 #   4. Blocks pushes and send-packs with force, +refspec, --mirror, --no-verify, a forcing (+)
 #      push refspec or mirror override, or a core.hooksPath override. Abbreviated long options count.
-#   5. Blocks commits with -n, --no-verify or a core.hooksPath override.
+#   5. Blocks commits with -n, --no-verify or a core.hooksPath override, and merge, am, rebase,
+#      cherry-pick and pull with --no-verify or that override.
 #   6. Blocks an alias from -c or GIT_CONFIG_*, and git config writes of core.hooksPath,
 #      alias.*, remote.*.push, remote.*.mirror, clean.requireForce, rebase.autoStash or merge.autoStash.
 #   7. Blocks mutating stash, --autostash or an autoStash key on pull, rebase or merge, reset --hard, checkout -f, switch -f
@@ -755,6 +756,10 @@ for ((n = 1; n < ${#lines[@]}; n++)); do
   [[ "$gdir" != \?* ]] || notliteral "a cd the guard cannot follow"
   ! $envrepo || notliteral "GIT_DIR, GIT_WORK_TREE or GIT_INDEX_FILE"
   ! $gd || notliteral "--git-dir or --work-tree"
+  if [[ "${words[si]}" =~ ^(merge|am|rebase|cherry-pick|pull)$ ]] && { has '^--no-veri(fy?)?$' || $hooks_off; }; then
+    echo "Blocked: git ${words[si]} with --no-verify or core.hooksPath skips the commit hooks." >&2
+    exit 2
+  fi
   if [[ "${words[si]}" == commit ]]; then
     if [[ "$seg" =~ $commit_bad ]] || $hooks_off; then
       echo 'Blocked: git commit with -n, --no-verify or core.hooksPath is not allowed.' >&2
