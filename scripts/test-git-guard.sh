@@ -161,6 +161,14 @@ expect 2 "checkout -- :(top)" "git checkout -- ':(top)'" "$WORK/sub"
 expect 2 "checkout -- :!x" "git checkout -- ':!x'" "$WORK/sub"
 expect 2 "checkout -- **" "git checkout -- '**'" "$WORK/sub"
 expect 2 "restore a/.." 'git restore a/..'
+expect 2 "abbreviated --pathspec-from-file" 'git checkout --pathspec-from=list.txt'
+expect 2 "abbreviated --pathspec-from-file on restore" 'git restore --pathspec-f=list.txt'
+expect 2 "quoted brace expansion text as a path" 'git checkout -- "x{a,b}"'
+expect 2 "the repo root reached from -C /" "git -C / checkout -- ${WORK#/}"
+expect 2 "clean with clean.requireForce off" 'git -c clean.requireForce=false clean -d'
+expect 2 "clean under GIT_CONFIG_*" \
+  'GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=clean.requireForce GIT_CONFIG_VALUE_0=false git clean -d'
+expect 2 "git config writes clean.requireForce" 'git config clean.requireForce false'
 
 # 2. Calls the guard lets through.
 expect 0 "quoted -f in a commit message" 'git commit -m "drop the -f flag"'
@@ -292,9 +300,11 @@ done
 # A wrapper before git hides the commit or discard from the guard.
 for cmd in 'timeout 60 git commit -m x' 'nice -n 5 git commit -m x' 'stdbuf -oL git commit -m x' 'sudo git commit -m x' \
   'doas git commit -m x' 'nohup git commit -m x' 'flock /tmp/l git commit -m x' 'chronic git commit -m x' \
-  'find . -name a.txt -exec git checkout -- {} \;' 'find . -execdir git restore {} +' 'timeout 5 git reset HEAD~1'; do
+  'find . -name a.txt -exec git commit -m x \;' 'timeout 5 git reset HEAD~1'; do
   notlit "$cmd"
 done
+expect 2 "find -exec checkout" 'find . -name a.txt -exec git checkout -- {} \;'
+expect 2 "find -execdir restore" 'find . -execdir git restore {} +'
 expect 0 "timeout around a read-only git call" 'timeout 60 git log -1'
 expect 0 "GIT_EDITOR prefix on rebase --continue" 'GIT_EDITOR=true git rebase --continue'
 expect 0 "commit -F file" 'git commit -F msg.txt'

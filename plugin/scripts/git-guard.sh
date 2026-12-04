@@ -19,10 +19,12 @@
 #      push refspec or mirror override, or a core.hooksPath override. Abbreviated long options count.
 #   5. Blocks commits with -n, --no-verify or a core.hooksPath override.
 #   6. Blocks an alias from -c or GIT_CONFIG_*, and git config writes of core.hooksPath,
-#      alias.*, remote.*.push or remote.*.mirror.
+#      alias.*, remote.*.push, remote.*.mirror or clean.requireForce.
 #   7. Blocks mutating stash, --autostash on pull or rebase, reset --hard, checkout -f, switch -f
-#      or --discard-changes, clean -f, and worktree remove --force. A checkout or restore passes
-#      only when every path is a plain relative path strictly below the cwd; restore --staged passes.
+#      or --discard-changes, clean -f or under -c/GIT_CONFIG_*, worktree remove --force, and reset
+#      with a non-literal argument. A checkout or restore passes only when every path is a plain
+#      relative path strictly below its effective base, inside that repo and no repo root;
+#      restore --staged passes. Long options match by any unambiguous prefix.
 #   8. Allows a commit-creating command (commit, commit-tree, merge, cherry-pick, revert, am, rebase,
 #      pull, any --continue) in three shapes only: in the payload cwd, as git -C <literal path>, or
 #      after a first segment cd <literal path> &&. Any other cd-like, env, wrapper, compound or
@@ -347,7 +349,8 @@ forced_add() { # forced_add <base> <segment>
   done
 }
 
-# True when a git config call writes a key that disables hooks, defines an alias or forces a push.
+# True when a git config call writes a key that disables hooks, defines an alias, forces a push
+# or lets clean delete without -f.
 config_write() { # config_write <segment>
   local w i n=0 key=""
   gitcmd . "${1,,}"
@@ -363,7 +366,7 @@ config_write() { # config_write <segment>
       *) ((n++)) || key="$(dec "$w")" ;;
     esac
   done
-  ((n >= 2)) && [[ "$key" =~ ^(core\.hookspath|alias\..+|remote\..+\.(push|mirror))$ ]]
+  ((n >= 2)) && [[ "$key" =~ ^(core\.hookspath|alias\..+|remote\..+\.(push|mirror)|clean\.requireforce)$ ]]
 }
 
 # True when a word after the subcommand matches the regex.
@@ -375,10 +378,10 @@ has() { # has <regex>
 
 # True for a relative path that stays strictly below the cwd: no absolute path, glob, ~,
 # :-magic, or . or .. that reaches the cwd or above.
-plain() { # plain <word>
-  local p part d=0 parts=()
+plain() { # plain <word> <base>
+  local p part abs top d=0 parts=()
   p="$(dec "$1")"
-  [[ -n "$p" && "$p" != /* && "$p" != :* && "$p" != \~* && "$p" != *[\*\?\[]* ]] || return 1
+  [[ -n "$p" && "$p" != /* && "$p" != :* && "$p" != \~* && "$p" != *[\$\`\{\}\*\?\[]* && "$2" != *[\$\`]* ]] || return 1
   IFS=/ read -ra parts <<< "$p"
   for part in "${parts[@]}"; do
     case "$part" in
@@ -387,28 +390,40 @@ plain() { # plain <word>
       *) d=$((d + 1)) ;;
     esac
   done
-  ((d > 0))
+  ((d > 0)) || return 1
+  # Measured from the effective base after -C and cd: the path must sit strictly inside the
+  # repo there, and must not be a repo root itself.
+  abs="$(realpath -m "$2/$p")"
+  top="$(git -C "$2" rev-parse --show-toplevel 2>/dev/null)" || top="$(realpath -m "$2")"
+  [[ "$abs" == "$top"/* ]] || return 1
+  [[ ! -d "$abs" || "$(git -C "$abs" rev-parse --show-toplevel 2>/dev/null)" != "$abs" ]]
+}
+
+# True when a word is an unambiguous-length prefix of a long option.
+abbr() { # abbr <word> <long option> <shortest prefix length>
+  ((${#1} >= $3)) && [[ "$2" == "${1%%=*}"* ]]
 }
 
 # True when every argument word of a checkout or restore is a plain path or a ref; option
 # values are skipped, and --pathspec-from-file counts as whole-tree.
-plain_args() {
+plain_args() { # plain_args, after gitcmd
   local w i
   for ((i = si + 1; i < ${#words[@]}; i++)); do
     w="${words[i]}"
-    case "$w" in
-      --pathspec-from-file*) return 1 ;;
-      -b | -B | --orphan | -s | --source | --conflict) i=$((i + 1)) ;;
-      -?*) ;;
-      *) plain "$w" || return 1 ;;
-    esac
+    if [[ "$w" == --pathspec* ]]; then return 1; fi
+    if [[ "$w" == -b || "$w" == -B || "$w" == -s ]] || { [[ "$w" != *=* ]] &&
+      { abbr "$w" --orphan 4 || abbr "$w" --source 4 || abbr "$w" --conflict 5; }; }; then
+      i=$((i + 1))
+      continue
+    fi
+    [[ "$w" == -?* ]] || plain "$w" "$gdir" || return 1
   done
 }
 
 # Blocks a git call that hides or discards work.
-hazard() { # hazard <segment>
+hazard() { # hazard <base> <segment>
   local force='^(-[A-Za-z]*f[A-Za-z]*|--f(o(r(ce?)?)?)?)$' why="" wide=false
-  gitcmd . "$1"
+  gitcmd "$1" "$2"
   ((si >= 0)) || return 0
   case "${words[si]}" in
     stash)
@@ -417,10 +432,15 @@ hazard() { # hazard <segment>
       ;;
     pull | rebase)
       ! has '^--autos(t[a-z]*)?$' || why='Blocked: --autostash stashes work. Commit first, then pull or rebase.' ;;
-    reset) ! has '^--h(a(rd?)?)?$' || why='Blocked: git reset --hard discards work. Commit, then git revert.' ;;
+    reset)
+      if has '^--h(a(rd?)?)?$' || has "$nonlit_re"; then
+        why='Blocked: git reset --hard or a non-literal reset argument discards work. Commit, then git revert.'
+      fi
+      ;;
     checkout | restore | clean | switch)
       case "${words[si]}" in
-        clean) has "$force" && wide=true ;;
+        # clean.requireForce=false from -c or GIT_CONFIG_* makes clean delete without -f.
+        clean) { has "$force" || [[ "$ctx" == *clean.requireforce* || "$ctx" == *git_config_* ]]; } && wide=true ;;
         switch) { has "$force" || has '^--di(s(c(a(r(d(-(c(h(a(n(g(es?)?)?)?)?)?)?)?)?)?)?)?)?$'; } && wide=true ;;
         checkout) { has "$force" || ! plain_args; } && wide=true ;;
         # --staged alone only unstages; --worktree or -W with it still discards.
@@ -610,14 +630,14 @@ for ((n = 1; n < ${#lines[@]}; n++)); do
   hooks_off=false
   [[ "$ctx" =~ $hooks_path ]] && hooks_off=true
   if config_write "$seg"; then
-    echo 'Blocked: git config may not write core.hooksPath, alias.*, remote.*.push or remote.*.mirror.' >&2
+    echo 'Blocked: git config may not write core.hooksPath, alias.*, remote.*.push, remote.*.mirror or clean.requireForce.' >&2
     exit 2
   fi
   if [[ "$ctx" =~ $alias_cfg ]]; then
     echo 'Blocked: git -c, --config-env and GIT_CONFIG_* may not define an alias.' >&2
     exit 2
   fi
-  hazard "$seg"
+  hazard "$base" "$seg"
   if [[ "$seg" =~ ${g}(push|send-pack)([[:space:]]|$) ]] &&
     { [[ "$seg" =~ $push_bad ]] || [[ "$ctx" =~ $push_cfg ]] || $hooks_off; }; then
     echo 'Blocked: git push with force, +refspec, --mirror, --no-verify, a forcing (+) push refspec or mirror override, or core.hooksPath is not allowed.' >&2
