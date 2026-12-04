@@ -11,6 +11,7 @@ The sibling-repository plans are local files under `docs/plans/repos/` and run a
 | 3 | `harness` (1-10), `ops` (1-13) | harness: orchestration has landed; ops: running |
 | 4 | `code-gates` (1-12), `scaffolding-a` (scaffolding 1-7) | running |
 | 5 | `scaffolding-b` (scaffolding 8-15) | code-gates and scaffolding-a have landed; the lead's memory step is done |
+| 4b | `ci-scope` (ci-scope 1-2) | running beside wave 3; repository CI phases wait for ci-scope 1 |
 | 6 | one lane per sibling repository, in its own repository | a repository phase starts once every handbook phase it names has landed |
 
 - Each lane is one `opus` writer in `../handbook-wt/w<wave>/<lane>` on branch `lane/<lane>`, phases in plan order. A criterion naming `plan/<slug>` means the lane's branch.
@@ -121,3 +122,5 @@ Wave 6 briefs pass each plan by absolute path, since a lane worktree does not co
 | scaffolding 13 | 5 | scaffolding-b | waiting |  |
 | scaffolding 14 | 5 | scaffolding-b | waiting |  |
 | scaffolding 15 | 5 | scaffolding-b | waiting |  |
+| ci-scope 1 | 4b | ci-scope | waiting |  |
+| ci-scope 2 | 4b | ci-scope | waiting |  |
