@@ -254,6 +254,8 @@ rc=0
 jq -n '{tool_input: {command: "git commit -m x"}, cwd: "/tmp"}' |
   GITLEAKS=gitleaks-absent bash "$GUARD" 2> "$ERR" || rc=$?
 unscanned "gitleaks absent"
+run 'R=/tmp/x; cd $R && git commit -qm x'
+unscanned "repo path through a variable"
 
 # 10. A payload that is not JSON is checked as the command itself.
 rc=0

@@ -359,6 +359,7 @@ leaks() { # leaks <repo> [--staged]
 # Scans what the commit can contain. Hook time precedes the whole Bash call, so an earlier
 # git add has not run yet: a scratch index with untracked files as intent-to-add covers it.
 scan() { # scan <repo> <wide> <added>
+  [[ "$1" != *'$'* ]] || unscanned "repo path $1 is not literal"
   command -v "$GITLEAKS" >/dev/null 2>&1 || unscanned "gitleaks not found"
   local top
   # gitleaks git scans only the diff under the path it gets, so a subdirectory would hide the rest.
