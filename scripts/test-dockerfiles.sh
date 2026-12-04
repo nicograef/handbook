@@ -5,14 +5,11 @@ set -euo pipefail
 
 PREFIX="${PREFIX:-test-dockerfiles}"
 HEALTH_TIMEOUT="${HEALTH_TIMEOUT:-90}" # seconds per image
-# The tested values of the templates' version placeholders, as guides/new-project.md fills them.
-UV_VERSION="${UV_VERSION:-0.13.10}"
-PYTHON_VERSION="${PYTHON_VERSION:-3.15}"
-GO_MINOR="${GO_MINOR:-1.27}"
-NODE_MAJOR="${NODE_MAJOR:-26}"
 
 # shellcheck source=scripts/lib/test-harness.sh
 . "$(dirname "${BASH_SOURCE[0]}")/lib/test-harness.sh"
+# shellcheck source=scripts/lib/template-fill.sh
+. "$(dirname "${BASH_SOURCE[0]}")/lib/template-fill.sh"
 
 TEMPLATES="$REPO_ROOT/templates"
 STACKS=(go python edge edge-nofrontend)
@@ -27,18 +24,6 @@ cleanup() {
 
 command -v docker >/dev/null || { fail "docker not found"; exit 1; }
 docker info >/dev/null 2>&1 || { fail "docker daemon not reachable"; exit 1; }
-
-# fill copies template $1 to $2 with the stub's placeholder values, and fails
-# if any <angle-bracket> placeholder is left outside a comment.
-fill() {
-  sed -e 's/<name>/stub/g' -e 's/<package>/stub/g' -e "s/<uv-version>/$UV_VERSION/g" \
-    -e "s/<project-python-version>/$PYTHON_VERSION/g" -e "s/<node-major>/$NODE_MAJOR/g" \
-    -e "s/<go-minor>/$GO_MINOR/g" "$1" >"$2"
-  if grep -vE '^[[:space:]]*#' "$2" | grep -E '<[a-z][a-z-]*>'; then
-    fail "unfilled placeholder in $(basename "$1")"
-    return 1
-  fi
-}
 
 # dockerfile prints where stack $1's Dockerfile sits in its stub, the build context.
 dockerfile() { if [[ "$1" == edge* ]]; then echo reverse-proxy/Dockerfile; else echo Dockerfile; fi; }
@@ -210,7 +195,7 @@ check_stack() {
   local s="$1" d="$FIX/$1" f
   f="$d/$(dockerfile "$s")"
   mkdir -p "$(dirname "$f")"
-  fill "$(template "$s")" "$f"
+  fill "$(template "$s")" "$f" || { fail "unfilled placeholder in $(template "$s")"; return 1; }
   [[ "$s" != *-nofrontend ]] || drop_frontend "$f"
   log "$s: stub"
   "stub_${s//-/_}" "$(build_image "$f")"
