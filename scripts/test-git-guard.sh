@@ -345,6 +345,13 @@ for cmd in "git rebase -x 'git commit --amend -m x' main" 'git rebase --exec "gi
   notlit "$cmd"
 done
 expect 0 "rebase --exec of a test command" "git rebase -x 'make test' main"
+# Every hazard inside rebase --exec or submodule foreach blocks, not only a commit.
+for cmd in 'git submodule foreach git reset --hard' 'git submodule foreach --recursive git clean -ffdx' \
+  "git submodule foreach 'git checkout -- .'" "git submodule foreach 'git stash'" "git submodule foreach 'git push -f'" \
+  "git rebase -x 'git reset --hard' main" "git rebase --exec 'git push -f' main"; do
+  expect 2 "nested hazard: $cmd" "$cmd"
+done
+expect 0 "submodule foreach of a read-only command" "git submodule foreach 'git status --short'"
 expect 0 "timeout around a read-only git call" 'timeout 60 git log -1'
 # Precision: a non-literal passes where it cannot change which hazard runs.
 # shellcheck disable=SC2016 # the guard sees the unexpanded words

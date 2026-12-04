@@ -34,7 +34,8 @@
 #      unknown; so do GIT_DIR, GIT_WORK_TREE, GIT_INDEX_FILE and --git-dir. Unknown blocks it.
 #      A word before git that is no assignment (timeout, nice, sudo, nohup, flock, find -exec ...)
 #      blocks it, and a checkout, restore, switch, clean, reset or stash too.
-#      A rebase --exec or submodule foreach command that creates a commit blocks too.
+#      The commands of rebase --exec and submodule foreach run through the whole guard again,
+#      and a commit-creating command inside them blocks.
 #   9. Runs gitleaks git on each allowed one, at the top level of its repo. It scans the staged
 #      diff. -a or paths add tracked changes; an earlier git add also untracked files, and an
 #      earlier git add -f the ignored files it names.
@@ -492,27 +493,27 @@ creates_commit() { # creates_commit <base> <segment>
   [[ "${words[si]}" =~ ^(commit|commit-tree|merge|cherry-pick|revert|am|rebase|pull)$ ]] || has '^--continue$'
 }
 
-# True when a command string run by git rebase --exec or git submodule foreach creates a commit.
-runs_commit() { # runs_commit <encoded word>
-  local v x seen=false cmds
-  v="$(dec "$1")"
-  read -ra cmds <<< "${v//[;&|()]/ }"
-  for x in "${cmds[@]}"; do
-    [[ "$x" =~ (^|/)git$ ]] && seen=true
-    $seen && [[ "$x" =~ ^(commit|commit-tree|merge|cherry-pick|revert|am|rebase|pull|--continue)$ ]] && return 0
-  done
-  return 1
+# Runs the whole guard on a command git runs itself; a commit inside it blocks there.
+nested_check() { # nested_check <command> <cwd>
+  local out rc=0
+  out="$(jq -nc --arg c "$1" --arg d "$2" '{cwd: $d, tool_input: {command: $c}}' |
+    GIT_GUARD_NESTED=1 bash "${BASH_SOURCE[0]}" 2>&1)" || rc=$?
+  ((rc == 0)) && return 0
+  printf 'Blocked: git rebase --exec or git submodule foreach would run a blocked command.\n%s\n' "$out" >&2
+  exit 2
 }
 
-# Blocks a git rebase --exec or git submodule foreach whose command creates a commit unscanned.
-nested() { # nested, after gitcmd
-  local w i
+# Checks the commands of git rebase --exec and git submodule foreach, after gitcmd.
+nested() { # nested
+  local w i cmd=""
   for ((i = si + 1; si >= 0 && i < ${#words[@]}; i++)); do
     w="${words[i]}"
     if [[ "${words[si]}" == submodule && "$w" == foreach ]]; then
-      for w in "${words[@]:i+1}"; do
-        if runs_commit "$w"; then notliteral "git submodule foreach runs a commit"; fi
+      for ((i++; i < ${#words[@]}; i++)); do
+        [[ "${words[i]}" == -q || "${words[i]}" == --quiet ]] || abbr "${words[i]}" --recursive 4 || break
       done
+      for w in "${words[@]:i}"; do cmd+="$(dec "$w") "; done
+      nested_check "$cmd" "$gdir"
       return 0
     fi
     [[ "${words[si]}" == rebase ]] || continue
@@ -526,7 +527,7 @@ nested() { # nested, after gitcmd
     else
       continue
     fi
-    if runs_commit "$w"; then notliteral "git rebase --exec runs a commit"; fi
+    nested_check "$(dec "$w")" "$gdir"
   done
 }
 
@@ -737,6 +738,7 @@ for ((n = 1; n < ${#lines[@]}; n++)); do
     forced_add "$dir" "$seg"
   fi
   creates_commit "$dir" "$seg" || continue
+  [[ -z "${GIT_GUARD_NESTED:-}" ]] || notliteral "a commit inside rebase --exec or submodule foreach"
   [[ "$gdir" != \?* ]] || notliteral "a cd the guard cannot follow"
   ! $envrepo || notliteral "GIT_DIR, GIT_WORK_TREE or GIT_INDEX_FILE"
   ! $gd || notliteral "--git-dir or --work-tree"
