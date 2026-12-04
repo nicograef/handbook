@@ -316,6 +316,7 @@ for cmd in "git --git-dir $O/.git commit -m x" "git --work-tree $O commit -m x" 
   notlit "$cmd"
 done
 # A cd that may not run leaves the repo unknown.
+notlit "[ -d $O ] && cd $O; git commit -m x"
 notlit "cd $O || cd $WORK; git commit -m x"
 notlit $'if [ -d '"$O"$' ]; then\n  cd '"$O"$'\nelse\n  cd '"$WORK"$'\nfi\ngit commit -m x'
 notlit $'f() {\n  cd '"$O"$'\n}\ngit commit -m x'
@@ -341,6 +342,8 @@ scans "bash <<< \"cd $O && git commit -m x\"" "$O"
 scans "cd $O && git rebase --continue; cd $WORK; git merge --continue" "$O" "$WORK"
 scans "set -e; cd $O && git commit -qm x && git merge --ff-only lane/x" "$O"
 scans "cd $O; git commit -qm x" "$O"
+scans "cd $O && git commit -qm x" "$O"
+scans "make check && cd $O && git commit -qm x" "$O"
 scans 'git commit -qm x && cd sub' "$WORK"
 # shellcheck disable=SC2016 # the guard sees the unexpanded $f
 scans 'for f in a b; do echo $f; done; git commit -qm x' "$WORK"

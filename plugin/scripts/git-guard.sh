@@ -32,10 +32,11 @@
 #      restore --staged passes. Long options match by any unambiguous prefix.
 #   8. Places each commit-creating command (commit, commit-tree, merge without --ff-only,
 #      cherry-pick, revert, am, rebase, pull, any --continue) by following literal cd words,
-#      subshells and child shells (sh -c, sh <<<). A cd after ||, inside an if, case, loop or
-#      brace body, behind a keyword, with a redirection or a non-literal argument, in a pipeline
-#      or background, cd -, pushd or popd leaves the repo unknown; so do GIT_DIR, GIT_WORK_TREE,
-#      GIT_INDEX_FILE and --git-dir. Unknown blocks it.
+#      subshells and child shells (sh -c, sh <<<). A cd after && holds only to the end of its
+#      and-or list. A cd after ||, inside an if, case, loop or brace body, behind a keyword, with
+#      a redirection or a non-literal argument, in a pipeline or background, cd -, pushd or popd
+#      leaves the repo unknown; so do GIT_DIR, GIT_WORK_TREE, GIT_INDEX_FILE and --git-dir.
+#      Unknown blocks it.
 #      A word before git that is no assignment (timeout, nice, sudo, nohup, flock, find -exec ...)
 #      blocks it, and a checkout, restore, switch, clean, reset, stash, rm, checkout-index or
 #      read-tree too.
@@ -222,9 +223,10 @@ def scan_cmd:
               + [cut(if $ed == [] then [0, 0] else $ed[-1][1] end; $end)] | add)};
 # Lines %{ and %} enclose a subshell, a substitution or a body, so a cd inside stays there.
 # Backticks in the base text alternate between opening and closing one.
-# %P marks a pipe and %A a background &; a cd next to either does not persist. %O marks ||.
+# %P marks a pipe and %A a background &; a cd next to either does not persist. %N marks &&
+# and %O ||.
 def split_t:
-  gsub("(?<=\\S)%E|%E(?=\\S)"; "") | gsub("\\|\\|"; "\n%O\n") | gsub("(?<![|])\\|(?![|&])"; "\n%P\n") | gsub("(?<![&>|])&(?![&>])"; "\n%A\n")
+  gsub("(?<=\\S)%E|%E(?=\\S)"; "") | gsub("&&"; "\n%N\n") | gsub("\\|\\|"; "\n%O\n") | gsub("(?<![|])\\|(?![|&])"; "\n%P\n") | gsub("(?<![&>|])&(?![&>])"; "\n%A\n")
   | gsub("[;&|\\n]"; "\n")
   | [splits("`")] | reduce .[1:][] as $p ({t: .[0], i: 1}; .t += (if .i % 2 == 1 then "\n%{\n" else "\n%}\n" end) + $p | .i += 1)
   | .t | gsub("\\("; "\n%{\n") | gsub("\\)"; "\n%}\n");
@@ -632,7 +634,7 @@ for ((n = 1; n < ${#lines[@]}; n++)); do
   line="${lines[n]}"
   case "$line" in
     $'\x01G 1') gitcall=true; continue ;;
-    $'\x01'* | '%'[{}\<\>PAO]) continue ;;
+    $'\x01'* | '%'[{}\<\>PAON]) continue ;;
   esac
   read -ra ws <<< "$line"
   if ((${#ws[@]} == 0)); then
@@ -713,11 +715,12 @@ fpath=()
 dir="$cwd"
 stack=()
 cdseen=false
+pending=false
 depth=0
 for ((n = 1; n < ${#lines[@]}; n++)); do
   seg="${lines[n]}"
   case "$seg" in
-    $'\x01'* | '%P' | '%A' | '%O') continue ;;
+    $'\x01'* | '%P' | '%A' | '%O' | '%N') continue ;;
     '%{' | '%<')
       stack+=("$dir")
       if [[ "$seg" == '%<' ]] && $cdseen; then dir="?"; fi
@@ -725,6 +728,14 @@ for ((n = 1; n < ${#lines[@]}; n++)); do
       ;;
     '%}' | '%>') if ((${#stack[@]})); then dir="${stack[-1]}"; unset 'stack[-1]'; fi; continue ;;
   esac
+  # sep is the && or || that joins this command to the one before, if any.
+  sep=""
+  for ((m = n - 1; m > 0; m--)); do
+    [[ "${lines[m]}" =~ ^[[:space:]]*$ || "${lines[m]}" == '%{' ]] || break
+  done
+  [[ "${lines[m]}" != %[NO] ]] || sep="${lines[m]}"
+  # A cd that was not first in its and-or list may not have run once that list ends.
+  if $pending && [[ "$sep" != %N ]]; then dir="?"; pending=false; fi
   read -ra ws <<< "$seg"
   pre=0
   envrepo=false
@@ -745,9 +756,10 @@ for ((n = 1; n < ${#lines[@]}; n++)); do
   case "${ws[i]:-}" in
     cd)
       cdseen=true
-      if ((pre == 0 && depth == 0 && ${#ws[@]} <= 2)) && [[ "${lines[n - 1]}" != '%O' ]] && [[ ! "${ws[1]:-~}" =~ $nonlit_re && "${ws[1]:-~}" != -* &&
+      if ((pre == 0 && depth == 0 && ${#ws[@]} <= 2)) && [[ "$sep" != '%O' ]] && [[ ! "${ws[1]:-~}" =~ $nonlit_re && "${ws[1]:-~}" != -* &&
         "${lines[n - 1]}" != '%P' && "${lines[n + 1]:-}" != %[PA\{] ]]; then
         dir="$(resolve "$dir" "$(dec "${ws[1]:-~}")")"
+        [[ "$sep" != %N ]] || pending=true
       else
         dir="?"
       fi
