@@ -66,6 +66,11 @@ book wrapped 9 "Das ist nicht nur schnell,
 sondern auch billig."
 expect "wrapped frame" check-prose.sh 1 wrapped "frame"
 
+book opener 9 "# Titel
+
+Zusammenfassend ist das gut."
+expect "closer opens a paragraph" check-prose.sh 1 opener "01-test.md:3: closer: Zusammenfassend"
+
 book terms 9 "Der Cache hält den Lock." "Der Cache ist ein Speicher."
 terms terms "Cache: 01-test.md" "Lock: 01-test.md"
 expect "clean terms" check-terms.sh 0 terms "no exact term form used before it is explained"

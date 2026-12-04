@@ -80,7 +80,7 @@ log "Scanning for the patterns in $(basename "$PATTERNS")"
 # shellcheck disable=SC2016 # Perl source, not shell
 MATCH='
   my ($regex, @files) = @ARGV;
-  my $rx = eval { qr/$regex/i } or exit 2;
+  my $rx = eval { qr/$regex/im } or exit 2;
   for my $file (@files) {
     open my $fh, "<", $file or die "$file: $!\n";
     my $text = do { local $/; <$fh> };
