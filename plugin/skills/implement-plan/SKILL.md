@@ -2,11 +2,6 @@
 name: implement-plan
 description: "Executes a docs/plans plan end to end with no human turn between phases: run worktree, commit per criterion, verified ticks, fold, land. Two or more plans run as a programme of parallel lanes. Use to implement or resume whole plans."
 argument-hint: "<plan path> [<plan path> ...]"
-hooks:
-  Stop:
-    - hooks:
-        - type: command
-          command: 'g="${CLAUDE_PLUGIN_ROOT:-/home/nico/r/handbook/plugin}/scripts/plan-run-guard.sh"; [ -x "$g" ] || { echo "plan-run-guard: $g is missing; this plan run is unguarded" >&2; exit 1; }; exec "$g"'
 ---
 
 # Implement Plan
@@ -17,7 +12,6 @@ With two or more plan paths, follow [programme.md](programme.md) instead. Open [
 
 ## Gotchas
 
-- Invoking this skill arms a session-long Stop hook. It blocks a stop once per commit while `plan/<slug>` holds an unticked criterion. Commit `## Run state` before a genuine stop.
 - The plan copy on the base branch is stale during the run by design. Read and tick it in the run worktree.
 - Redoing finished work is the most expensive failure. Resume first, on every invocation.
 - The log outranks the checkbox. A tick without a trailer commit is unticked; a trailer commit without a tick is re-verified, then ticked.

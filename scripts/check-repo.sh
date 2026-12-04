@@ -19,9 +19,6 @@ STAGE="${1:-all}"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_ROOT"
 
-# shellcheck source=scripts/lib/skill-hooks.sh
-. scripts/lib/skill-hooks.sh
-
 FAILED=0
 
 log() {
@@ -254,7 +251,7 @@ check_readme() {
 # Handbook raw URLs, host and repo written with escaped dots so this file never matches itself.
 RAW_URL_RE='raw\.githubusercontent\.com/nicograef/handbook/[^/[:space:]]+/[^[:space:]"'\''`)<>|]+'
 
-# Files whose hook commands and Bash allow rules name scripts; plugin skills add their frontmatter hooks.
+# Files whose hook commands and Bash allow rules name scripts.
 HOOK_FILES=(claude/settings.json .claude/settings.json plugin/hooks/hooks.json)
 
 PLUGIN_MANIFEST=plugin/.claude-plugin/plugin.json
@@ -381,8 +378,6 @@ server_audit_contract() {
 check_contracts() {
   local hit file path table line pinned actual name market entry mpath default theme slug
   local candidate resolved want got
-  local -a files=("${HOOK_FILES[@]}")
-  mapfile -t -O "${#files[@]}" files < <(tracked 'plugin/skills/*/SKILL.md')
 
   # 1. Every handbook raw URL names a tracked path.
   while IFS= read -r hit; do
@@ -456,7 +451,7 @@ check_contracts() {
   done
 
   # 7. Every script a hook command or a Bash allow rule names exists.
-  for file in "${files[@]}"; do
+  for file in "${HOOK_FILES[@]}"; do
     while IFS= read -r candidate; do
       [[ -z "$candidate" ]] && continue
       case "$candidate" in
@@ -509,17 +504,11 @@ words() { tr -s '[:space:]' '\n' | sed '/^$/d' | sort | tr '\n' ' '; }
 
 # script_candidates prints the script paths one file names: every token ending in .sh in a
 # hook or statusLine command, quotes and variable assignments stripped, plus the path of every
-# Bash(<path>:*) allow entry. A SKILL.md contributes its frontmatter hook commands.
+# Bash(<path>:*) allow entry.
 script_candidates() {
-  {
-    if [[ "$1" == *.md ]]; then
-      skill_hook_commands "$1"
-    else
-      jq -r '[.hooks[]?[]?.hooks[]?.command, .statusLine.command?] | .[] | select(. != null)' "$1"
-    fi
-  } | sed -E 's/\$\{([A-Z_]+)(:-[^}]*)?\}/$\1/g' | tr -d "\"'" | tr ';|&(){}' '       ' \
+  jq -r '[.hooks[]?[]?.hooks[]?.command, .statusLine.command?] | .[] | select(. != null)' "$1" \
+    | sed -E 's/\$\{([A-Z_]+)(:-[^}]*)?\}/$\1/g' | tr -d "\"'" | tr ';|&(){}' '       ' \
     | tr -s '[:space:]' '\n' | sed -E 's/^[A-Za-z_][A-Za-z0-9_]*=//' | grep -E '\.sh$' || true
-  [[ "$1" == *.json ]] || return 0
   jq -r '.permissions.allow[]?' "$1" | sed -E 's/\$\{(HOME|CLAUDE_PROJECT_DIR)\}/$\1/g' \
     | sed -nE 's/^Bash\((.*):\*\)$/\1/p'
 }

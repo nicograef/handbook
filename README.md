@@ -106,7 +106,6 @@ A web app on a fresh server chains Fresh server, Deploy (which schedules the bac
 | [plugin/agents/web-researcher.md](plugin/agents/web-researcher.md)               | Web research agent, `nico:web-researcher`                                                                         |
 | [plugin/themes/catppuccin.json](plugin/themes/catppuccin.json)                   | Claude Code theme `custom:nico:catppuccin`: `dark-ansi` with a selection that keeps every palette colour readable |
 | [plugin/scripts/git-guard.sh](plugin/scripts/git-guard.sh)                       | PreToolUse hook that blocks force pushes, skipped hooks and commits gitleaks flags                                |
-| [plugin/scripts/plan-run-guard.sh](plugin/scripts/plan-run-guard.sh)             | Stop hook the implement-plan skill registers; keeps a live plan run from yielding the turn                        |
 | [plugin/scripts/py-check.sh](plugin/scripts/py-check.sh)                         | PostToolUse hook that formats an edited Python file with the project's ruff, then checks it with ruff and ty      |
 
 ## Handbook upkeep
@@ -118,7 +117,6 @@ A web app on a fresh server chains Fresh server, Deploy (which schedules the bac
 | [scripts/check-repo.sh](scripts/check-repo.sh)                           | Repo self-check; `make check`; `make test` runs the fixture tests                                                                  |
 | [plugin/scripts/check-docs.sh](plugin/scripts/check-docs.sh)             | Prose caps and history-word scan for Markdown paths; `check-repo.sh` calls it                                                      |
 | [scripts/test-check-docs.sh](scripts/test-check-docs.sh)                 | Fixture test for `check-docs.sh`                                                                                                   |
-| [scripts/test-plan-run-guard.sh](scripts/test-plan-run-guard.sh)         | Fixture test for `plan-run-guard.sh`                                                                                               |
 | [scripts/test-git-guard.sh](scripts/test-git-guard.sh)                   | Fixture test for `git-guard.sh`                                                                                                    |
 | [scripts/test-py-check.sh](scripts/test-py-check.sh)                     | Fixture test for `py-check.sh`                                                                                                     |
 | [scripts/test-check-prose.sh](scripts/test-check-prose.sh)               | Fixture test for the audiobook skill's `check-prose.sh`                                                                            |
@@ -127,7 +125,6 @@ A web app on a fresh server chains Fresh server, Deploy (which schedules the bac
 | [scripts/test-setup-dev-machine.sh](scripts/test-setup-dev-machine.sh)   | Fixture test for `setup-dev-machine.sh`                                                                                            |
 | [scripts/test-dockerfiles.sh](scripts/test-dockerfiles.sh)               | Builds the Dockerfile templates against stub apps until healthy, then probes the edge image's SPA routes; needs Docker and network |
 | [scripts/lib/test-harness.sh](scripts/lib/test-harness.sh)               | Shared setup and verdict the fixture tests source                                                                                  |
-| [scripts/lib/skill-hooks.sh](scripts/lib/skill-hooks.sh)                 | Reads a SKILL.md's frontmatter hook commands; `check-repo.sh` and `test-plan-run-guard.sh` source it                               |
 
 ## License
 

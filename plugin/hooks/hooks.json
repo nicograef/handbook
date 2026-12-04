@@ -1,5 +1,5 @@
 {
-  "description": "Fail closed: a missing or failing git guard blocks the Bash call (exit 2). The Python check and the implement-plan skill's Stop hook warn instead (exit 1) when their script is missing, since exit 2 on Stop would trap the session.",
+  "description": "Fail closed: a missing or failing git guard blocks the Bash call (exit 2). The Python check warns instead (exit 1) when its script is missing.",
   "hooks": {
     "PreToolUse": [
       {
