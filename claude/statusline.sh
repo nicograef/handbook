@@ -23,11 +23,6 @@ IFS=$'\x1f' read -r model cwd effort pct cost five_h five_h_reset seven_d < <(
 model=${model:-unknown}
 dir=$(basename "$cwd")
 
-short_model=$(echo "$model" | grep -oiE 'opus|sonnet' | head -1)
-if [[ -z "$short_model" ]]; then
-  short_model="$model"
-fi
-
 branch=""
 if [[ -n "$cwd" ]] && git -C "$cwd" rev-parse --git-dir >/dev/null 2>&1; then
   branch=$(git -C "$cwd" --no-optional-locks symbolic-ref --short HEAD 2>/dev/null)
@@ -40,7 +35,7 @@ YELLOW='\033[33m'
 RED='\033[31m'
 RESET='\033[0m'
 
-line1=$(printf "${CYAN}%s${RESET}" "$short_model")
+line1=$(printf "${CYAN}%s${RESET}" "$model")
 if [[ -n "$effort" ]]; then
   line1="$line1$(printf " ${DIM}%s${RESET}" "$effort")"
 fi
