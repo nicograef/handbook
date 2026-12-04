@@ -3,36 +3,27 @@
 name: myapp-dev
 
 services:
-  app:
-    image: node:<node-major>-slim
-    # build: .
-    # replace with your dev server command, e.g. "npm run dev"
-    command: sleep infinity
+  # Service name matches docker-compose.prod.yml, so the Makefile's `db-shell` target
+  # addresses the same service in both stacks.
+  postgres:
+    image: postgres:19
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - pgdata:/var/lib/postgresql
     # Loopback only: Docker-published ports bypass the host firewall.
     ports:
-      - "127.0.0.1:3000:3000"
-    volumes:
-      - .:/app
-    working_dir: /app
-    # restart: unless-stopped
-    # environment:
-    #   - NODE_ENV=production
-    # depends_on:
-    #   - postgres
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
+    # TCP, as in CI: the image's init server listens on the socket only and restarts,
+    # so a socket probe reports ready before the real server is up.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
 
-  # Service name matches docker-compose.prod.yml, so the Makefile's `db` and
-  # `db-shell` targets address the same service in both stacks.
-  # postgres:
-  #   image: postgres:19
-  #   restart: unless-stopped
-  #   environment:
-  #     POSTGRES_USER: ${POSTGRES_USER}
-  #     POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-  #     POSTGRES_DB: ${POSTGRES_DB}
-  #   volumes:
-  #     - pgdata:/var/lib/postgresql
-  #   ports:
-  #     - "127.0.0.1:5432:5432"
-
-# volumes:
-#   pgdata:
+volumes:
+  pgdata:

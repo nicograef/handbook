@@ -18,7 +18,7 @@ Take an empty directory to a repository whose `make check` passes.
 | `<project-python-version>` | Python minor: `uv init`, the `Dockerfile.python` base tag | `3.15` |
 | `<uv-version>` | uv floor: `pyproject.toml`, the `Dockerfile.python` base tag, `setup-dev-tools.sh` | `0.13.10` |
 | `<pytest-marker>` | Opt-in pytest marker for integration tests | `integration` |
-| `<node-major>` | Node major: `.node-version`, the `Dockerfile.edge` build-stage tag, the devcontainer Node feature, the dev Compose image | `26` |
+| `<node-major>` | Node major: `.node-version`, the `Dockerfile.edge` build-stage tag, the devcontainer Node feature | `26` |
 | `<domain>` | Production domain; the edge image bakes it into the Caddyfile | `orders.example.org` |
 
 ## Pick the stack
@@ -69,10 +69,11 @@ A React repository skips [Copy the production files](#copy-the-production-files)
 
 ## Scaffold the stack
 
-1. Copy the local Compose file, devcontainer, CI and Dependabot config; uncomment Postgres and your row's features. Expected: `docker compose config --quiet` exits 0.
+1. Copy the devcontainer, CI and Dependabot config, and uncomment your row's features. A backend row also copies the dev Compose file and the env template, and writes `.env` with a dev password. Expected: on a backend row, `make up` exits 0 and `make down` stops the database again.
    ```bash
-   mkdir -p .devcontainer .github/workflows && cp "$HANDBOOK/templates/docker-compose.yml" . && cp "$HANDBOOK/templates/setup-dev-tools.sh" scripts/
+   mkdir -p .devcontainer .github/workflows && cp "$HANDBOOK/templates/setup-dev-tools.sh" scripts/
    cp "$HANDBOOK/templates/devcontainer.json" .devcontainer/ && cp "$HANDBOOK/templates/ci.yml" .github/workflows/ && cp "$HANDBOOK/templates/dependabot.yml" .github/
+   cp "$HANDBOOK"/templates/{docker-compose.yml,.env.example} . && sed 's|<your-db-password>|dev|; s|<your-database-name>|<database-name>|' .env.example > .env   # backend rows
    ```
 2. Scaffold each tier your row names and copy the backend's Dockerfile template. A backend row writes the first migration, which CI applies. Expected: `backend/Dockerfile` and `database/migrations/000001_init.up.sql` on a backend row, `frontend/package.json` on a React row.
    ```bash
@@ -111,9 +112,9 @@ A React repository skips [Copy the production files](#copy-the-production-files)
 
 ## Copy the production files
 
-1. Copy the Caddy production stack, the env template, the deploy scripts and the release workflow, and set your domain. The edge image bakes in the Caddyfile and the SPA build. Expected: `grep -c example.com reverse-proxy/Caddyfile` prints `0`, and `docker compose -f docker-compose.prod.yml config --services` lists `postgres`, `migrate`, `backend` and `reverse-proxy`.
+1. Copy the Caddy production stack, the deploy scripts and the release workflow, and set your domain. The edge image bakes in the Caddyfile and the SPA build. Expected: `grep -c example.com reverse-proxy/Caddyfile` prints `0`, and `docker compose -f docker-compose.prod.yml config --services` lists `postgres`, `migrate`, `backend` and `reverse-proxy`.
    ```bash
-   cp "$HANDBOOK"/templates/{docker-compose.prod.yml,.env.example} . && cp "$HANDBOOK"/templates/{prod-init.sh,backup-postgres.sh} scripts/ && cp "$HANDBOOK/templates/release.yml" .github/workflows/
+   cp "$HANDBOOK/templates/docker-compose.prod.yml" . && cp "$HANDBOOK"/templates/{prod-init.sh,backup-postgres.sh} scripts/ && cp "$HANDBOOK/templates/release.yml" .github/workflows/
    mkdir -p reverse-proxy && cp "$HANDBOOK/templates/Caddyfile" reverse-proxy/Caddyfile && sed -i 's/example\.com/<domain>/g' reverse-proxy/Caddyfile
    cp "$HANDBOOK/templates/Dockerfile.edge" reverse-proxy/Dockerfile && cp "$HANDBOOK/templates/edge.dockerignore" reverse-proxy/Dockerfile.dockerignore
    cp "$HANDBOOK/templates/Dockerfile.migrate" database/Dockerfile
