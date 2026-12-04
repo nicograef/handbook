@@ -12,7 +12,10 @@ unset CLAUDE_CODE_SESSION_ID AGENT_BUS_SESSION_ID
 BUS_SCRIPT="$REPO_ROOT/plugin/scripts/agent-bus.sh"
 FAKE_PID=""
 cleanup() {
-  [[ -z "$FAKE_PID" ]] || kill "$FAKE_PID" 2>/dev/null || true
+  [[ -n "$FAKE_PID" ]] || return 0
+  # Its sleep child outlives a killed wrapper and keeps every inherited descriptor open.
+  pkill -P "$FAKE_PID" 2>/dev/null || true
+  kill "$FAKE_PID" 2>/dev/null || true
 }
 
 PASS=0
