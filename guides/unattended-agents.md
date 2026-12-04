@@ -48,7 +48,7 @@ Expected: Claude Code starts in auto mode. A command matching an `ask` rule retu
 - A `429` for a spend limit or exhausted usage credits still fails at once. Source: [Environment variables](https://code.claude.com/docs/en/env-vars).
 - Set it on the command line, not in settings, so attended sessions keep failing fast.
 - Rules match the usual command form only: `Bash(git push *)` misses `git -C . push`. The plugin's git guard blocks the git hazards in every spelling.
-- The guard fails closed: while it is missing or failing, every Bash call is blocked.
+- The guard fails closed. While it is missing, every Bash call is blocked; while it crashes, every call that names git is.
 
 ## Let an open session wait out a usage limit
 
