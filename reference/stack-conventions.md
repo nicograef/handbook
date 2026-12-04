@@ -12,51 +12,32 @@ Run the current Active LTS, and move within a month of a new LTS. Node executes 
 Pin the Node major in `.node-version`. CI reads it through `node-version-file`, and the image's `node:` tag repeats it.
 A repo with several Node packages may use one root `.node-version` that every package and CI reads.
 
-Type stripping erases types and nothing else. Enums, runtime namespaces, parameter properties and
-decorators fail at load; `erasableSyntaxOnly` makes `tsc` reject them first:
+Type stripping erases types and nothing else. Enums, runtime namespaces and parameter properties fail at load; `erasableSyntaxOnly` makes `tsc` reject them first. Decorators fail at load too, and no flag rejects them.
 
-```json
-{
-  "compilerOptions": {
-    "noEmit": true,
-    "target": "esnext",
-    "module": "nodenext",
-    "rewriteRelativeImportExtensions": true,
-    "erasableSyntaxOnly": true,
-    "verbatimModuleSyntax": true,
-    "strict": true
-  }
-}
-```
+A Vite app keeps create-vite's tsconfig files; a package Node runs directly starts from `tsc --init` and adds `erasableSyntaxOnly` ([Node's settings](https://nodejs.org/api/typescript.html)).
 
-Node never type-checks. `tsc -b` does, as its own gate step. Plain `tsc` checks nothing under
-Vite's solution-style tsconfig.
+Node never type-checks. `tsc -b` does, as its own gate step; a file outside every tsconfig `include` is checked by nothing, so widen `include`.
+Plain `tsc` checks nothing under Vite's solution-style tsconfig.
 
-Pin TypeScript to `~7.0`, the Go-native compiler. Its `tsc -b` builds project references as before
-([TypeScript 7.0](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/)).
+Pin TypeScript to `~7.0`, the Go-native compiler ([TypeScript 7.0](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/)).
 An Astro site stays on TypeScript 6: `astro check` needs the TS compiler API, which TS 7.0 lacks.
 
 Lint with oxlint from [templates/oxlintrc.json](../templates/oxlintrc.json); a project adds or tunes rules and never switches a category off.
 
-Format with Prettier, the formatter the editor settings template names. `.prettierignore` lists
+Format with Prettier. `.prettierignore` lists
 `pnpm-lock.yaml`: pnpm rewrites it in its own format, which would fail `format:check`.
 
-Pin pnpm with `packageManager` in `package.json`, an exact `pnpm@<version>`. CI, the image and `setup-dev-tools.sh` install it.
-
-Use pnpm and commit `pnpm-lock.yaml`. CI and the image run `pnpm install --frozen-lockfile`, which
-fails instead of re-resolving.
+Pin an exact `pnpm@<version>` in `packageManager`. Commit `pnpm-lock.yaml` and `pnpm-workspace.yaml`, which holds pnpm's settings, not `.npmrc`; every install runs `--frozen-lockfile`.
 
 Test with Vitest: it runs TypeScript without a build step.
-`vitest related --run <files>` runs only the tests that import the changed files, the cheap local check.
 
 ### Package scripts
 
 Every package carries these dev tools and scripts; the Makefile and CI call the scripts by name.
-`test` runs `vitest run --passWithNoTests`: plain `vitest` watches and never exits, and a new package holds no test yet.
 
 ```bash
 pnpm add -D typescript@~7.0 oxlint oxlint-tsgolint prettier vitest     # writes pnpm-lock.yaml
-npm pkg set scripts.format="prettier --write ." "scripts.format:check=prettier --check ." scripts.lint="oxlint --deny-warnings" scripts.typecheck="tsc -b" scripts.test="vitest run --passWithNoTests"
+npm pkg set scripts.format="prettier --write ." "scripts.format:check=prettier --check ." scripts.lint="oxlint --deny-warnings" scripts.typecheck="tsc -b" scripts.test="vitest run"
 ```
 
 ## React
@@ -74,17 +55,17 @@ src/
 
 A feature imports `components/`, `lib/` and itself. `components/` and `lib/` import no feature, and `lib/` imports no `components/`.
 
-Prefer explicit return types on non-trivial functions. Validate data with Zod at API boundaries.
+Validate data with Zod at API boundaries.
 
 Default for new projects; a project's AGENTS.md may override. Use **shadcn/ui** for complex interactive
 components, and the `cn()` helper from the `cn` package to conditionally combine Tailwind classes.
+Use TanStack Query for server state.
 
 Components call their feature's API functions; no raw `fetch` in components or hooks.
 
-Test components with **@testing-library/react**.
-
-Tests fake the single API client and render with a real query client. They never mock the project's
-own modules, so a refactor behind the API client breaks no test.
+A React package adds `pnpm add -D jsdom @testing-library/react @testing-library/user-event` and sets `test.environment: 'jsdom'` in `vite.config.ts`.
+That file imports `defineConfig` from `vitest/config`, which types the `test` key for `tsc -b`.
+Component tests query by role and accessible name, use a real TanStack Query client and fake only the API client.
 
 ## Python
 
