@@ -43,7 +43,8 @@ Wave 6 briefs pass each plan by absolute path, since a lane worktree does not co
 
 ## Stores, migrations, spend
 
-- No database, port or migration sequence. The gate is `make check test`, run under one host-wide `flock /tmp/handbook-gate.lock`.
+- No database, port or migration sequence. The gate is `make check test`, run in each worktree without a lock; only `make test-dockerfiles` takes `flock -o /tmp/handbook-gate.lock`.
+- Lanes run targeted tests per criterion and one full gate at their end. For landing, the lead pushes the rebased lane branch: the CI run on that push is the landing gate, and `main` fast-forwards to the commit CI passed.
 - No paid provider call.
 - Outside the repo, done by the lead:
   - after wave 2 lands: remove the `~/.claude/check-agents.sh` and `~/.claude/agent-bus.sh` links and both names from the `machine.md` Claude Code state line (orchestration 1);
