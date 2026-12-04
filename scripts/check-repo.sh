@@ -451,12 +451,20 @@ check_contracts() {
     jq -r --arg f "$file" '[.description // empty, (.rules[]?.description // empty)][] | select(contains("'"'"'")) | "\($f):\(.)"' "$file"
   done)
 
-  # 9. setup-dev-machine.sh installs the gitleaks release CI pins.
+  # 9. Both policies accept DNS replies from exactly the nameservers ipv6-only-vps.md sets.
+  want="$(grep -oP 'nameserver \K[0-9a-f:]+' guides/ipv6-only-vps.md | sort -u | paste -sd' ')"
+  [[ -n "$want" ]] || log "guides/ipv6-only-vps.md: no nameserver address read"
+  for file in templates/netcup-firewall-*.json; do
+    got="$(jq -r '.rules[] | select(.sourcePorts == "53" and .action == "ACCEPT") | .sources[]?' "$file" | sort -u | paste -sd' ')"
+    [[ "$got" == "$want" ]] || log "$file accepts DNS replies from '$got'; guides/ipv6-only-vps.md sets '$want'"
+  done
+
+  # 10. setup-dev-machine.sh installs the gitleaks release CI pins.
   want="$(sed -nE 's|.*releases/download/v([0-9.]+)/gitleaks_[0-9.]+_linux_x64\.tar\.gz.*|\1|p; s|.*"([0-9a-f]{64})  gitleaks\.tar\.gz".*|\1|p' templates/ci.yml | paste -sd' ')"
   got="$(sed -nE 's/^GITLEAKS_(VERSION|SHA256_X64)=([0-9a-f.]+)$/\2/p' scripts/setup-dev-machine.sh | paste -sd' ')"
   [[ -n "$want" && "$want" == "$got" ]] || log "templates/ci.yml pins gitleaks '$want'; setup-dev-machine.sh pins '$got'"
 
-  # 10. Every workflow action is pinned to a full commit SHA.
+  # 11. Every workflow action is pinned to a full commit SHA.
   got=0
   while IFS= read -r hit; do
     got=1
