@@ -257,6 +257,9 @@ jobs:
       - name: Typecheck
         run: uv run ty check .
 
+      - name: Import contracts
+        run: uv run lint-imports
+
       - name: Test
         run: uv run pytest --durations=10
 

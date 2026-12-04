@@ -54,11 +54,12 @@ check:         ## Run all checks
 .PHONY: be-check
 check: be-check
 
-be-check:      ## Backend: uv gate (sync, lint, format, types, tests, audit)
+be-check:      ## Backend: uv gate (sync, lint, format, types, imports, tests, audit)
 	cd $(BACKEND_DIR) && uv sync --locked
 	cd $(BACKEND_DIR) && uv run ruff check .
 	cd $(BACKEND_DIR) && uv run ruff format --check .
 	cd $(BACKEND_DIR) && uv run ty check .
+	cd $(BACKEND_DIR) && uv run lint-imports
 	cd $(BACKEND_DIR) && uv run pytest
 	cd $(BACKEND_DIR) && uv audit
 # <<< stack: python
