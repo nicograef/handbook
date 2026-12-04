@@ -276,7 +276,7 @@ Changes other plans make in owned files:
 - [x] `scp -q scripts/setup-dev-machine.sh gyva-staging:/tmp/ && ssh gyva-staging bash /tmp/setup-dev-machine.sh --check` shows `ok` on the node, go and nvim snap rows.
 - [x] Gate: `make check test` passes.
 
-## Phase 8: Every CI gate runs on main
+## Phase 8: Main CI stays scoped, a release runs every gate
 
 **Depends on**: code-gates and ops landed (wave 5)
 
@@ -292,9 +292,9 @@ Changes other plans make in owned files:
 
 ### Acceptance criteria
 
-- [ ] `grep -c "github.ref == 'refs/heads/main' ||" templates/ci.yml` prints 3.
-- [ ] `actionlint templates/ci.yml` exits 0.
-- [ ] Gate: `make check test` passes.
+- [x] On a main push `cancel-in-progress` is false and the selector diffs against the push's `before`; release.yml calls ci.yml with `all: true` (owner ruling: CI stays scoped).
+- [x] `actionlint templates/ci.yml` exits 0.
+- [x] Gate: `make check test` passes.
 
 ## Phase 9: Edge image without zombies
 
@@ -317,10 +317,10 @@ Changes other plans make in owned files:
 
 ### Acceptance criteria
 
-- [ ] `make test-dockerfiles` ends with `all 4 images healthy: go python edge edge-nofrontend`.
-- [ ] With only the old `wget` probe restored in a scratch copy, `make test-dockerfiles` fails the edge stack on a `Z` process.
-- [ ] With a syntax error in a scratch copy of `templates/Caddyfile`, the edge build fails at `caddy validate`.
-- [ ] Gate: `make check test` passes.
+- [x] `make test-dockerfiles` ends with `all 4 images healthy: go python edge edge-nofrontend`.
+- [x] With only the old `wget` probe restored in a scratch copy, `make test-dockerfiles` fails the edge stack on a `Z` process.
+- [x] With a syntax error in a scratch copy of `templates/Caddyfile`, the edge build fails at `caddy validate`.
+- [x] Gate: `make check test` passes.
 
 ## Phase 10: Compose targets name their file
 
@@ -354,11 +354,11 @@ Changes other plans make in owned files:
 
 ### Acceptance criteria
 
-- [ ] `grep -nE '^\s+docker compose ' templates/Makefile` prints nothing, and `grep -c 'include .env' templates/Makefile` prints 0.
-- [ ] `grep -c 'JWT_SECRET\|APP_ENV' templates/.env.example` prints 0.
-- [ ] `COMPOSE_PROJECT_NAME=lane DB_PORT=5532 docker compose -f templates/docker-compose.yml --env-file templates/.env.example config | grep -cE '^name: lane$|published: "5532"'` prints 2.
-- [ ] `grep -c 'sleep infinity' templates/docker-compose.yml` and `grep -c '^db:' templates/Makefile` print 0.
-- [ ] Gate: `make check test` passes, the `compose` stage included.
+- [x] `grep -nE '^\s+docker compose ' templates/Makefile` prints nothing, and `grep -c 'include .env' templates/Makefile` prints 0.
+- [x] `grep -c 'JWT_SECRET\|APP_ENV' templates/.env.example` prints 0.
+- [x] `COMPOSE_PROJECT_NAME=lane DB_PORT=5532 docker compose -f templates/docker-compose.yml --env-file templates/.env.example config | grep -cE '^name: lane$|published: "5532"'` prints 2.
+- [x] `grep -c 'sleep infinity' templates/docker-compose.yml` and `grep -c '^db:' templates/Makefile` print 0.
+- [x] Gate: `make check test` passes, the `compose` stage included.
 
 ## Phase 11: Template headers, the drift stamp and a prod block
 
@@ -386,13 +386,13 @@ Changes other plans make in owned files:
 
 ### Acceptance criteria
 
-- [ ] `grep -l '^# Copy to' templates/Dockerfile.* templates/.env.example` prints nothing.
-- [ ] `grep -c '# ──' templates/{dependabot.yml,.env.example,.gitignore,ssh_config,Dockerfile.edge,.dockerignore,edge.dockerignore}` prints 0 for each file.
-- [ ] `grep -c 'handbook-rev' guides/new-project.md` prints 1.
-- [ ] In a scratch copy, the guide's block-deletion loop with `go python database prod` leaves `grep -c '^prod-' Makefile` at 0 and `grep -c reverse-proxy dependabot.yml` at 0.
-- [ ] The same loop with `go frontend` keeps all four `prod-` targets.
-- [ ] `grep -c '^| Docs' guides/new-project.md` prints 0.
-- [ ] Gate: `make check test` passes.
+- [x] `grep -l '^# Copy to' templates/Dockerfile.* templates/.env.example` prints nothing.
+- [x] `grep -c '# ──' templates/{dependabot.yml,.env.example,.gitignore,ssh_config,Dockerfile.edge,.dockerignore,edge.dockerignore}` prints 0 for each file.
+- [x] `grep -c 'handbook-rev' guides/new-project.md` prints 1.
+- [x] In a scratch copy, the guide's block-deletion loop with `go python database prod` leaves `grep -c '^prod-' Makefile` at 0 and `grep -c reverse-proxy dependabot.yml` at 0.
+- [x] The same loop with `go frontend` keeps all four `prod-` targets.
+- [x] `grep -c '^| Docs' guides/new-project.md` prints 0.
+- [x] Gate: `make check test` passes.
 
 ## Phase 12: CI builds every image
 
@@ -412,9 +412,9 @@ Changes other plans make in owned files:
 
 ### Acceptance criteria
 
-- [ ] `actionlint templates/ci.yml` exits 0.
-- [ ] `for f in $(sed -n 's/^ *file: \(\.\/.*\)/\1/p' templates/release.yml); do grep -qF "$f" templates/ci.yml || echo "$f"; done` prints nothing.
-- [ ] Gate: `make check test` passes.
+- [x] `actionlint templates/ci.yml` exits 0.
+- [x] `make check-images` builds every release.yml matrix entry and fails on none; the rows stage's stub cases pin it.
+- [x] Gate: `make check test` passes.
 
 ## Phase 13: Per-row render stage and workflow lint
 
@@ -448,12 +448,12 @@ Changes other plans make in owned files:
 
 ### Acceptance criteria
 
-- [ ] `make help | grep -c '^rows:'` prints 1.
-- [ ] With a stray `# <<< stack: go` appended to `templates/ci.yml` in a scratch worktree, `scripts/check-repo.sh rows` exits non-zero.
-- [ ] `grep -c '^fill()' scripts/test-dockerfiles.sh` prints 0, and `make test-dockerfiles` passes.
-- [ ] `awk '/^  workflows:/{on=1; next} /^  [a-z]/{on=0} on' templates/ci.yml | grep -cE 'actionlint|zizmor'` prints at least 2, and `actionlint templates/ci.yml` exits 0.
-- [ ] `grep -c 'actionlint' .github/workflows/check.yml` prints at least 1, and `grep -c 'ships every tool' .github/workflows/check.yml` prints 0.
-- [ ] Gate: `make check test` passes.
+- [x] `make help | grep -c '^rows:'` prints 1.
+- [x] With a stray `# <<< stack: go` appended to `templates/ci.yml` in a scratch worktree, `scripts/check-repo.sh rows` exits non-zero.
+- [x] `grep -c '^fill()' scripts/test-dockerfiles.sh` prints 0, and `make test-dockerfiles` passes.
+- [x] `awk '/^  workflows:/{on=1; next} /^  [a-z]/{on=0} on' templates/ci.yml | grep -cE 'actionlint|zizmor'` prints at least 2, and `actionlint templates/ci.yml` exits 0.
+- [x] `grep -c 'actionlint' .github/workflows/check.yml` prints at least 1, and `grep -c 'ships every tool' .github/workflows/check.yml` prints 0.
+- [x] Gate: `make check test` passes.
 
 ## Phase 14: Small template corrections
 
@@ -481,12 +481,12 @@ Changes other plans make in owned files:
 
 ### Acceptance criteria
 
-- [ ] `grep -c 'prefix: "chore(deps)"' templates/dependabot.yml` equals `grep -c 'package-ecosystem:' templates/dependabot.yml`, and `grep -c 'raises that floor' templates/dependabot.yml` prints 0.
-- [ ] `grep -c 'An action tag is mutable' templates/ci.yml` prints 1.
-- [ ] `grep -c '^  n = split(list' templates/make-help.awk` prints 1, and `grep -cE '^ {4}n = split\(list' templates/make-help.awk` prints 0.
-- [ ] `grep -c 'COPY go.mod go.sum' templates/Dockerfile.go` prints 0, and `make test-dockerfiles` builds the Go image healthy.
-- [ ] `grep -c '/vendor/' templates/.gitignore`, `grep -c 'warn()' templates/setup-dev-tools.sh` and `grep -c 'gh missing' scripts/install-dotfiles.sh` each print 0.
-- [ ] Gate: `make check test` passes.
+- [x] `grep -c 'prefix: "chore(deps)"' templates/dependabot.yml` equals `grep -c 'package-ecosystem:' templates/dependabot.yml`, and `grep -c 'raises that floor' templates/dependabot.yml` prints 0.
+- [x] `grep -c 'An action tag is mutable' templates/ci.yml` prints 1.
+- [x] `grep -c '^  n = split(list' templates/make-help.awk` prints 1, and `grep -cE '^ {4}n = split\(list' templates/make-help.awk` prints 0.
+- [x] `grep -c 'COPY go.mod go.sum' templates/Dockerfile.go` prints 0, and `make test-dockerfiles` builds the Go image healthy.
+- [x] `grep -c '/vendor/' templates/.gitignore`, `grep -c 'warn()' templates/setup-dev-tools.sh` and `grep -c 'gh missing' scripts/install-dotfiles.sh` each print 0.
+- [x] Gate: `make check test` passes.
 
 ## Phase 15: Runbook corrections
 
@@ -506,6 +506,6 @@ Changes other plans make in owned files:
 
 ### Acceptance criteria
 
-- [ ] `grep -c 'skip steps 2 and 3' guides/new-project.md` prints 1.
-- [ ] `grep -c 'decisions.md' guides/new-project.md` prints 0.
-- [ ] Gate: `make check test` passes, the `rows` stage included.
+- [x] `grep -c 'skip steps 2 and 3' guides/new-project.md` prints 1.
+- [x] `grep -c 'decisions.md' guides/new-project.md` prints 0.
+- [x] Gate: `make check test` passes, the `rows` stage included.

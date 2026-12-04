@@ -10,7 +10,7 @@ The sibling-repository plans are local files under `docs/plans/repos/` and run a
 | 2 | `orchestration` (1-9), `skills` (1-6) | running |
 | 3 | `harness` (1-10), `ops` (1-13) | harness: orchestration has landed; ops: running |
 | 4 | `code-gates` (1-12), `scaffolding-a` (scaffolding 1-7) | running |
-| 5 | `scaffolding-b` (scaffolding 8-15) | ci-scope has landed: both rewrite `templates/ci.yml`, `templates/Makefile` and `.github/workflows/check.yml` |
+| 5 | `scaffolding-b` (scaffolding 8-15) | landed |
 | 4b | `ci-scope` (ci-scope 1-2) | running beside wave 3; repository CI phases wait for ci-scope 1 |
 | 6 | one lane per sibling repository, in its own repository | a repository phase starts once every handbook phase it names has landed |
 
@@ -113,13 +113,13 @@ Wave 6 briefs pass each plan by absolute path, since a lane worktree does not co
 | scaffolding 5 | 4 | scaffolding-a | landed |  |
 | scaffolding 6 | 4 | scaffolding-a | landed |  |
 | scaffolding 7 | 4 | scaffolding-a | landed |  |
-| scaffolding 8 | 5 | scaffolding-b | waiting |  |
-| scaffolding 9 | 5 | scaffolding-b | waiting |  |
-| scaffolding 10 | 5 | scaffolding-b | waiting |  |
-| scaffolding 11 | 5 | scaffolding-b | waiting |  |
-| scaffolding 12 | 5 | scaffolding-b | waiting |  |
-| scaffolding 13 | 5 | scaffolding-b | waiting |  |
-| scaffolding 14 | 5 | scaffolding-b | waiting |  |
-| scaffolding 15 | 5 | scaffolding-b | waiting |  |
+| scaffolding 8 | 5 | scaffolding-b | landed |  |
+| scaffolding 9 | 5 | scaffolding-b | landed |  |
+| scaffolding 10 | 5 | scaffolding-b | landed |  |
+| scaffolding 11 | 5 | scaffolding-b | landed |  |
+| scaffolding 12 | 5 | scaffolding-b | landed |  |
+| scaffolding 13 | 5 | scaffolding-b | landed |  |
+| scaffolding 14 | 5 | scaffolding-b | landed |  |
+| scaffolding 15 | 5 | scaffolding-b | landed |  |
 | ci-scope 1 | 4b | ci-scope | landed |  |
 | ci-scope 2 | 4b | ci-scope | landed | docs-only push check after landing |
