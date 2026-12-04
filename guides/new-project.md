@@ -96,7 +96,7 @@ A React repository skips [Copy the production files](#copy-the-production-files)
    ```bash
    echo <node-major> > frontend/.node-version && cd frontend && npm pkg set packageManager="pnpm@$(pnpm --version)"
    # run the Package scripts block from stack-conventions.md here
-   sed -i 's/"compilerOptions": {/&\n    "noUncheckedIndexedAccess": true,\n    "exactOptionalPropertyTypes": true,/' tsconfig.app.json && touch pnpm-workspace.yaml
+   sed -i 's/"compilerOptions": {/&\n    "noUncheckedIndexedAccess": true,\n    "exactOptionalPropertyTypes": true,/' tsconfig.app.json && { grep -q '"exactOptionalPropertyTypes": true' tsconfig.app.json || { echo 'tsconfig.app.json: no "compilerOptions": { line; add both flags by hand' >&2; false; }; } && touch pnpm-workspace.yaml
    printf 'pnpm-lock.yaml\n' > .prettierignore && pnpm run format && cd ..   # pnpm owns the lockfile format
    ```
 2. Append the Python tool config, and add uvicorn and its dev tools. Write the app factory, a smoke test and an integration test. Expected: `backend/.python-version` holds `<project-python-version>`, `backend/uv.lock` names `psycopg`, `pytest` and `uvicorn`, and `grep -c max-complexity backend/pyproject.toml` prints `1`.
