@@ -448,10 +448,14 @@ check_contracts() {
   [[ -n "$want" && "$want" == "$got" ]] || log "templates/ci.yml pins gitleaks '$want'; setup-dev-machine.sh pins '$got'"
 
   # 10. Every workflow action is pinned to a full commit SHA. A ./ path names a file of the same commit.
+  local code
   got=0
   while IFS= read -r hit; do
     got=1
-    [[ "$hit" =~ @[0-9a-f]{40}([[:space:]]|$) || "$hit" =~ uses:[[:space:]]+\./ ]] \
+    code="${hit#*:}"
+    code="${code#*:}"
+    code="${code%%#*}"
+    [[ "$code" =~ uses:[[:space:]]+([^[:space:]]+@[0-9a-f]{40}|\./[^[:space:]]+)[[:space:]]*$ ]] \
       || log "$(cut -d: -f1,2 <<<"$hit"): uses: not pinned to a 40-hex commit SHA"
   done < <(content '.github/*.yml' '.github/*.yaml' 'templates/*.yml' | xargs -r -d '\n' grep -nHE '^\s*(-\s+)?uses:' || true)
   (( got )) || log "no uses: line read in .github/ or templates/*.yml"
