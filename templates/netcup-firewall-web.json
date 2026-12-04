@@ -7,7 +7,7 @@
       "protocol": "TCP",
       "action": "ACCEPT",
       "destinationPorts": "22",
-      "description": "SSH; sshd takes keys only and fail2ban bans brute force"
+      "description": "SSH; sshd takes keys only and applies per-source penalties"
     },
     {
       "direction": "INGRESS",

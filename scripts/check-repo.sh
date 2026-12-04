@@ -286,34 +286,17 @@ heredoc_body() {
     "$1" scripts/setup-server.sh
 }
 
-# server_audit_contract keeps host-audit.sh's expected sshd pairs, fail2ban jail, Docker log rotation,
-# cron line and lingering equal to what setup-server.sh configures.
+# server_audit_contract keeps host-audit.sh's expected sshd pairs, Docker log rotation, cron line
+# and lingering equal to what setup-server.sh configures.
 # shellcheck disable=SC2016 # the patterns match a literal $VAR in the scripts' source
 server_audit_contract() {
-  local s=scripts/setup-server.sh line want got keys key log_keys probe kind body rot v6
+  local s=scripts/setup-server.sh want got log_keys probe kind body rot v6
   local rot_filter rot_want v6_filter v6_want v6_seen=0
-  local -A jail=()
 
   # sshd: the audited key:value pairs are the drop-in's lines.
   want="$(audit_fact '^\s*for pair in ([^;]*); do' | words)"
   got="$(heredoc_body '^write_file "\$SSHD_DROPIN" <<' | awk 'NF { print tolower($1) ":" $2 }' | words)"
   [[ -n "$want" && "$want" == "$got" ]] || log "host-audit.sh audits sshd '$want'; setup-server.sh's drop-in sets '$got'"
-
-  # fail2ban: the audited journalmatch tokens and limits are the jail's values.
-  while IFS='=' read -r key line; do
-    key="${key//[[:space:]]/}"
-    if [[ -n "$key" ]]; then jail[$key]="$(xargs <<<"$line")"; fi
-  done < <(heredoc_body '^write_file /etc/fail2ban/jail\.local <<')
-  want="$(audit_fact '^\s*for token in ([^;]*); do' | words)"
-  line="${jail[journalmatch]:-}"
-  got="$(words <<<"${line// + / }")"
-  [[ -n "$want" && "$want" == "$got" ]] || log "host-audit.sh audits sshd journalmatch '$want'; setup-server.sh sets '$got'"
-  keys="$(grep -m1 '^ *limits=' scripts/host-audit.sh | grep -oP 'get sshd \K\w+' | paste -sd ' ' || true)"
-  want="$(audit_fact '\[\[ "\$limits" == "([^"]*)" \]\]')"
-  got=""
-  for key in $keys; do got+="${got:+ }${jail[$key]:-unset}"; done
-  [[ -n "$keys" && -n "$want" && "$want" == "$got" ]] \
-    || log "host-audit.sh expects sshd '${keys:-?}' as '$want'; setup-server.sh's jail sets '$got'"
 
   # Docker: host-audit.sh's own jq filters, run on each daemon.json setup-server.sh writes.
   rot_filter="$(audit_fact "^\\s*rot=\"\\\$\\(jq -r '([^']*)'")"

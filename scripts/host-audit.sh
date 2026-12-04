@@ -94,6 +94,10 @@ if needs_root "sshd -T"; then
       [[ "$got" == "$want" ]] && v=ok || v=FAIL
       verdict "$v" "sshd $key" "expected $want, read ${got:-unset}"
     done
+    # OpenSSH 10 penalises a failing source by itself; "no" turns that off.
+    got="$(awk '$1 == "persourcepenalties" { $1 = ""; print substr($0, 2) }' <<<"$sshd_out")"
+    [[ -n "$got" && "$got" != no ]] && v=ok || v=FAIL
+    verdict "$v" "sshd persourcepenalties" "expected on, read ${got:-unset}"
   else
     verdict FAIL "sshd -T" "expected the effective config, read: $(head -1 <<<"$sshd_out")"
   fi
@@ -219,26 +223,6 @@ fi
 public="$(public_listeners -Huln)"
 verdict note "public UDP" "read $(awk '{ print $1 }' <<<"$public" | sort -un | paste -sd ' ' | sed 's/^$/none/'); each must be one you run"
 [[ -n "$public" ]] && cut -d' ' -f2- <<<"$public" | raw
-
-section "fail2ban"
-state="$(systemctl is-active fail2ban 2>/dev/null)"
-[[ "$state" == active ]] && v=ok || v=FAIL
-verdict "$v" "fail2ban" "expected active, read ${state:-unknown}"
-if needs_root "fail2ban sshd jail"; then
-  match="$(fail2ban-client get sshd journalmatch 2>&1 | grep -v '^Current match filter:' | paste -sd ' ')"
-  missing=""
-  for token in _SYSTEMD_UNIT=ssh.service _COMM=sshd _COMM=sshd-session; do
-    [[ " $match " == *" $token "* ]] || missing+=" $token"
-  done
-  if [[ -z "$missing" ]]; then
-    verdict ok "sshd journalmatch" "expected ssh.service, sshd and sshd-session, read $match"
-  else
-    verdict FAIL "sshd journalmatch" "missing$missing, read ${match:-nothing}"
-  fi
-  limits="$(fail2ban-client get sshd maxretry 2>/dev/null) $(fail2ban-client get sshd bantime 2>/dev/null)"
-  [[ "$limits" == "5 3600" ]] && v=ok || v=FAIL
-  verdict "$v" "sshd maxretry bantime" "expected 5 3600, read $limits"
-fi
 
 section "docker"
 if [[ "$INSTALL_DOCKER" != true ]]; then

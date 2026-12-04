@@ -13,7 +13,7 @@
 # Pass a value only to change it; the run records the new value.
 # Narrowing EXTRA_UFW_PORTS or setting INSTALL_DOCKER=false on a set-up host is manual; the audit's FAIL line names the command.
 # Every run writes HOST_ROLE to /etc/handbook-role; a dev or agent server declares itself with HOST_ROLE=dev.
-# The rerun upgrades every package and restarts ssh, fail2ban and an upgraded Docker: run it in a maintenance window.
+# The rerun upgrades every package and restarts ssh and an upgraded Docker: run it in a maintenance window.
 #   git -C ~/r/handbook pull --ff-only && cd ~/r/handbook
 #   sudo scripts/setup-server.sh
 #   sudo INSTALL_DOCKER=true scripts/setup-server.sh   # changes one recorded value
@@ -26,9 +26,8 @@
 #   1c. Locales: the system's LANG and those the operator's SSH client forwards
 #   1d. sysstat: an every-minute record kept 28 days, read with sar
 #   2. Create non-root user with sudo and lingering
-#   3. SSH hardening (pubkey only, no root login) via a drop-in
+#   3. SSH hardening (pubkey only, no root login) via a drop-in; OpenSSH 10's per-source penalties stop brute force
 #   4. UFW firewall
-#   5. fail2ban
 #   6. Docker + Compose, container-log rotation (IPv6 networking auto-enabled on IPv6-only hosts),
 #      unless INSTALL_DOCKER=false
 #   7. Unattended upgrades (stock distro origins) + daily health ping
@@ -198,7 +197,7 @@ apt_get install -y \
   curl wget git make vim unzip \
   ca-certificates \
   jq lsof cron locales rsync bind9-dnsutils \
-  ufw fail2ban
+  ufw
 
 # ── 1b. Swap ────────────────────────────────────────────────────────────────
 # A stock VPS image ships with no swap, so under memory pressure the kernel's only move is to kill.
@@ -361,20 +360,6 @@ done
 run ufw --force enable
 run systemctl enable ufw
 
-# ── 5. fail2ban ─────────────────────────────────────────────────────────────
-log "Configuring fail2ban"
-write_file /etc/fail2ban/jail.local <<'EOF'
-[sshd]
-backend      = systemd
-journalmatch = _SYSTEMD_UNIT=ssh.service + _COMM=sshd + _COMM=sshd-session
-enabled      = true
-maxretry     = 5
-bantime      = 3600
-EOF
-
-run systemctl enable fail2ban
-run systemctl restart fail2ban
-
 # ── 6. Docker ───────────────────────────────────────────────────────────────
 if [[ "$INSTALL_DOCKER" != "true" ]]; then
   log "Skipping Docker (INSTALL_DOCKER=false)"
@@ -503,7 +488,6 @@ else
   echo "  Swap:     none — the kernel has no reclaim path under memory pressure"
 fi
 echo "  Firewall: UFW active (ssh + ${EXTRA_UFW_PORTS:-no extra ports})"
-echo "  fail2ban: active"
 if [[ "$INSTALL_DOCKER" == "true" ]]; then
   echo "  Docker:   $(docker --version 2>/dev/null || echo 'not installed (dry-run)')"
 else
