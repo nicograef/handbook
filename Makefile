@@ -1,5 +1,5 @@
 # Stages are the check_<stage> functions in scripts/check-repo.sh; `make help` prints their ## lines.
-STAGES := $(shell sed -n 's/^check_\([a-z]*\)() {$$/\1/p' scripts/check-repo.sh)
+STAGES := $(shell sed -n 's/^check_\([a-z0-9_]*\)() {$$/\1/p' scripts/check-repo.sh)
 TESTS := $(filter-out test-dockerfiles,$(basename $(notdir $(wildcard scripts/test-*.sh))))
 
 .PHONY: check test help $(STAGES)
