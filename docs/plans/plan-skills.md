@@ -13,10 +13,9 @@
 
 ## Architectural decisions
 
-- X1: architecture gets CP-C7's number-free threshold text. Caps move into templates and `test_structure.py` with code-gates (step 3).
-- X54: CP-C7 rewrites the whole threshold block, so PY-C4's line edit and RG-C28's link are absorbed.
-- X9: probe P1 decides S-C3.
-- X31: rules lands the subagent model default first, so distill drops its `opus` words (RG-C16).
+- Architecture names no caps. Caps live in the templates and `test_structure.py`, owned by code-gates (step 3).
+- Probe P1 decides whether web-researcher keeps its nine browser tools (S-C3).
+- distill names no model; rules lands the subagent model default first.
 - Tests extend `scripts/test-check-prose.sh`; md-to-epub.sh needs pandoc, so its criteria are scratch runs, not a new test.
 
 ## Inventory
@@ -26,24 +25,19 @@
 - `plugin/agents/web-researcher.md` — `tools:` line, two-source sentence. Phase 3.
 - `plugin/skills/distill/SKILL.md` — hint, protected-files rule, steps 2, 5, 7, 8, Verify intro and step 2. Phase 4.
 - `plugin/skills/audiobook/md-to-epub.sh` — `--strict`/`STRICT`, default output, meta.yml fallback. Phase 5.
-- `plugin/skills/audiobook/SKILL.md` — Hard rules filter line, steps 1, 7 and 8. Phases 5, 6, 8.
-- `plugin/skills/audiobook/strip-visuals.lua` — `Code()`, its section comment, the "Optional: keep tables" comment. Phases 6, 8.
-- `plugin/skills/audiobook/check-prose.sh` — `TOLERANCE`, the per-line `grep -inoP` scan. Phase 7.
-- `plugin/skills/audiobook/check-terms.sh` — `\b` boundary, `warn()`/`WARNINGS`, header. Phase 7.
-- `plugin/skills/audiobook/slop-de.txt` — header line, tts section. Phase 7.
-- `scripts/test-check-prose.sh` — fixture test, extended in phase 7, after rules' G-C26 (EXIT-trap verdict) and RG-C19 (header shrinks).
-- `README.md` — row for `scripts/test-check-prose.sh` only (phase 7); rules owns the file.
-- `claude/settings.json` allows `md-to-epub.sh:*` and `check-terms.sh:*`; both rules stay valid, no edit.
+- `plugin/skills/audiobook/SKILL.md` — Hard rules filter line, steps 1, 7 and 8. Phase 5.
+- `plugin/skills/audiobook/strip-visuals.lua` — `Code()`, its section comment, the "Optional: keep tables" comment. Phase 5.
+- `plugin/skills/audiobook/check-prose.sh` — `TOLERANCE`, the per-line `grep -inoP` scan. Phase 6.
+- `plugin/skills/audiobook/check-terms.sh` — `\b` boundary, `warn()`/`WARNINGS`, header. Phase 6.
+- `plugin/skills/audiobook/slop-de.txt` — header line, tts section. Phase 6.
+- `scripts/test-check-prose.sh` — fixture test, extended in phase 6 after rules' G-C26 and RG-C19 edits.
+- `README.md` — row for `scripts/test-check-prose.sh` only (phase 6); rules owns the file.
 
 ## Open questions / Risks
 
-- Owner forks: none gate this plan.
-- Probe P1 (allocation step 0) gates phase 3's tool list. `PLAYWRIGHT_MCP_EXECUTABLE_PATH=/snap/bin/chromium`, one `browser_navigate`.
-  - Success: the nine browser tools stay; SC-C5's snap and env lines land in scaffolding and harness.
+- Probe P1 gates phase 3's tool list: `PLAYWRIGHT_MCP_EXECUTABLE_PATH=/snap/bin/chromium`, one `browser_navigate`.
+  - Success: the nine browser tools stay.
   - Failure: S-C3 drops the nine tools.
-- CP-C10's given sentence has 21 words and fails `make check` prose caps (checked with `prose_scan`). Phase 1 splits it at the semicolon.
-- S-C5's given sentence has 22 words and fails the same cap. Phase 4 splits it into two sentences, same content.
-- RG-C23's sentence stays after S-C13 removes `plan-only`. The skill then writes no plan itself; a repo rule may still create one.
 
 ## Phase 1: Architecture owns whole-repo review, number-free
 
@@ -51,9 +45,8 @@
 
 ### Context
 
-- Ids: S-C9, S-C1, S-C7, CP-C7 skill half (absorbs RG-C28 and PY-C4's skill line), CP-C10.
+- Ids: S-C9, S-C1, S-C7, CP-C7 skill half, CP-C10.
 - `plugin/skills/architecture/SKILL.md` — frontmatter `description`, "Enable ultracode and use workflows.", lines from "Thresholds come from the project's own gates" to "Reviewers report each violation as a finding.", "Run as many Opus reviewers on as many areas…".
-- Cross-plan dependency: code-gates (step 3) creates the template caps. At step 2 the templates hold gate configs but few caps, so the CP-C7 text names no caps.
 
 ### What to build
 
@@ -110,7 +103,6 @@
 ### Context
 
 - Ids: S-C15, S-C3 (only on P1 failure), S-C8.
-- Gated by probe P1 (allocation step 0), not by an owner fork.
 - Precondition: read the P1 result with `git log --format=%B <base> | grep -m1 '^Probe P1: '`. Stop when it is absent.
 - `plugin/agents/web-researcher.md` — `tools:` line; "Confirm anything consequential (a stack, a headcount, a contact) in two independent sources."
 
@@ -124,7 +116,7 @@
 ### Acceptance criteria
 
 - [ ] `grep -c '^tools: WebSearch, WebFetch, Read, Write, Edit' plugin/agents/web-researcher.md` prints 1.
-- [ ] `grep -c 'mcp__plugin_playwright' plugin/agents/web-researcher.md` prints 0 after P1 failure, 1 after P1 success.
+- [ ] The browser tool count matches P1: `p=$(git log --format=%B <base> | grep -m1 '^Probe P1: '); n=$(grep -o mcp__plugin_playwright plugin/agents/web-researcher.md | wc -l); [[ ($p == *success* && $n == 9) || ($p == *fail* && $n == 0) ]]` exits 0.
 - [ ] `grep -c 'the versioned official docs or source suffice' plugin/agents/web-researcher.md` prints 1.
 - [ ] `make check test` exits 0.
 
@@ -158,16 +150,17 @@
 - [ ] `grep -c 'The commit removes the distill plan, if one exists.' plugin/skills/distill/SKILL.md` prints 1.
 - [ ] `make check test` exits 0.
 
-## Phase 5: md-to-epub.sh is strict-only and needs meta.yml
+## Phase 5: Strict-only render, inline code is a finding, audiobook steps
 
 **Depends on**: none
 
 ### Context
 
-- Ids: S-C21, S-C23.
+- Ids: S-C21, S-C23, S-C20, S-C27, S-C24, S-C29.
 - `plugin/skills/audiobook/md-to-epub.sh` — header, `STRICT`, the `--strict` parse, `OUT_FILE` default, both warn-and-continue branches, the meta.yml comment and else branch.
-- `plugin/skills/audiobook/SKILL.md` — step 8 "Render with `${CLAUDE_SKILL_DIR}/md-to-epub.sh --strict …`".
-- Comments: "The fix belongs in the chapter; the filter strips them anyway." (step 1); "Step 1 already reported the findings; quiet the filter's repeat of them." (render).
+  - Comments: "The fix belongs in the chapter; the filter strips them anyway." (step 1); "Step 1 already reported the findings; quiet the filter's repeat of them." (render).
+- `plugin/skills/audiobook/strip-visuals.lua` — `Code()`, the "Code" section comment ("Inline code is spoken, so separators become spaces…"), "-- Optional: keep tables in the EPUB anyway…" and the line after it.
+- `plugin/skills/audiobook/SKILL.md` — Hard rule "The Lua filter only deletes what slipped through; it does not translate."; step 1; step 7 round B ("B, structure and terms, once over the book…"); step 8 "Render with `${CLAUDE_SKILL_DIR}/md-to-epub.sh --strict …`".
 
 ### What to build
 
@@ -181,6 +174,13 @@
   - Delete the render comment and `STRIP_VISUALS_QUIET=1`: render runs only at zero findings, and links report nothing.
 - S-C23: pre-flight `[[ -f "$SRC_DIR/meta.yml" ]] || die "no $SRC_DIR/meta.yml"`. Always pass `--metadata-file`. Delete the 4-line UNTITLED comment and the else branch.
 - SKILL.md step 8 becomes "Render with `${CLAUDE_SKILL_DIR}/md-to-epub.sh <dir> <dir>/book.epub`; it runs the filter scan and `check-prose.sh` first and fails on any finding. A finding is a chapter bug: fix the chapter, re-render."
+- S-C20:
+  - `Code()` calls `report("inline code dropped - say it in words")` and returns `{}`, like `CodeBlock()`. The `gsub` lines go.
+  - The section comment becomes "Code blocks and inline code are dropped whole; the prose says them in words."
+  - Delete the SKILL.md Hard rule "The Lua filter only deletes…". "Speak identifiers" and the English-terms line stay.
+- S-C27: round B appends "A moved chapter is renumbered in terms.yml and PLAN.md too; then re-run. Commit the chapters." One commit, not one per round. Round C's "revert breaks to the B wording" stays; it now diffs against that commit.
+- S-C24: step 1 appends "Stop when `pandoc` is missing." No version: `PANDOC_MIN` in md-to-epub.sh stays the only version gate.
+- S-C29: delete the two "Optional: keep tables" comment lines and the blank line after them.
 
 ### Acceptance criteria
 
@@ -188,33 +188,14 @@
 - [ ] Scratch dir with `meta.yml` and one chapter holding a table and "Zusammenfassend": `md-to-epub.sh <dir> <dir>/book.epub` exits 1, prints "table dropped" and a `closer` hit, and writes no EPUB.
 - [ ] The same dir without `meta.yml` exits 1 with "no <dir>/meta.yml".
 - [ ] A clean scratch chapter within budget renders `<dir>/book.epub` and exits 0.
-- [ ] `make check test` exits 0.
-
-## Phase 6: Inline code is a finding
-
-**Depends on**: 5
-
-### Context
-
-- Id: S-C20.
-- `plugin/skills/audiobook/strip-visuals.lua` — `Code()` and the "Code" section comment ("Inline code is spoken, so separators become spaces…").
-- `plugin/skills/audiobook/SKILL.md` — Hard rule "The Lua filter only deletes what slipped through; it does not translate."
-
-### What to build
-
-- `Code()` calls `report("inline code dropped - say it in words")` and returns `{}`, like `CodeBlock()`. The `gsub` lines go.
-- The section comment becomes "Code blocks and inline code are dropped whole; the prose says them in words."
-- Delete the SKILL.md Hard rule "The Lua filter only deletes…". "Speak identifiers" and the English-terms line stay.
-- md-to-epub.sh header step 1 already counts every stripped element but a link URL as a finding; it stays.
-
-### Acceptance criteria
-
 - [ ] A scratch chapter containing `` `src/main.py` `` makes `md-to-epub.sh <dir> <dir>/book.epub` exit 1 with "inline code".
-- [ ] `grep -n 'gsub' plugin/skills/audiobook/strip-visuals.lua` prints nothing.
+- [ ] `grep -n 'gsub\|Optional' plugin/skills/audiobook/strip-visuals.lua` prints nothing.
 - [ ] `grep -n 'only deletes what slipped through' plugin/skills/audiobook/SKILL.md` prints nothing.
+- [ ] `grep -c 'A moved chapter is renumbered in terms.yml and PLAN.md too; then re-run. Commit the chapters.' plugin/skills/audiobook/SKILL.md` prints 1.
+- [ ] ``grep -c 'Stop when `pandoc` is missing.' plugin/skills/audiobook/SKILL.md`` prints 1.
 - [ ] `make check test` exits 0.
 
-## Phase 7: Budget, term and pattern gates match the rules
+## Phase 6: Budget, term and pattern gates match the rules
 
 **Depends on**: none
 
@@ -225,7 +206,6 @@
 - `plugin/skills/audiobook/check-terms.sh` — `grep -qiP -- "\b\Q${term}\E\b"`, `warn()`, `WARNINGS`, the "never used in any chapter" branch, header lines "Matching is whole-word…", summary lines.
 - `plugin/skills/audiobook/slop-de.txt` — header "matched case-insensitively per line of Markdown"; tts section.
 - `scripts/test-check-prose.sh` — `book`, `expect`; extended in place. README row for it.
-- Lands after rules' G-C26 and RG-C19 edits to the test file.
 
 ### What to build
 
@@ -255,27 +235,4 @@
 - [ ] `bash scripts/test-check-prose.sh` passes and prints the six new case names; `01-test.md:2: tts: 200 ms` still holds.
 - [ ] A scratch chapter with bare `user_id` makes `check-prose.sh <dir>` exit 1 with a `tts` hit.
 - [ ] `grep -c 'check-prose.sh. and .check-terms.sh' README.md` prints 1.
-- [ ] `make check test` exits 0.
-
-## Phase 8: Audiobook steps commit round B and stop early without pandoc
-
-**Depends on**: 6
-
-### Context
-
-- Ids: S-C27, S-C24, S-C29.
-- `plugin/skills/audiobook/SKILL.md` — step 1, step 7 round B ("B, structure and terms, once over the book…").
-- `plugin/skills/audiobook/strip-visuals.lua` — "-- Optional: keep tables in the EPUB anyway…" and the line after it.
-
-### What to build
-
-- S-C27: round B appends "A moved chapter is renumbered in terms.yml and PLAN.md too; then re-run. Commit the chapters." One commit, not one per round. Round C's "revert breaks to the B wording" stays; it now diffs against that commit.
-- S-C24: step 1 appends "Stop when `pandoc` is missing." No version: `PANDOC_MIN` in md-to-epub.sh stays the only version gate.
-- S-C29: delete the two "Optional: keep tables" comment lines and the blank line after them.
-
-### Acceptance criteria
-
-- [ ] `grep -c 'A moved chapter is renumbered in terms.yml and PLAN.md too; then re-run. Commit the chapters.' plugin/skills/audiobook/SKILL.md` prints 1.
-- [ ] ``grep -c 'Stop when `pandoc` is missing.' plugin/skills/audiobook/SKILL.md`` prints 1.
-- [ ] `grep -n 'Optional' plugin/skills/audiobook/strip-visuals.lua` prints nothing.
 - [ ] `make check test` exits 0.

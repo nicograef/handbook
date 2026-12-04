@@ -8,55 +8,45 @@ Make deploy, provisioning and the server runbooks correct, single-sourced and sm
 Every migration runs inside the deploy, and the roll back and the rerun contract tell the truth.
 Duplicated rules (log rotation, the 80 % threshold, the TLS heartbeat, unused netcup sections) leave.
 
-- Landing: step 2, the last writer lane to land, after orchestration and harness; it waits for rules (step 1).
-- Scaffolding phase B (step 4) waits for this plan: SC-C11 builds `Dockerfile.migrate`, SC-C13 reads the prod templates.
+- Landing: step 2, after orchestration and harness; it waits for rules (step 1).
+- Scaffolding phase B (step 4) waits for this plan: it builds `Dockerfile.migrate` and reads the prod templates.
 - Gate per phase: `make check test`. Phases run in order in one writer lane.
 
 ## Architectural decisions
 
-- X53: rules deletes the guide 150-line cap first. OP-C20 drops its 3-line trim.
-- X57: OP-C1 adds the `migrate` entry to `templates/release.yml`; scaffolding's SC-C11 builds it later.
-- Shared `scripts/check-repo.sh`: ops edits only the report-health digest contract (OP-C2, F1 b), `server_audit_contract` (OP-C14, OP-F5) and a new appended contract (OP-C28). A deleted contract renumbers the rest in the same commit.
+- OP-F1: provisioning runs `scp -r scripts` to the host, then runs the copy; the piped `bash -s` form, the fetch and the digest go.
+- OP-F2: both; maintenance step 1 reruns `setup-server.sh`, and host-audit FAILs when the installed report-health differs from the clone's.
+- OP-F3: provisioning installs the sysstat record and `guides/host-history.md` goes, gated on the read of the Ubuntu 26.04 defaults.
+- OP-F4: a second host pulls the dumps off production.
+- OP-F5: fail2ban leaves hosts where the `sshd -T` read shows per-source penalties.
+- The guide 150-line cap is gone before this plan runs; no change trims lines to fit it.
+- Shared `scripts/check-repo.sh`: ops edits only the report-health digest contract (OP-C2 deletes it), `server_audit_contract` (OP-C14, OP-C25) and a new appended contract (OP-C28). A deleted contract renumbers the rest in the same commit.
 - Shared `README.md`: only rows of files this plan adds, deletes or makes false; one row per line, no re-padding.
 - Shared `guides/new-project.md` (scaffolding): only OP-C1's copy-step clause and its Expected.
 
 ## Inventory
 
-- `templates/{docker-compose.prod.yml,release.yml,prod-init.sh,backup-postgres.sh,Caddyfile}` — deploy path, phases 1-3, 10, 13.
+- `templates/{docker-compose.prod.yml,release.yml,prod-init.sh,backup-postgres.sh,Caddyfile}` — deploy path, phases 1-3, 9, 12.
 - `templates/Dockerfile.migrate` (new) — the release-tagged migrate image, phase 1.
-- `templates/netcup-firewall-{web,ssh}.json` — fail2ban description (phase 14), DNS sources (phase 13 contract).
-- `scripts/setup-server.sh` — provisioning; touched in phases 3, 4, 6, 7, 8, 13, 14.
-- `scripts/host-audit.sh` — audit; touched in phases 4, 5, 6, 8, 9, 13, 14.
-- `scripts/report-health.sh — check_reboot()`, `scripts/test-report-health.sh` — phase 7.
-- `scripts/netcup.sh — cmd_snapshot_create()` — phase 13.
-- `scripts/lib/host-config.sh` (new, OP-F1 b only) — phase 6.
+- `templates/netcup-firewall-{web,ssh}.json` — fail2ban description (phase 13), DNS sources (phase 12 contract).
+- `scripts/setup-server.sh` — provisioning; touched in phases 3, 4, 5, 7, 12, 13.
+- `scripts/host-audit.sh` — audit; touched in phases 4, 5, 7, 8, 12, 13.
+- `scripts/report-health.sh — check_reboot()`, `scripts/test-report-health.sh` — phase 6.
+- `scripts/netcup.sh — cmd_snapshot_create()` — phase 12.
+- `scripts/lib/host-config.sh` (new) — phase 5.
 - `scripts/check-repo.sh — check_contracts()`, `server_audit_contract()` — shared, rules-owned.
 - `guides/{provision-server,ipv6-only-vps,deploy,backup-restore,postgres-upgrade,monitoring,host-history,host-report,maintenance}.md`.
 - `reference/{postgresql,linux-services,netcup}.md`.
-- Lands from rules: G-C26 (EXIT-trap verdict) and RG-C19 (header shrink) in `scripts/test-report-health.sh`; RG-C19's lib-header rule applies to the new `scripts/lib/host-config.sh`.
+- Lands from rules: the EXIT-trap verdict and the header shrink in `scripts/test-report-health.sh`; the lib-header rule applies to the new `scripts/lib/host-config.sh`.
 
 ## Open questions / Risks
 
-Owner forks; each must be answered before the run starts.
-The rulings are folded in first: losing variants, a void phase and the losing half of each criterion are deleted.
-implement-plan ticks only `- [ ]` lines, so no either/or criterion may reach the run.
-
-| id | question | options and consequences | recommendation | gates |
-| --- | --- | --- | --- | --- |
-| OP-F1 | Keep piped `ssh … bash -s < script`, or `scp -r scripts` first? | (a) `main()` wrap plus noninteractive apt; fetch, `HANDBOOK_REF`, digest and the digest contract stay; OP-C14 cannot land; OP-C8 bumps the digest. (b) scp then run the copy (about −42 lines); fetch, ref, digest, step 1d and the digest contract go; a public `handbook-scripts` dir stays in root's home. | (b) | Phase 4 variant, phase 6 (b only), phase 7 digest line |
-| OP-F2 | How does a fixed report-health reach older hosts? | (a) host-audit FAILs when the installed copy differs from the clone's (+7); upgrades stay interactive. (b) maintenance step 1 reruns `setup-server.sh` (−4); the upgrade runs `-y`, its list goes unread, ssh and Docker restart in the window. | (b) | Phase 5 variant |
-| OP-F3 | Provisioning installs the sysstat record, deleting `guides/host-history.md`? | (a) setup step plus audit checks (about −83), after one read of Ubuntu 26.04's sysstat defaults; two troubleshooting notes go. (c) the guide stays a manual prerequisite (+2). | (a), gated on the read | Phase 8 variant, phase 13 host-history placeholder |
-| OP-F4 | Run a second host that pulls dumps off production? | (a) rrsync-restricted pull, own heartbeat, about 15 guide lines; costs a second server on the same netcup account. (b) no; the gap stays stated. | (a) | Phase 11 off-host section |
-| OP-F5 (OP-C25) | Remove fail2ban where sshd applies per-source penalties? | (a) keep; phase 14 is void. (b) remove after one `sudo sshd -T \| grep -i persourcepenalties` read (−30 to −50 lines); a host without the option loses its only ban. | (b), gated on the read | Phase 14 |
-
-Risks and probes:
-
-- Phase 1 probe: `docker compose up -d --wait` with an exited one-shot dependency is unverified upstream. 2 of 2 template-derived projects use it.
+- Phase 1 probe: `docker compose up -d --wait` with an exited one-shot dependency is unverified upstream.
 - Phase 3 probe: Compose `deploy.resources.limits` enforcement is undocumented; one `docker inspect` read decides.
-- Phase 7 probe: `stat -c %W /run/reboot-required` on Debian 13 needs a Debian 13 host; the owner or a Debian 13 VM reads it.
-- Phases 1 and 7 carry no fallback. A failed probe stops the phase, and the owner hears the result.
-- Phase 10: OP-C17's `tls` drop-in sits beside the `disk` drop-in, since OP-C13 keeps `disk` with its literal `80`.
-- `scripts/check-repo.sh` contract numbers shift in phase 4 under F1 (b); land it after rebasing on orchestration and harness.
+- Owner reads before the run: phase 6 needs `stat -c %W` on a Debian 13 dev host (the owner's dev VPS or a staging host); phase 13 needs `sshd -T` on the live host.
+- Phases 1, 6 and 13 carry no fallback. A failed probe stops the phase, and the owner hears the result.
+- Phase 7: if the Ubuntu 26.04 defaults need a distro branch, the phase stops and the owner hears the result.
+- Phase 4 deletes a `scripts/check-repo.sh` contract and renumbers the rest; land it after rebasing on orchestration and harness.
 
 ## Phase 1: Migrations run inside the deploy
 
@@ -64,7 +54,7 @@ Risks and probes:
 
 ### Context
 
-- OP-C1. Evidence: no deploy step applies a migration; `grep -i migrat templates/prod-init.sh` finds 3 comments only.
+- OP-C1. `grep -i migrat templates/prod-init.sh` finds 3 comments only.
 - `templates/prod-init.sh` — "From here on the new release may migrate the schema"; dump precedes `up -d --wait`, a failed `up` prints `rollback_hint`.
 - `reference/postgresql.md` — "Run migrations" wrapper expands host-shell `DB_URL` variables nothing sets.
 - `templates/ci.yml` — `MIGRATE_VERSION: v4.20.1`.
@@ -104,7 +94,7 @@ Risks and probes:
 
 ### Context
 
-- OP-C3, OP-C4, OP-C9. Evidence: the rollback lives in 3 disagreeing copies; the hint tells the operator to edit a tracked file.
+- OP-C3, OP-C4, OP-C9. The rollback lives in 3 disagreeing copies; the hint tells the operator to edit a tracked file.
 - `templates/prod-init.sh — rollback_hint()` — four `warn` lines, step 1 edits `$PROD_FILE`.
 - `templates/prod-init.sh` — `pull || error "Pull failed. Nothing was changed."`.
 - `guides/deploy.md` — "## Roll back": "The same steps undo a healthy update."; step 2 restores before any pull.
@@ -133,7 +123,7 @@ Risks and probes:
 
 ### Context
 
-- OP-C15, OP-C30. Evidence: rotation is set twice with two sizes (host 10m x 3, template 5m x 3); the merge hint prints on every rerun.
+- OP-C15, OP-C30. Rotation is set twice with two sizes (host 10m x 3, template 5m x 3); the merge hint prints on every rerun.
 - `scripts/setup-server.sh` — step 6b, "/etc/docker/daemon.json already exists — merge these log-rotation keys manually:".
 - `templates/docker-compose.prod.yml` — `x-logging: &default-logging`, its "Cap container logs" comment, three `logging: *default-logging` lines.
 
@@ -145,18 +135,19 @@ Risks and probes:
 
 ### Acceptance criteria
 
-- [ ] Probe: on a scratch stack with `deploy.resources.limits`, `docker inspect --format '{{.Name}} {{.HostConfig.Memory}}' $(docker compose ps -q)` prints a non-zero Memory. On 0, the template carries `mem_limit` and `cpus` instead.
+- [ ] Probe: on a scratch stack with `deploy.resources.limits`, `docker inspect --format '{{.Name}} {{.HostConfig.Memory}}' $(docker compose ps -q)` prints a non-zero Memory.
+- [ ] If the probe prints 0, `grep -c 'deploy.resources' templates/docker-compose.prod.yml` prints 0 and `mem_limit` appears.
 - [ ] `grep -c 'default-logging' templates/docker-compose.prod.yml` prints 0.
 - [ ] `grep -n 'jq.*daemon.json' scripts/setup-server.sh` shows the comparison in step 6b.
 - [ ] `make check` passes (compose and contracts stages: `server_audit_contract` still reads the daemon.json heredocs).
 
 ## Phase 4: The first provisioning run survives a stdin-reading child
 
-**Depends on**: 3; OP-F1 answered
+**Depends on**: 3
 
 ### Context
 
-- OP-C2, OP-C7, OP-C26. Evidence: a piped repro prints only `one`, rc 0; no `DEBIAN_FRONTEND` anywhere in the script.
+- OP-C2, OP-C7, OP-C26. A piped repro prints only `one`, rc 0; no `DEBIAN_FRONTEND` anywhere in the script.
 - `scripts/setup-server.sh` — header usage `bash -s" < scripts/setup-server.sh`, `run apt full-upgrade -y`, `HANDBOOK_REF`, `REPORT_HEALTH_SHA256`, `LOCAL_REPORT_HEALTH`, step 1d, `usage()`.
 - `scripts/setup-server.sh — read_host_config()` and `scripts/host-audit.sh — read_host_config()` — both end "fix or delete the file".
 - `scripts/host-audit.sh` — FAIL lines "ufw rules" (`not in EXTRA_UFW_PORTS`) and "docker" (`expected absent or inactive (INSTALL_DOCKER=false), read active`).
@@ -165,9 +156,8 @@ Risks and probes:
 
 ### What to build
 
-- OP-C2, both options: export `DEBIAN_FRONTEND=noninteractive`. Every apt call carries `-o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold` and `</dev/null`, through one helper.
-- OP-C2 under F1 (a): everything below the `read_host_config` block moves into `main() { …; }`; `main "$@"` is the last line. `declare -A HOST_CONFIG_PATTERN` stays outside.
-- OP-C2 under F1 (b):
+- OP-C2: export `DEBIAN_FRONTEND=noninteractive`. Every apt call carries `-o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold` and `</dev/null`, through one helper.
+- OP-C2:
   - header usage: `scp -r scripts root@host:handbook-scripts`, then `ssh root@host "SSH_PUBLIC_KEY=... USER_PASSWORD_HASH=... bash handbook-scripts/setup-server.sh"` (plus the `--dry-run` line);
   - the script always installs its sibling `report-health.sh` and aborts before any change when it is missing;
   - `HANDBOOK_REF`, `LOCAL_REPORT_HEALTH`, `REPORT_HEALTH_SHA256`, the curl fetch, the sha256 check, step 1d and its header line go;
@@ -182,124 +172,104 @@ Risks and probes:
 ### Acceptance criteria
 
 - [ ] `grep -c 'DEBIAN_FRONTEND=noninteractive' scripts/setup-server.sh` prints at least 1, and `grep -nE '^\s*run apt ' scripts/setup-server.sh` prints nothing.
-- [ ] F1 (a): `tail -n1 scripts/setup-server.sh` prints `main "$@"`. F1 (b): `grep -n 'bash -s\|HANDBOOK_REF\|REPORT_HEALTH_SHA256' scripts/setup-server.sh guides/provision-server.md scripts/check-repo.sh` prints nothing.
+- [ ] `grep -n 'bash -s\|HANDBOOK_REF\|REPORT_HEALTH_SHA256' scripts/setup-server.sh guides/provision-server.md scripts/check-repo.sh` prints nothing.
 - [ ] `SSH_PUBLIC_KEY="$(cat ~/.ssh/id_ed25519.pub)" PASSWORDLESS_SUDO=true HOST_CONFIG_FILE=/nonexistent bash scripts/setup-server.sh --dry-run` exits 0.
 - [ ] `grep -n 'or delete the file' scripts/setup-server.sh scripts/host-audit.sh` prints nothing, and `grep -n 'sudo INSTALL_DOCKER=true scripts/setup-server.sh' scripts/setup-server.sh` prints a line.
 - [ ] `grep -n 'ufw delete\|disable --now' scripts/host-audit.sh` shows both FAIL lines.
 - [ ] `grep -c fallocate scripts/setup-server.sh` prints at most 1.
 - [ ] `make check` passes (contracts stage).
 
-## Phase 5: Host scripts run from the server's clone
+## Phase 5: Host scripts run from the server's clone and share one config library
 
-**Depends on**: 4; OP-F2 answered
+**Depends on**: 4
 
 ### Context
 
-- OP-C6. Evidence: one host gets handbook scripts by 3 routes; the audit is an unpinned curl of `main` run with sudo.
+- OP-C6, OP-C14. One host gets handbook scripts by 3 routes; the parser lives in two byte-equal copies kept equal by a perl and awk scrape.
 - `guides/provision-server.md` Verify, `guides/maintenance.md` Verify, `scripts/host-audit.sh` header — each `curl -fsSL https://raw.githubusercontent.com/nicograef/handbook/main/scripts/host-audit.sh -o host-audit.sh`.
 - `guides/maintenance.md` step 1 `sudo apt update && sudo apt full-upgrade`; `guides/provision-server.md` "## Rerun".
-
-### What to build
-
-- All three places run `git -C ~/r/handbook pull --ff-only && sudo ~/r/handbook/scripts/host-audit.sh | tee "audit-$(hostname)-$(date +%F).txt"`.
-- Under F2 (a): host-audit FAILs when `/usr/local/bin/report-health` differs from its sibling `report-health.sh`. The line names `sudo install -m 0755 ~/r/handbook/scripts/report-health.sh /usr/local/bin/report-health`.
-- Under F2 (b):
-  - maintenance.md step 1 becomes `git -C ~/r/handbook pull --ff-only && sudo ~/r/handbook/scripts/setup-server.sh`, with its Expected rewritten;
-  - provision-server.md's Rerun section shrinks to one sentence linking the checklist;
-  - maintenance.md's `host-audit.sh` Verify row reads "rerun step 1".
-
-### Acceptance criteria
-
-- [ ] `grep -rn 'raw.githubusercontent.com/nicograef/handbook' guides scripts/host-audit.sh` prints nothing (setup-server.sh is covered by Phase 4 under F1 b).
-- [ ] F2 (a): `grep -n 'install -m 0755' scripts/host-audit.sh` prints the FAIL line. F2 (b): `grep -n 'setup-server.sh' guides/maintenance.md` shows step 1.
-- [ ] `make check` passes (links and contracts stages).
-
-## Phase 6: One host-config library
-
-**Depends on**: 5; OP-F1 (b) only. Under F1 (a) this phase is void.
-
-### Context
-
-- OP-C14. Evidence: two byte-equal parser copies, kept equal by a perl and awk scrape of about 100 lines.
-- Runs after phase 5: a lone curled `host-audit.sh` would lack its sibling library.
 - `scripts/setup-server.sh` and `scripts/host-audit.sh` — `declare -A HOST_CONFIG_PATTERN`, `read_host_config()`, the shared `VAR="${VAR:-default}"` Configuration lines, the "holds an identical copy … check-repo compares them" comments.
 - `scripts/check-repo.sh — server_audit_contract()` — header comment "both are fetched standalone, so they cannot source one shared file"; the defaults compare; "Both read the recorded configuration with the same copied parser".
 
 ### What to build
 
-- `scripts/lib/host-config.sh` (new): `HOST_CONFIG_PATTERN`, `read_host_config`, the shared Configuration defaults.
-- `README.md`: one row for `scripts/lib/host-config.sh` beside `scripts/lib/test-harness.sh`, naming both host scripts as its sourcers.
-- Both host scripts source it from their own directory; the copies and both "identical copy" comments go.
-- check-repo: the defaults compare and the parser byte-compare leave `server_audit_contract`. Parts for sshd pairs, log rotation, cron line and lingering stay.
-- check-repo: the `server_audit_contract` header comment says only what it keeps equal; the standalone claim goes.
+- OP-C6: all three places run `git -C ~/r/handbook pull --ff-only && sudo ~/r/handbook/scripts/host-audit.sh | tee "audit-$(hostname)-$(date +%F).txt"`.
+- OP-C6: host-audit FAILs when `/usr/local/bin/report-health` differs from its sibling `report-health.sh`. The line names `sudo install -m 0755 ~/r/handbook/scripts/report-health.sh /usr/local/bin/report-health`.
+- OP-C6:
+  - maintenance.md step 1 becomes `git -C ~/r/handbook pull --ff-only && sudo ~/r/handbook/scripts/setup-server.sh`, with its Expected rewritten;
+  - provision-server.md's Rerun section shrinks to one sentence linking the checklist;
+  - maintenance.md's `host-audit.sh` Verify row reads "rerun step 1".
+- OP-C14: `scripts/lib/host-config.sh` (new): `HOST_CONFIG_PATTERN`, `read_host_config`, the shared Configuration defaults.
+- OP-C14: `README.md`: one row for `scripts/lib/host-config.sh` beside `scripts/lib/test-harness.sh`, naming both host scripts as its sourcers.
+- OP-C14: both host scripts source it from their own directory; the copies and both "identical copy" comments go.
+- OP-C14: the defaults compare and the parser byte-compare leave `server_audit_contract`. Parts for sshd pairs, log rotation, cron line and lingering stay. Its header comment says only what it keeps equal; the standalone claim goes.
 
 ### Acceptance criteria
 
+- [ ] `grep -rn 'raw.githubusercontent.com/nicograef/handbook' guides scripts/host-audit.sh` prints nothing.
+- [ ] `grep -n 'install -m 0755' scripts/host-audit.sh` prints the FAIL line.
+- [ ] `grep -n 'setup-server.sh' guides/maintenance.md` shows step 1.
 - [ ] `grep -c 'declare -A HOST_CONFIG_PATTERN' scripts/setup-server.sh scripts/host-audit.sh scripts/lib/host-config.sh` prints 0, 0, 1.
 - [ ] `grep -n 'same copied parser\|standalone\|identical copy' scripts/check-repo.sh scripts/setup-server.sh scripts/host-audit.sh` prints nothing.
-- [ ] The phase 4 dry-run command exits 0, and `make check` passes (readme stage sees the new row).
+- [ ] The phase 4 dry-run command exits 0, and `make check` passes (links, contracts and readme stages).
 
-## Phase 7: A pending reboot is dated by the marker's birth
+## Phase 6: A pending reboot is dated by the marker's birth
 
-**Depends on**: 6 (5 under F1 a)
+**Depends on**: 5
 
 ### Context
 
-- OP-C8. Evidence: each reboot-requiring update resets the mtime, so a host updated every 13 days never exceeds the 14-day grace.
+- OP-C8. Each reboot-requiring update resets the mtime, so a host updated every 13 days never exceeds the 14-day grace.
 - `scripts/report-health.sh — check_reboot()` — `stat -c %Y "$REBOOT_REQUIRED_FILE"` and the comment "The marker's mtime dates it".
 - `scripts/test-report-health.sh` — reboot fixtures under `$FIX/reboot-required`.
-- `scripts/setup-server.sh` — `REPORT_HEALTH_SHA256`, only under F1 (a).
 
 ### What to build
 
 - `check_reboot` counts days from the older of `stat -c %W` and the mtime.
 - The comment says package hooks rewrite the marker without changing its birth.
-- Under F1 (a), `REPORT_HEALTH_SHA256` changes in the same commit.
 
 ### Acceptance criteria
 
-- [ ] Owner step, before the run: the owner reads `stat -c %W /run/reboot-required` (or any file under `/run`) on a Debian 13 host, and the output is pasted into this phase's Context.
+- [ ] Owner step, before the run: the owner reads `stat -c %W /run/reboot-required` (or any file under `/run`) on a Debian 13 dev host, and the output is pasted into this phase's Context.
 - [ ] The pasted output shows non-zero. On 0, the phase stops and the owner hears the result.
 - [ ] `grep -n '%W' scripts/report-health.sh` prints the `check_reboot` line.
 - [ ] `make test-report-health` passes.
-- [ ] `make check` passes (the digest contract under F1 a).
+- [ ] `make check` passes.
 
-## Phase 8: The sysstat record is a product of provisioning
+## Phase 7: The sysstat record is a product of provisioning
 
-**Depends on**: 7; OP-F3 answered
+**Depends on**: 6
 
 ### Context
 
-- OP-C10. Evidence: maintenance step 4 reads a record no prerequisite or journey installs, so it fails on every journey-built host.
+- OP-C10. Maintenance step 4 reads a record no prerequisite or journey installs.
 - `guides/host-history.md` (110 lines) — the verified sysstat settings, every-minute timer drop-in and debconf answer.
 - Links to it: `guides/maintenance.md` step 4, `guides/monitoring.md` intro, `guides/host-report.md` Prerequisites, `reference/linux-services.md` (two), `reference/netcup.md` Metrics "Inside view" row, `README.md` server row.
 
 ### What to build
 
-- Under F3 (a):
-  - one `setup-server.sh` step writes `/etc/sysstat/sysstat`, the every-minute timer drop-in and the debconf answer;
-  - it installs sysstat with `--force-confold`, sets `ENABLED` and starts the service;
-  - the guide's five-row settings rationale becomes comments in the step;
-  - host-audit checks the unit, the drop-in and `HISTORY=28`;
-  - `guides/host-history.md` and its README row go;
-  - links outside `reference/linux-services.md` retarget to its `#resource-usage`, netcup.md's Inside view row included;
-  - linux-services.md's own two links (sysstat "installed per", "History, once … records it") name `setup-server.sh` instead.
-- Under F3 (c): host-history.md joins maintenance.md's Prerequisites and the README Monitoring journey row.
+- One `setup-server.sh` step writes `/etc/sysstat/sysstat`, the every-minute timer drop-in and the debconf answer.
+- It installs sysstat with `--force-confold`, sets `ENABLED` and starts the service.
+- The guide's five-row settings rationale becomes comments in the step.
+- host-audit checks the unit, the drop-in and `HISTORY=28`.
+- `guides/host-history.md` and its README row go.
+- Links outside `reference/linux-services.md` retarget to its `#resource-usage`, netcup.md's Inside view row included.
+- linux-services.md's own two links (sysstat "installed per", "History, once … records it") name `setup-server.sh` instead.
 
 ### Acceptance criteria
 
-- [ ] Probe (F3 a): the Ubuntu 26.04 sysstat package defaults are read, for example via `apt-get download sysstat` and `dpkg-deb -x`. The step works with them, or the step branches on the distro.
-- [ ] F3 (a): `grep -rn 'host-history' . --include='*.md' --include='*.sh' --exclude-dir=docs` prints nothing, and `grep -n 'HISTORY=28' scripts/host-audit.sh` prints a line. F3 (c): `grep -n 'host-history' guides/maintenance.md` shows a Prerequisites line.
+- [ ] Probe: the Ubuntu 26.04 sysstat defaults are read via `apt-get download sysstat` and `dpkg-deb -x`. The pasted defaults contain every key and unit the step overrides (`ENABLED`, `HISTORY`, `sysstat-collect.timer`).
+- [ ] `grep -rn 'host-history' . --include='*.md' --include='*.sh' --exclude-dir=docs` prints nothing, and `grep -n 'HISTORY=28' scripts/host-audit.sh` prints a line.
 - [ ] The phase 4 dry-run command exits 0 and lists the sysstat step.
 - [ ] `make check` passes (links and readme stages).
 
-## Phase 9: The audit reads UDP listeners and only visible residue
+## Phase 8: The audit reads UDP listeners and only visible residue
 
-**Depends on**: 8
+**Depends on**: 7
 
 ### Context
 
-- OP-C18, OP-C19. Evidence: `ss_flags=(-Htln)` skips UDP while Compose publishes `443/udp`; 5 residue checks look at tarball paths the Ubuntu toolchain never uses.
+- OP-C18, OP-C19. `ss_flags=(-Htln)` skips UDP while Compose publishes `443/udp`; 5 residue checks look at tarball paths the Ubuntu toolchain never uses.
 - `scripts/host-audit.sh` — section "listening TCP sockets"; `residue "gcc"`, `for path in /usr/local/go /usr/local/bin/node`, `.local/bin/nvim .local/lib/node_modules`; header item 4.
 
 ### What to build
@@ -314,13 +284,13 @@ Risks and probes:
 - [ ] `grep -n '/usr/local/go\|gcc' scripts/host-audit.sh` prints nothing.
 - [ ] `make check` passes.
 
-## Phase 10: Runbooks agree on cadence, drill, threshold and heartbeats
+## Phase 9: Runbooks agree on cadence, drill, threshold and heartbeats
 
-**Depends on**: 9
+**Depends on**: 8
 
 ### Context
 
-- OP-C11, OP-C12, OP-C13, OP-C17, OP-C16. Evidence: the 80 % rule sits in 5 places; monitoring keeps 3 heartbeats where report-health's `/fail` covers TLS.
+- OP-C11, OP-C12, OP-C13, OP-C17, OP-C16.
 - `guides/maintenance.md` — "The monthly checklist", "## Monthly checklist", step 4 "before next month", step 5 Expected, one mixed Verify block, `df -h /` row "under 80 %".
 - `guides/backup-restore.md` — `scripts/netcup.sh snapshot-create` without arguments; drill step 2 `createdb … restore_drill`; "the live one differs only by a day of writes".
 - `reference/linux-services.md` — "## Resource usage", two "≥ 80 %" rows, link `maintenance.md#monthly-checklist`.
@@ -351,43 +321,42 @@ Risks and probes:
 - [ ] `grep -n '/fail' templates/backup-postgres.sh` prints the trap line.
 - [ ] `make check` passes (links stage catches the renamed anchor).
 
-## Phase 11: Postgres upgrade steps and the off-host gap
+## Phase 10: Postgres upgrade steps and the off-host copy
 
-**Depends on**: 10; the off-host section waits for OP-F4
+**Depends on**: 9
 
 ### Context
 
-- OP-C20, OP-C21, OP-C5. Evidence: the template mount moved in commit e5972bf, and 1 sibling project still runs pre-18 on the old path.
+- OP-C20, OP-C21, OP-C5, OP-F4.
 - `guides/postgres-upgrade.md` — "A maintenance window: the backend is down from the dump until the final deploy."; step 2 volume diff.
 - `reference/netcup.md` — "Backups are the dumps of `[backup-restore.md](…)`".
 - `guides/backup-restore.md` — "The dumps sit on the disk they protect, so losing the server loses them too."
 
 ### What to build
 
-- OP-C20: step 2's diff also moves `postgres-data:/var/lib/postgresql/data` to `postgres-data:/var/lib/postgresql` when the old major is 17 or lower. No trim elsewhere (X53).
+- OP-C20: step 2's diff also moves `postgres-data:/var/lib/postgresql/data` to `postgres-data:/var/lib/postgresql` when the old major is 17 or lower. No trim elsewhere.
 - OP-C21: the prerequisite reads "A maintenance window that ends before 03:00, when the backup cron runs: the backend is down from the dump until the final deploy."
 - OP-C5: netcup.md's cell reads "Backups are the dumps of `[backup-restore.md](../guides/backup-restore.md)`, which share the server's fate until copied off the host."
-- OP-F4 (a): backup-restore.md gains "## Copy the dumps off the host" (about 15 lines) and one Verify line:
+- OP-F4: backup-restore.md gains "## Copy the dumps off the host" (about 15 lines) and one Verify line:
   - a second `ssh-only` host (`INSTALL_DOCKER=false`, `netcup-firewall-ssh.json`) pulls `/opt/backups/postgres` daily;
   - the key is `restrict,command="rrsync -ro /opt/backups/postgres"`; the pull never uses `--delete`;
   - the pull pings its own heartbeat on success, created per monitoring.md's "Create a heartbeat".
-- OP-F4 (b): nothing beyond OP-C5.
 
 ### Acceptance criteria
 
 - [ ] `grep -n '/var/lib/postgresql/data' guides/postgres-upgrade.md` shows the step 2 diff.
 - [ ] `grep -n '03:00' guides/postgres-upgrade.md` shows the prerequisite.
 - [ ] `grep -n 'copied off the host' reference/netcup.md` prints a line.
-- [ ] F4 (a): `grep -n 'rrsync -ro' guides/backup-restore.md` prints the key line.
+- [ ] `grep -n 'rrsync -ro' guides/backup-restore.md` prints the key line.
 - [ ] `make check` passes (prose and links stages).
 
-## Phase 12: Reference pages hold only sourced, used facts
+## Phase 11: Reference pages hold only sourced, used facts
 
-**Depends on**: 11
+**Depends on**: 10
 
 ### Context
 
-- OP-C22, OP-C23, OP-C24. Evidence: 3 claims lack support in their cited pages; 4 date stamps break "no dated entries"; no script calls the image, metrics or CCP endpoints.
+- OP-C22, OP-C23, OP-C24. 3 claims lack support in their cited pages; no script calls the image, metrics or CCP endpoints.
 - `guides/ipv6-only-vps.md` — "**netcup cannot add IPv4 later:**" bullet; "## Check Docker IPv6" five bullets and `cat /etc/docker/daemon.json` step.
 - `reference/netcup.md` — Mail block row; stamps "(2026-11-27)", "(June 2026)", "(2026-10-05)", "retrieved 2026-10-04"; Rate limits, Image install and Metrics rows; `customScript` sentence; "## Metrics"; "## DNS records".
 - `README.md` — netcup.md row "…, snapshots, DNS API".
@@ -413,17 +382,17 @@ Risks and probes:
 - [ ] `grep -n 'both directions' reference/netcup.md` prints the Mail block row, and `grep -n 'metrics API' reference/linux-services.md` prints the new clause.
 - [ ] `make check` passes.
 
-## Phase 13: Small corrections and the resolver contract
+## Phase 12: Small corrections and the resolver contract
 
-**Depends on**: 12
+**Depends on**: 11
 
 ### Context
 
-- OP-C27, OP-C28, OP-C32, OP-C33. Evidence: one dead branch; 3 resolver copies with no guard; 4 one-line defects; 4 residue groups.
+- OP-C27, OP-C28, OP-C32, OP-C33.
 - `scripts/netcup.sh — cmd_snapshot_create()` — `[[ "$(jq 'length' <<<"$checks")" -eq 0 ]] || error "snapshot not possible: $checks"`; netcup.md Snapshots row "answers an empty list when a snapshot is possible".
 - `templates/netcup-firewall-{ssh,web}.json` — DNS-reply rule `sources`; `guides/ipv6-only-vps.md` — three `nameserver` addresses.
 - `guides/monitoring.md` — two `sudo grep -q '^HEALTH_PING_URL=.'` lines; `templates/backup-postgres.sh` — `-mtime +"$RETENTION_DAYS"`; `templates/Caddyfile` line 2 names `Dockerfile.edge`; `scripts/setup-server.sh` — `adduser --disabled-password --gecos ""`.
-- Placeholders `<user>` and "the deploy user": `guides/{backup-restore,monitoring,host-report,postgres-upgrade}.md`, `templates/backup-postgres.sh`, `guides/host-history.md` under F3 (c).
+- Placeholders `<user>` and "the deploy user": `guides/{backup-restore,monitoring,host-report,postgres-upgrade}.md`, `templates/backup-postgres.sh`.
 - `guides/provision-server.md` — last line "On Debian the stock `50unattended-upgrades` origins…", step 1, "All ship in Debian 13 `main`."; `guides/deploy.md` — "**Distributed self-hosted product run by third parties:**" paragraph; `scripts/host-audit.sh` — "a fixture dry run points it elsewhere".
 
 ### What to build
@@ -447,13 +416,13 @@ Risks and probes:
 - [ ] `grep -rn 'Distributed self-hosted\|fixture dry run\|Debian 13 `main`\|the deploy user\|<user>' guides scripts templates` prints nothing.
 - [ ] `make check` passes.
 
-## Phase 14: fail2ban leaves hosts with per-source penalties
+## Phase 13: fail2ban leaves hosts with per-source penalties
 
-**Depends on**: 13; OP-F5 (b) only. Under OP-F5 (a) this phase is void.
+**Depends on**: 12
 
 ### Context
 
-- OP-C25 (fork id OP-F5). Evidence: Debian 13 and Ubuntu 26.04 ship OpenSSH 10; key-only login is already audited.
+- OP-C25. Debian 13 and Ubuntu 26.04 ship OpenSSH 10; key-only login is already audited.
 - `scripts/setup-server.sh` — step 5 `jail.local`, `fail2ban` in the apt list, header items 5 and "restarts ssh, fail2ban and…", summary `fail2ban: active`.
 - `scripts/host-audit.sh` — `section "fail2ban"`.
 - `scripts/check-repo.sh — server_audit_contract()` — "fail2ban: the audited journalmatch tokens and limits are the jail's values".

@@ -13,7 +13,7 @@
 - Caps: cyclomatic 15 and 50 statements per function in every stack. Python and TS cap files at 600 lines.
 - Go adds `gocognit` 20 and no file cap. Numbers live only in templates and `templates/test_structure.py`.
 - Python keeps `max-args = 7`; TS and Go get no parameter cap.
-- New templates: `templates/pyproject-tools.toml`, `templates/oxlintrc.json`, `templates/test_structure.py`, `templates/pre-push.sh`.
+- New templates: `templates/pyproject-tools.toml`, `templates/oxlintrc.json`, `templates/frontend-structure.test.ts`, `templates/test_structure.py`, `templates/pre-push.sh`.
 - `templates/golangci.yml` gets no commented `new-from-merge-base`; its forbidigo block goes.
 - `reportUnusedDisableDirectives` appears once, in `templates/oxlintrc.json`.
 - The stack-conventions fetch sentence stays; no fetch lint.
@@ -25,14 +25,21 @@
 - `exclude-newer = "3 days"` sits in the fragment's `[tool.uv]` table.
 - The per-phase gate is `make check test`, as CI runs it.
 - Every phase edits `reference/stack-conventions.md`, `templates/Makefile`, `templates/ci.yml` or `guides/new-project.md`. These are choke files, so phases run as one chain.
-- Each stack phase edits Makefile and ci.yml step lists in parallel. Phase 12 collapses CI onto make under SC-F1 (a).
-- Sibling repos adopt the templates through their own ratchets; nothing here edits them.
+- Stack phases edit Makefile and ci.yml step lists in parallel; Phase 11 collapses CI onto make.
+- Nothing here edits sibling repos.
+- TS-F1: `templates/frontend-structure.test.ts` ships and fails a sibling-feature import.
+- TS-F2: knip is a script entry and, once its TypeScript 7 probe passes, a gate step in `fe-check` and `frontend-ci`. A failed probe ships neither.
+- GO-F: golangci-lint installs as the prebuilt binary everywhere; `GO_TOOLCHAIN` goes.
+- SC-F1: template CI jobs call each stack's make gate.
+- CP-F1: stack rules stay on demand in `reference/stack-conventions.md`; no `claude/rules/stack.md` exists.
+- RG-F1: the template `check` target runs the handbook's prose check on the project's Markdown.
 
 ## Inventory
 
 - `reference/stack-conventions.md` — owned; every stack section shrinks to rules no gate checks.
 - `templates/pyproject-tools.toml`, `templates/test_structure.py` (new) — Python lint, type, test, import config and structure test.
 - `templates/oxlintrc.json` (new) — the one TS rule set.
+- `templates/frontend-structure.test.ts` (new) — React feature-boundary test.
 - `templates/pre-push.sh` (new) — pre-push hook running `make push-gate`.
 - `templates/golangci.yml` — Go linters, caps, boundary guard.
 - `templates/Makefile` — `be`, `be-check`, `fe-check`, `check`, `CLASS_developer`.
@@ -41,53 +48,13 @@
 - `templates/vscode-settings.json` — formatter blocks.
 - `templates/Dockerfile.go`, `templates/Dockerfile.python` — link flags, sync mode, uvicorn target.
 - `guides/new-project.md` (scaffolding owns) — stack-step clauses only. Steps "Copy the base files" 1, "Scaffold the stack" 2-3, "Set up the toolchain" 1-2, "Fill the templates" 2. Also the Prerequisites `<project-go-version>` input row.
-- `README.md` (rules owns the row rule) — rows of files this plan adds or makes false; one row per line, no re-padding.
+- `README.md` — rows of files this plan adds or makes false; one row per line, no re-padding.
 - `scripts/test-dockerfiles.sh — stub_python(), stub_edge()`, `templates/Dockerfile.edge` COPY line (scaffolding owns) — this plan's edits land first.
-- Lands from the harness plan, before this plan: the gitleaks block in `templates/setup-dev-tools.sh` and the mounts in `templates/devcontainer.json`.
 - Lands from scaffolding phase B, after this plan: non-stack blocks of `templates/Makefile`, `templates/ci.yml`, `templates/setup-dev-tools.sh`, both Dockerfiles.
-- Lands from the rules plan, before this plan: `plugin/scripts/check-docs.sh`, which Phase 11 calls.
+- Lands from the rules plan, before this plan: `plugin/scripts/check-docs.sh`, which Phase 10 calls.
 
 ## Open questions / Risks
 
-Owner forks gating this plan; all are answered before the plan starts.
-
-- TS-F1: ship a React structure test against feature-to-feature imports?
-  - (a) `templates/frontend-structure.test.ts` via `import.meta.glob`, copied to `src/test/structure.test.ts`; +25-35 lines, new template kind, misses dynamic `import()`.
-  - (b) shared-folder overrides only; measured drift (13 imports over 4 pairs) stays possible.
-  - Recommended: (a). Gates Phase 4.
-- TS-F2: knip, after its TS 7 probe passes: gate step or on-demand script?
-  - (a) gate in `fe-check` and `frontend-ci`; a false positive blocks until `knip.json`. No TS dead-code measurement backs it.
-  - (b) script only; dead code waits for `/nico:cleanup`.
-  - Recommended: (b). Gates Phase 6.
-- GO-F: golangci-lint as prebuilt binary everywhere, or built from source everywhere?
-  - (a) binary: `GO_TOOLCHAIN` goes; a new Go minor waits for a lint release.
-  - (b) source: CI `install-mode: goinstall`; unsupported upstream, slower CI.
-  - Recommended: (a). Gates Phases 9 and 12.
-- SC-F1: do project CI jobs call their stack's make gate instead of repeating commands?
-  - (a) yes: one command list, no drift; one UI step per gate, no lint annotations; −45 to −100 ci.yml lines.
-  - (b) no: two lists, drift fixed by hand.
-  - Recommended: (a). Gates Phase 12.
-- CP-F1: do unchecked stack rules load via a path-scoped user rule file?
-  - (a) `claude/rules/stack.md`, linked into `~/.claude/rules/` by scaffolding phase B after a probe; tokens in every matching session.
-  - (b) stack-conventions stays on-demand.
-  - Recommended: (b). Gates Phase 13.
-- RG-F1: do the prose caps and history check gate every scaffolded project's docs?
-  - (a) template `check` calls the shared script; teammates without the clone skip it; existing repos need a distill pass.
-  - (b) handbook only.
-  - Recommended: (a). Gates Phase 11.
-
-A phase whose fork answer voids it is deleted before the run starts. Each fork-dependent criterion names one check per answer.
-
-Risks and corrections against the current repo:
-
-- The Python app rename moves into Phase 1. Without it, the new `ANN` and `ARG` rules fail the scaffold's `api.py`.
-- The depguard `desc` texts hold no `<domain>`: Phase 10 adds `backend/.golangci.yml` to the guide's placeholder grep.
-- `grep -c fetch-depth` cannot prove the diff-scoped block gone: three other jobs keep `fetch-depth: 0`. Phase 9 greps the deleted comment instead.
-- `templates/vscode-settings.json` holds eight Prettier blocks; Phase 5 deletes every one.
-- The architecture skill belongs to the skills plan. Phase 2 greps `reference` only.
-- SC-F1 (a) runs `uv audit` inside `make be-check` beside the `security-python` job; the Makefile keeps `uv audit` by design.
-- CP-F1 (a): the `claude/rules/stack.md` README row lands with the file in Phase 13 (README rule). `docs/plans/plan-scaffolding.md` phase 17 also adds it; that clause must drop first.
-- The `exclude-newer` replay needs two runs at least 24 h apart; it is Phase 14, the last phase.
 - ty and oxlint rule names come from vendor docs, not local runs. Both tools exit non-zero on warnings, so scaffold criteria catch an unknown name.
 - Local golangci-lint is 2.14.0; the template pins v2.15.0. Go probes run the pinned release.
 
@@ -131,7 +98,7 @@ Risks and corrections against the current repo:
   - Delete "`strict = true` turns unregistered markers and unknown config keys into errors."
   - The ty line becomes: "Type-check with ty, not mypy; ty does not report missing annotations, ruff `ANN` does."
 - `README.md`: one row for `templates/pyproject-tools.toml`: "Python lint, type, test and uv config; appended to `backend/pyproject.toml`".
-- Keep the Phase 1 scratch scaffold; Phase 14 replays its lock.
+- Keep the Phase 1 scratch scaffold; Phase 12 replays its lock.
 
 ### Acceptance criteria
 
@@ -223,7 +190,6 @@ Risks and corrections against the current repo:
 
 ### Context
 
-- Gated by TS-F1.
 - `reference/stack-conventions.md` — Node/TypeScript lines "Lint with oxlint in type-aware mode…" through "…`--deny-warnings` makes a warning fail the gate."; Package scripts block; React line "Code leaves a feature folder only when…".
 - `guides/new-project.md` — "Scaffold the stack" step 2 `pnpm create vite` line.
 - `README.md` — template rows.
@@ -247,10 +213,10 @@ Risks and corrections against the current repo:
   - The four lint paragraphs become: "Lint with oxlint from `[templates/oxlintrc.json](../templates/oxlintrc.json)`; a project adds or tunes rules and never switches a category off."
   - Delete "`build` stays `tsc -b && vite build`, as create-vite writes it."
   - "Code leaves a feature folder only when…" becomes: "A feature imports `components/`, `lib/` and itself. `components/` and `lib/` import no feature, and `lib/` imports no `components/`."
-- TS-F1 (a): new `templates/frontend-structure.test.ts`, copied to `src/test/structure.test.ts` by the same guide line.
-  - It reads `import.meta.glob('/src/features/**/*.{ts,tsx}', { query: '?raw', eager: true })` and fails on any sibling-feature import. One README row.
-- TS-F1 (b): only the overrides ship.
+- New `templates/frontend-structure.test.ts`, copied to `src/test/structure.test.ts` by the same guide line.
+  - It reads `import.meta.glob('/src/features/**/*.{ts,tsx}', { query: '?raw', eager: true })` and fails on any sibling-feature import.
 - `README.md`: one row for `templates/oxlintrc.json`: "oxlint rule set: categories, type-aware rules, caps, shared-folder imports; copied to `frontend/.oxlintrc.json`".
+- `README.md`: one row for `templates/frontend-structure.test.ts`: "React structure test: no feature imports a sibling feature; copied to `frontend/src/test/`".
 
 ### Acceptance criteria
 
@@ -260,7 +226,7 @@ Risks and corrections against the current repo:
   - a `.only` test;
   - a 700-line `.ts` file;
   - `import x from '@/features/a/x'` in `src/lib/y.ts`.
-- [ ] Under TS-F1 (a): a scaffold file in `src/features/b/` importing `../a/x` fails `pnpm --dir frontend test`. Under (b): `test ! -e templates/frontend-structure.test.ts` exits 0.
+- [ ] A scaffold file in `src/features/b/` importing `../a/x` fails `pnpm --dir frontend test`.
 - [ ] `grep -c 'oxlint oxlint-tsgolint' reference/stack-conventions.md` prints `1`, and `grep -c 'vite build\|Code leaves a feature' reference/stack-conventions.md` prints `0`.
 - [ ] `make check test` passes.
 
@@ -318,7 +284,7 @@ Risks and corrections against the current repo:
 - [ ] `grep -c '"module": "nodenext"\|passWithNoTests\|vitest related\|explicit return types\|own modules' reference/stack-conventions.md` prints `0`.
 - [ ] `grep -c 'css-language-features\|"\[typescript\]"' templates/vscode-settings.json` prints `0`, and `grep -c '"editor.defaultFormatter": "esbenp.prettier-vscode"' templates/vscode-settings.json` prints `1`.
 - [ ] `grep -c 'root .node-version' guides/new-project.md` prints `0`.
-- [ ] `grep -c 'native-preview' templates/devcontainer.json` prints `1` if the marketplace probe exited 0, else `0`.
+- [ ] `grep -c 'native-preview' templates/devcontainer.json` equals the marketplace probe result: `1` for exit 0, `0` otherwise.
 - [ ] `make check test` passes.
 
 ## Phase 6: knip probe
@@ -327,22 +293,20 @@ Risks and corrections against the current repo:
 
 ### Context
 
-- Gated by TS-F2.
 - `reference/stack-conventions.md` — Package scripts block.
-- `templates/Makefile — fe-check`, `templates/ci.yml` — `frontend-ci` (TS-F2 a only).
+- `templates/Makefile — fe-check`, `templates/ci.yml` — `frontend-ci`.
 
 ### What to build
 
 - Probe first: `pnpm dlx knip` read-only on one sibling frontend on TS 7.
   - Real findings and no TS 7 false positives: add `knip` to the `pnpm add -D` line and `scripts.knip="knip"`. No `knip.json` until a false positive needs one.
+  - Then `fe-check` gains `cd $(FRONTEND_DIR) && pnpm run knip`; `frontend-ci` gains a `Dead code` step running `pnpm run knip`.
   - False positives or a crash: knip stops here; report the output; nothing lands.
-- TS-F2 (a), probe passed: `fe-check` gains `cd $(FRONTEND_DIR) && pnpm run knip`; `frontend-ci` gains a `Dead code` step running `pnpm run knip`.
-- TS-F2 (b), probe passed: the script only.
 
 ### Acceptance criteria
 
-- [ ] Probe passed: an unused export in a fresh scaffold makes `pnpm --dir frontend run knip` exit 1. Probe failed: `grep -c knip reference/stack-conventions.md` prints `0`.
-- [ ] `grep -c 'pnpm run knip' templates/Makefile templates/ci.yml` prints `1` for each file under TS-F2 (a) with a passed probe, else `0`; `actionlint templates/ci.yml` exits 0.
+- [ ] `grep -c knip reference/stack-conventions.md` equals the probe result: `0` for a failed probe; for a passed one, an unused export in a fresh scaffold makes `pnpm --dir frontend run knip` exit 1.
+- [ ] `grep -c 'pnpm run knip' templates/Makefile templates/ci.yml` equals the probe result for each file: `1` passed, `0` failed; `actionlint templates/ci.yml` exits 0.
 - [ ] `make check test` passes.
 
 ## Phase 7: golangci config
@@ -425,7 +389,6 @@ Risks and corrections against the current repo:
 
 ### Context
 
-- Gated by GO-F.
 - `templates/Makefile` — Go `be-check` block, its "# # `sqlc diff` fails on stale generated code…" line, "# Each gate runs its stack's ci.yml checks, so a green `make check` predicts a green CI.", `CLASS_developer`.
 - `templates/ci.yml` — `backend-ci`: the diff-scoped lint comment block, "Check generated code is current", "Check format", the `-race` comment on `Test`; `backend-integration-tests` Go step; `security-go`; `backend-golangci` action step.
 - `templates/Dockerfile.go` — line "# Fill <go-minor>; the base tag below says what it repeats."; `-ldflags="-s -w"`.
@@ -454,22 +417,19 @@ Risks and corrections against the current repo:
   - `security-go` gains a step with `if: github.event_name == 'schedule'` and `run: out=$(go tool deadcode -test ./...) && test -z "$out"`.
   - A deadcode crash fails the step; a negated pipe would read green.
 - Delete the page's shuffle and `-race` sentences.
-- Go version pins, both GO-F options:
+- Go version pins:
   - The devcontainer Go feature becomes `{}`.
   - The guide's Prerequisites row for `<project-go-version>` names only the `go` directive of `go.mod` and the `Dockerfile.go` minor.
   - The Fill `sed` drops `s|<project-go-version>|$GOV|g`; `GOV` stays for `GOMINOR`.
   - `GOLANGCI_LINT_VERSION` stays the one pin; the CI version-read step stays.
-- GO-F (a), binary:
+- golangci-lint binary:
   - setup-dev-tools.sh installs the pinned release through upstream's documented install script, read from the official docs.
   - `GO_TOOLCHAIN` and the "Built from source" reason go; the comment says CI's action installs the same binary.
-- GO-F (b), source:
-  - `GO_TOOLCHAIN="go$(awk '$1 == "go" {print $2}' backend/go.mod)"`.
-  - The CI action gets `install-mode: goinstall`.
 - `templates/Dockerfile.go`: `-ldflags="-s"`, since `-s` implies `-w`.
 
 ### Acceptance criteria
 
-- [ ] `grep -c 'goimports' templates/Makefile` prints `0` if the format probe exited non-zero, else `1` with the `out=$$(` form.
+- [ ] `grep -c 'goimports' templates/Makefile` equals the format probe result: `0` for non-zero exit, `1` with the `out=$$(` form for zero exit.
 - [ ] `grep -c 'shuffle=on' templates/Makefile templates/ci.yml` prints `2` for each file.
 - [ ] `grep -c 'goimports -l . | (! grep .)\|predicts a green CI' templates/Makefile` prints `0`.
 - [ ] In the Phase 8 scaffold, uncomment the Go blocks and add `toolchain go1.99.0` to `go.mod`. `make be-check` then fails with the toolchain message.
@@ -478,16 +438,17 @@ Risks and corrections against the current repo:
 - [ ] `grep -c 'shuffle\|2–20×\|GOTOOLCHAIN=local' reference/stack-conventions.md` prints `0`.
 - [ ] `grep -rc '<project-go-version>' templates/` prints `0` for every file.
 - [ ] Run the go block of `templates/setup-dev-tools.sh` with scratch `HOME` and `GOBIN`. The installed `golangci-lint version --short` prints `2.15.0`.
-- [ ] `grep -c 'install-mode: goinstall' templates/ci.yml` prints `1` under GO-F (b), `0` under (a).
+- [ ] `grep -c 'GO_TOOLCHAIN\|Built from source' templates/setup-dev-tools.sh` prints `0`.
 - [ ] `make test-dockerfiles` and `make check test` pass.
 
-## Phase 10: Pre-push hook and placeholder grep
+## Phase 10: Pre-push hook, prose check and placeholder grep
 
 **Depends on**: 9
 
 ### Context
 
-- `templates/Makefile` — `check`, `CLASS_developer`, `.PHONY`.
+- `templates/Makefile` — `check`, `BACKEND_DIR` variables, `CLASS_developer`, `.PHONY`.
+- `plugin/scripts/check-docs.sh` (rules plan) — takes paths, prints `file:line` violations, exits 1.
 - `guides/new-project.md` — "Copy the base files" step 1; "Fill the templates" step 2 `FILES=`.
 - `reference/stack-conventions.md` — `## All stacks` section from Phase 2.
 - `README.md` — template rows.
@@ -499,7 +460,12 @@ Risks and corrections against the current repo:
   - `push-gate: check` with help "Run before every push; a slow repo points it at its affected-modules target".
   - `hooks:` with help "Install the pre-push hook", running `ln -sf ../../scripts/pre-push.sh "$$(git rev-parse --git-common-dir)/hooks/pre-push"`. The common dir makes it work from a linked worktree.
 - Guide "Copy the base files" step 1 copies `pre-push.sh` to `scripts/` and runs `make hooks`. Expected gains: `.git/hooks/pre-push` links to `scripts/pre-push.sh`.
-- Guide `FILES=` adds `backend/.golangci.yml`.
+- Prose check:
+  - `HANDBOOK` comes from the environment; the template sets no default path.
+  - `check` gains one recipe line: run `$(HANDBOOK)/plugin/scripts/check-docs.sh` on `git ls-files '*.md'` when executable.
+  - Otherwise it prints "check: no handbook clone at $(HANDBOOK); docs scan skipped". CI does not run it.
+  - Guide "Copy the base files" step 1 gains: "`make check` also scans the Markdown prose when `HANDBOOK` names a handbook clone; without one it skips the scan."
+- Guide `FILES=` adds `backend/.golangci.yml`, whose depguard texts hold no `<domain>`.
 - `## All stacks` gains: "Caps make an agent split a function before it absorbs a second concern; each stack's template holds them."
 - `README.md`: one row for `templates/pre-push.sh`: "git pre-push hook: runs `make push-gate`; linked by `make hooks`".
 
@@ -510,56 +476,29 @@ Risks and corrections against the current repo:
 - [ ] In that scratch repo, `make help` prints no UNCLASSIFIED line.
 - [ ] `grep -c 'backend/.golangci.yml' guides/new-project.md` prints `2`.
 - [ ] `grep -c 'Caps make an agent split' reference/stack-conventions.md` prints `1`.
+- [ ] Build a scratch repo from the template with every stack block deleted. A 25-word sentence in a `git add`ed `README.md` makes `HANDBOOK=<clone> make check` exit non-zero.
+- [ ] In that repo, `HANDBOOK=/nonexistent make check` prints the skip line and exits 0.
 - [ ] `make check test` passes (shellcheck covers `templates/*.sh`).
 
-## Phase 11: Prose check in project checks
+## Phase 11: CI jobs call the make gates
 
 **Depends on**: 10
 
 ### Context
 
-- Gated by RG-F1; lands after the rules plan's `check-docs.sh` extraction.
-- `templates/Makefile` — `check`, `BACKEND_DIR` variables.
-- `plugin/scripts/check-docs.sh` (rules plan) — takes paths, prints `file:line` violations, exits 1.
-- `guides/new-project.md` — "Copy the base files" step 1.
-
-### What to build
-
-- RG-F1 (a):
-  - `HANDBOOK` comes from the environment; the template sets no default path.
-  - `check` gains one recipe line: run `$(HANDBOOK)/plugin/scripts/check-docs.sh` on `git ls-files '*.md'` when executable.
-  - Otherwise it prints "check: no handbook clone at $(HANDBOOK); docs scan skipped". CI does not run it.
-  - Guide "Copy the base files" step 1 gains: "`make check` also scans the Markdown prose when `HANDBOOK` names a handbook clone; without one it skips the scan."
-- RG-F1 (b): delete this phase before the run starts.
-
-### Acceptance criteria
-
-- [ ] Build a scratch repo from the template with every stack block deleted. A 25-word sentence in a `git add`ed `README.md` makes `HANDBOOK=<clone> make check` exit non-zero.
-- [ ] In that repo, `HANDBOOK=/nonexistent make check` prints the skip line and exits 0.
-- [ ] `make check test` passes.
-
-## Phase 12: CI jobs call the make gates
-
-**Depends on**: 11
-
-### Context
-
-- Gated by SC-F1 and GO-F.
 - `templates/ci.yml` — `changes` filters, `backend-python-ci`, `frontend-ci`, `backend-ci`, `backend-golangci`.
 - `templates/Makefile` — Python `be-check` pytest line, Go `be-check`.
 
 ### What to build
 
-- SC-F1 (a):
-  - `backend-python-ci` runs checkout, setup-uv, then `make be-check` from the repo root.
-  - `frontend-ci` runs checkout, pnpm setup, setup-node, then `make fe-check`.
-  - `backend-ci` and `backend-golangci` merge into one Go job: checkout, setup-go, golangci-lint-action with `install-only: true`, then `make be-check`.
-  - The lint version comes from setup-dev-tools.sh; GO-F (b) adds `install-mode: goinstall`.
-  - The build-tag check moves into Go `be-check`, with `$` escaped for make. The toolchain check stays its first line.
-  - `Makefile` joins the `backend` and `frontend` path filters.
-  - Python `be-check` runs `uv run pytest --durations=10`.
-  - Security, integration, upgrade and restore jobs stay as they are.
-- SC-F1 (b): delete this phase before the run starts.
+- `backend-python-ci` runs checkout, setup-uv, then `make be-check` from the repo root.
+- `frontend-ci` runs checkout, pnpm setup, setup-node, then `make fe-check`.
+- `backend-ci` and `backend-golangci` merge into one Go job: checkout, setup-go, golangci-lint-action with `install-only: true`, then `make be-check`.
+- The lint version comes from setup-dev-tools.sh.
+- The build-tag check moves into Go `be-check`, with `$` escaped for make. The toolchain check stays its first line.
+- `Makefile` joins the `backend` and `frontend` path filters.
+- Python `be-check` runs `uv run pytest --durations=10`.
+- Security, integration, upgrade and restore jobs stay as they are.
 
 ### Acceptance criteria
 
@@ -568,36 +507,9 @@ Risks and corrections against the current repo:
 - [ ] `actionlint templates/ci.yml` exits 0.
 - [ ] `make check test` passes.
 
-## Phase 13: Path-scoped stack rules
+## Phase 12: uv lock replay
 
-**Depends on**: 12
-
-### Context
-
-- Gated by CP-F1.
-- `claude/rules/stack.md` (new) — path-scoped user rule file.
-- `reference/stack-conventions.md` — residue rules: All stacks boundary sentence, React and Go layout trees, Zod and frozen-dataclass boundary lines, Go `ports.go` and test-by-layer sentences.
-- `README.md` — `claude/` rows.
-
-### What to build
-
-- CP-F1 (a):
-  - Probe first: a temporary `~/.claude/rules/` file with `paths:` for `**/*.py` and a marker sentence. Remove it afterwards.
-  - A subagent editing a `.py` file in a scratch repo reports whether it sees the marker.
-  - Marker seen: create `claude/rules/stack.md` with `paths:` for `*.py`, `*.ts`, `*.tsx`, `*.go`. Move the residue rules into it; stack-conventions keeps toolchain rules and links the file.
-  - Marker seen: one README row for `claude/rules/stack.md`. The installer link and machine.md line land in scaffolding phase B.
-  - Marker not seen: stop and report; stack-conventions stays as is.
-- CP-F1 (b): delete this phase before the run starts.
-
-### Acceptance criteria
-
-- [ ] Marker seen: `head -5 claude/rules/stack.md` shows the `paths:` frontmatter, and `grep -c 'ports.go' reference/stack-conventions.md` prints `0`. Marker not seen: `test ! -e claude/rules/stack.md` exits 0.
-- [ ] `ls ~/.claude/rules/` lists no probe file.
-- [ ] `make check test` passes.
-
-## Phase 14: uv lock replay
-
-**Depends on**: 13
+**Depends on**: 11
 
 ### Context
 
@@ -611,5 +523,5 @@ Risks and corrections against the current repo:
 
 ### Acceptance criteria
 
-- [ ] In the Phase 1 scaffold, `cd backend && uv sync --locked` exits 0, or `grep -c exclude-newer templates/pyproject-tools.toml` prints `0`.
+- [ ] `grep -c exclude-newer templates/pyproject-tools.toml` equals the replay result: `1` when `cd backend && uv sync --locked` exits 0 in the Phase 1 scaffold, `0` otherwise.
 - [ ] `make check test` passes.
