@@ -86,10 +86,11 @@ be-check:      ## Backend: uv gate (sync, lint, format, types, imports, tests, a
 check: fe-check
 
 # The package.json scripts named in reference/stack-conventions.md (Node/TypeScript).
-fe-check:      ## Frontend: pnpm gate (install, format, lint, types, tests, build, audit)
+fe-check:      ## Frontend: pnpm gate (install, format, lint, dead code, types, tests, build, audit)
 	cd $(FRONTEND_DIR) && pnpm install --frozen-lockfile
 	cd $(FRONTEND_DIR) && pnpm run format:check
 	cd $(FRONTEND_DIR) && pnpm run lint
+	cd $(FRONTEND_DIR) && pnpm run knip
 	cd $(FRONTEND_DIR) && pnpm run typecheck
 	cd $(FRONTEND_DIR) && pnpm run test
 	cd $(FRONTEND_DIR) && pnpm run build

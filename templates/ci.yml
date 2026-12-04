@@ -212,6 +212,9 @@ jobs:
       - name: Run lint
         run: pnpm run lint
 
+      - name: Dead code
+        run: pnpm run knip
+
       - name: Typecheck
         run: pnpm run typecheck
 
