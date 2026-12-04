@@ -1,7 +1,7 @@
 # External Monitoring with Better Stack
 
 Stand up external monitoring for a single-VPS stack on [Better Stack](https://betterstack.com/)'s free plan.
-One HTTPS uptime monitor watches the site; cron heartbeats watch backup, server health and TLS expiry.
+One HTTPS uptime monitor watches the site; cron heartbeats watch backup and server health.
 On-host history and a read-only report: [linux-services.md](../reference/linux-services.md#resource-usage), [host-report.md](host-report.md).
 
 ## Prerequisites
@@ -10,11 +10,11 @@ On-host history and a read-only report: [linux-services.md](../reference/linux-s
 - The daily backup cron installed per [backup-restore.md#daily-backup](backup-restore.md#daily-backup).
 - SSH access as the deploy user, with `sudo` for `/etc/default/report-health` and `/etc/report-health.d/`.
 - A Better Stack account on the free plan, with email alerts and optionally Slack configured once.
-- Free plan room: the stack uses 1 monitor and 3 heartbeats, of 10 each.
+- Free plan room: the stack uses 1 monitor and 2 heartbeats, of 10 each.
 
 Every heartbeat is a dead-man's switch: its job pings the URL only after full success.
 A failure, a dead cron or a dead box withholds the ping, and the missed window alerts.
-report-health also posts its failing checks to the URL's `/fail`, which alerts at once.
+[report-health.sh](../scripts/report-health.sh) and [backup-postgres.sh](../templates/backup-postgres.sh) also post their failure to the URL's `/fail`, which alerts at once.
 
 Heartbeat URLs are secrets and per-server configuration, so they never enter the repository.
 
@@ -22,7 +22,6 @@ Heartbeat URLs are secrets and per-server configuration, so they never enter the
 | --------- | ----- | ----- | ------------ | --------- |
 | Backup | 1 day | 3 h | `BACKUP_PING_URL` in `/opt/<project>/.env` | [backup-postgres.sh](../templates/backup-postgres.sh) |
 | Health | 1 day | 3 h | `HEALTH_PING_URL` in `/etc/default/report-health` | [scripts/report-health.sh](../scripts/report-health.sh) |
-| TLS expiry | 1 day | 3 h | the deploy user's crontab | the cron line in [TLS-expiry heartbeat](#tls-expiry-heartbeat) |
 
 ## Create a heartbeat
 
@@ -71,7 +70,7 @@ That heartbeat then exists already; reuse it instead of creating a second one.
 Each drop-in in `/etc/report-health.d/` adds one check to the built-in ones.
 The header of [report-health.sh](../scripts/report-health.sh) lists those and holds the drop-in contract.
 
-1. Write a drop-in, owned by root and executable. This one, `disk`, fails once a local filesystem is 80 % full:
+1. Write a drop-in, owned by root and executable. This one, `disk`, fails at the [disk threshold](../reference/linux-services.md#resource-usage):
 
    ```bash
    sudo install -d -m 755 /etc/report-health.d
@@ -86,6 +85,21 @@ The header of [report-health.sh](../scripts/report-health.sh) lists those and ho
 
    Expected: `sudo report-health --check-only` prints one `ok` line per check, `disk` among them, and exits 0.
 
+2. Add `tls`, which fails once the certificate the live `:443` endpoint serves has 7 days or less left.
+   A failed renewal then fails the health ping.
+
+   ```bash
+   sudo tee /etc/report-health.d/tls >/dev/null <<'EOF'
+   #!/usr/bin/env bash
+   openssl s_client -connect <domain>:443 -servername <domain> </dev/null 2>/dev/null | openssl x509 -noout -checkend 604800 >/dev/null \
+     || { echo "certificate of <domain> expires within 7 days"; exit 1; }
+   echo "certificate of <domain> valid for more than 7 days"
+   EOF
+   sudo chmod 755 /etc/report-health.d/tls
+   ```
+
+   Expected: `sudo report-health --check-only` prints an `ok` line for `tls`.
+
 The same shape fits the other host checks worth a page:
 
 - Failed units: `systemctl --failed --plain --no-legend` prints one line per failed unit.
@@ -95,22 +109,6 @@ The same shape fits the other host checks worth a page:
 
 1. In Better Stack, create a monitor on `https://<domain>` with a 3-minute check frequency.
    Expected: the monitor turns **Up** within a few minutes.
-
-## TLS-expiry heartbeat
-
-A daily cron job checks the certificate the live `:443` endpoint serves, not the one on disk.
-It pings only while that certificate has more than 7 days left.
-A failed renewal then withholds the ping.
-
-1. [Create a heartbeat](#create-a-heartbeat) from the TLS expiry row.
-   Expected: a Pending heartbeat and its `<heartbeat-url>`.
-2. Add one line to the deploy user's crontab with `crontab -e`:
-
-   ```bash
-   0 7 * * * openssl s_client -connect <domain>:443 -servername <domain> </dev/null 2>/dev/null | openssl x509 -noout -checkend 604800 && curl -fsS -m 10 <heartbeat-url> >/dev/null
-   ```
-
-   Expected: `crontab -l | grep checkend` prints the line.
 
 ## Verify
 
@@ -124,15 +122,13 @@ scripts/backup-postgres.sh
 sudo report-health --check-only && echo "health checks pass"
 # health: runs the daily check, see the report-health.sh header
 sudo grep -q '^HEALTH_PING_URL=.' /etc/default/report-health && sudo report-health && echo "health ping sent"
-# TLS expiry: runs the crontab command as cron would
-crontab -l | grep -- '-checkend' | cut -d' ' -f6- | sh && echo "tls ping sent"
 ```
 
 Expected: the backup run logs `Pinging BACKUP_PING_URL…`, then `Backup complete`.
 The check run prints one `ok` line per check and `health checks pass`.
 Every other command prints its `... ping sent` line.
 
-The Better Stack dashboard then shows all four monitors **Up**: Uptime, Backup, Health and TLS expiry.
+The Better Stack dashboard then shows all three monitors **Up**: Uptime, Backup and Health.
 
 To prove alerting end to end, withhold the health ping for one cycle, then restore it:
 

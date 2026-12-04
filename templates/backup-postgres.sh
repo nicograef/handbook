@@ -18,7 +18,8 @@
 #      writes that final path to it (prod-init.sh reads its pre-update dump from there).
 #   5. Prunes dumps older than RETENTION_DAYS.
 #   6. Pings BACKUP_PING_URL (dead-man's switch) only after everything succeeds;
-#      skips with a notice when unset. Any failure → non-zero exit, no ping.
+#      skips with a notice when unset. Any failure → non-zero exit, and with BACKUP_PING_URL set,
+#      its error line posted to <URL>/fail, which alerts at once.
 
 set -euo pipefail
 # Dumps hold every row of the database; keep them owner-only.
@@ -38,7 +39,8 @@ NC='\033[0m'
 
 log()   { echo -e "${GREEN}[INFO]${NC}  $*"; }
 warn()  { echo -e "${YELLOW}[WARN]${NC}  $*"; }
-error() { echo -e "${RED}[ERROR]${NC} $*" >&2; exit 1; }
+FAILURE=""   # the error line the EXIT trap posts to <URL>/fail
+error() { FAILURE="$*"; echo -e "${RED}[ERROR]${NC} $*" >&2; exit 1; }
 
 # ── Read BACKUP_PING_URL from the Compose .env (cron runs with a bare environment) ──
 # Only this one key is parsed; sourcing would execute the file as shell code.
@@ -50,6 +52,10 @@ if [[ -z "${BACKUP_PING_URL+set}" ]]; then
   BACKUP_PING_URL="${BACKUP_PING_URL#[\"\']}"
   BACKUP_PING_URL="${BACKUP_PING_URL%[\"\']}"
 fi
+
+temp_file=""
+# shellcheck disable=SC2154 # the trap assigns rc itself
+trap 'rc=$?; rm -f "$temp_file"; (( rc == 0 )) || [[ -z "$BACKUP_PING_URL" ]] || curl -fsS --max-time 10 --data-raw "${FAILURE:-backup-postgres.sh failed with exit $rc}" "$BACKUP_PING_URL/fail" >/dev/null || true' EXIT
 
 command -v docker >/dev/null 2>&1      || error "docker is not installed."
 docker compose version >/dev/null 2>&1 || error "docker compose plugin is not installed."
@@ -63,9 +69,6 @@ cd "$COMPOSE_DIR"
 timestamp="$(date +%Y%m%d-%H%M)"
 final_file="$BACKUP_DIR/backup-$timestamp.dump"
 temp_file="$BACKUP_DIR/.backup-$timestamp.dump.tmp"
-
-cleanup() { rm -f "$temp_file"; }
-trap cleanup EXIT
 
 # Single-quote the inner command so POSTGRES_* expand inside the container, not on
 # the host. -T disables the pseudo-TTY so the binary dump is not CR/LF-corrupted.
