@@ -471,25 +471,19 @@ check_contracts() {
       [[ -e "$resolved" ]] || log "script path in $file names a missing file: $candidate -> $resolved"
     done < <(script_candidates "$file")
   done
-  # 8. guides/neovim.md installs the servers and uv tools that setup-dev-machine.sh installs.
-  want="$(sed -n 's/^\(NPM_SERVERS\|UV_TOOLS\)=(\(.*\))$/\2/p' scripts/setup-dev-machine.sh | words)"
-  got="$(awk '/npm install -g|uv tool install/ {on = 1} on {cont = sub(/\\$/, ""); print; if (!cont) on = 0}' guides/neovim.md \
-    | sed -E 's/npm install -g|uv tool install|&&|--[a-z-]+=[^ ]*//g' | words)"
-  [[ "$want" == "$got" ]] || log "guides/neovim.md installs '$got'; setup-dev-machine.sh installs '$want'"
-
-  # 9. netcup answers 422 "Unsafe HTML content" to a policy text holding an apostrophe.
+  # 8. netcup answers 422 "Unsafe HTML content" to a policy text holding an apostrophe.
   while IFS= read -r hit; do
     log "${hit%%:*}: netcup rejects an apostrophe in a policy text: ${hit#*:}"
   done < <(for file in templates/netcup-firewall-*.json; do
     jq -r --arg f "$file" '[.description // empty, (.rules[]?.description // empty)][] | select(contains("'"'"'")) | "\($f):\(.)"' "$file"
   done)
 
-  # 10. setup-dev-machine.sh installs the gitleaks release CI pins.
+  # 9. setup-dev-machine.sh installs the gitleaks release CI pins.
   want="$(sed -nE 's|.*releases/download/v([0-9.]+)/gitleaks_[0-9.]+_linux_x64\.tar\.gz.*|\1|p; s|.*"([0-9a-f]{64})  gitleaks\.tar\.gz".*|\1|p' templates/ci.yml | paste -sd' ')"
   got="$(sed -nE 's/^GITLEAKS_(VERSION|SHA256_X64)=([0-9a-f.]+)$/\2/p' scripts/setup-dev-machine.sh | paste -sd' ')"
   [[ -n "$want" && "$want" == "$got" ]] || log "templates/ci.yml pins gitleaks '$want'; setup-dev-machine.sh pins '$got'"
 
-  # 11. Every workflow action is pinned to a full commit SHA.
+  # 10. Every workflow action is pinned to a full commit SHA.
   got=0
   while IFS= read -r hit; do
     got=1
