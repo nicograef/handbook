@@ -56,9 +56,18 @@ check:         ## Run all checks
 
 push-gate: check ## Run before every push; a slow repo points it at its affected-modules target
 
-# The common dir is the main repo's .git, so the hook also runs from a linked worktree.
-hooks:         ## Install the pre-push hook
-	ln -sf ../../scripts/pre-push.sh "$$(git rev-parse --git-common-dir)/hooks/pre-push"
+# --git-path resolves core.hooksPath and a linked worktree's shared hooks dir. Run it from the
+# main checkout: the link is absolute, and a removed worktree would leave it dangling.
+hooks:         ## Install the pre-push hook; refuses to replace a foreign one
+	@hook="$$(git rev-parse --path-format=absolute --git-path hooks)/pre-push"; \
+	src="$$(git rev-parse --show-toplevel)/scripts/pre-push.sh"; \
+	case "$$(readlink "$$hook")" in \
+	  */scripts/pre-push.sh) echo "hooks: $$hook already links to $$(readlink "$$hook")" ;; \
+	  *) if [ -e "$$hook" ] || [ -L "$$hook" ]; then \
+	       echo "hooks: $$hook is not ours; move it aside first" >&2; exit 1; \
+	     fi; \
+	     mkdir -p "$$(dirname "$$hook")" && ln -s "$$src" "$$hook" && echo "hooks: $$hook -> $$src" ;; \
+	esac
 
 # >>> stack: python
 .PHONY: be-check be-audit
