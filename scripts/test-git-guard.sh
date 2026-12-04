@@ -385,6 +385,17 @@ done
 expect 2 "commit under a non-literal -C" 'git -C $w commit -m x'
 # shellcheck disable=SC2016 # the guard sees the unexpanded words
 expect 2 "checkout under a non-literal -C" 'git -C "$d" checkout -- a.txt'
+# An unquoted substitution stays one word: the flags after it stay in the git call, and a
+# backtick is checked like $(...).
+# shellcheck disable=SC2016 # the guard sees the unexpanded words
+for cmd in 'git push origin HEAD:refs/heads/$(git branch --show-current) --force' \
+  'git push origin HEAD:refs/heads/`git branch --show-current` --force' 'git commit -m wip-$(date +%s) --no-verify' \
+  'git commit -m wip-`date +%s` --no-verify' 'git reset `git merge-base HEAD main` --hard' \
+  'git checkout `git rev-parse HEAD` --force' 'git rebase origin/$(git branch --show-current) --autostash' \
+  'git merge origin/$(git branch --show-current) --no-verify' 'git restore `git diff --name-only`' \
+  'git commit -m fix `git diff --name-only`' 'git clean `echo -fdx`'; do
+  expect 2 "substitution word: $cmd" "$cmd"
+done
 expect 0 "GIT_EDITOR prefix on rebase --continue" 'GIT_EDITOR=true git rebase --continue'
 expect 0 "commit -F file" 'git commit -F msg.txt'
 expect 0 "make check, then commit" 'make check && git commit -m x'

@@ -226,7 +226,16 @@ def split_t:
   | [splits("`")] | reduce .[1:][] as $p ({t: .[0], i: 1}; .t += (if .i % 2 == 1 then "\n%{\n" else "\n%}\n" end) + $p | .i += 1)
   | .t | gsub("\\("; "\n%{\n") | gsub("\\)"; "\n%}\n");
 # %< and %> enclose a substitution body; it runs where the guard cannot place it in order.
-def segs: fix | scan_cmd | (.t | split_t), (.o[] | "%<", segs, "%>");
+# An unquoted $(...) or backtick substitution stays one word of its command, spelled $ plus
+# its encoded text, and its body joins the bodies; innermost first.
+def subst:
+  {t: ., o: []}
+  | until(.t | test("\\$\\([^()]*\\)|`[^`]*`") | not;
+      (.t | match("\\$\\((?<b>[^()]*)\\)|`(?<c>[^`]*)`")) as $m
+      | ([$m.captures[] | select(.string != null) | .string][0] // "") as $body
+      | .o += [$body]
+      | .t = .t[:$m.offset] + "$" + ("(" + $body + ")" | enc) + .t[$m.offset + $m.length:]);
+def segs: fix | scan_cmd | (.t | subst) as $s | ($s.t | split_t), ((.o + $s.o)[] | "%<", segs, "%>");
 . as $raw | (try fromjson catch null) as $j
 | (if $j == null then $raw else ($j.tool_input.command // "") end) as $c
 | ($j.cwd // ""),
