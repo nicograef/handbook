@@ -6,7 +6,7 @@
 #   ROLLBACK=1 DOMAIN=example.com make prod-deploy   # only after restoring a backup
 #
 # What it does:
-#   1. Checks prerequisites, and that every image carries a pinned tag (the app a vX.Y.Z one).
+#   1. Checks prerequisites, and that every image carries a pinned tag (every app image one vX.Y.Z).
 #   2. After an earlier deploy: refuses a downgrade unless ROLLBACK=1, and refuses .env credentials
 #      the database rejects, then takes a verified backup.
 #   3. Pulls the pinned images, starts the stack and polls every healthcheck.
@@ -93,6 +93,14 @@ TARGET_IMAGE="$(jq -r --arg s "$APP_SERVICE" '.services[$s].image' <<<"$CONFIG")
 TARGET_TAG="${TARGET_IMAGE##*:}"
 is_release_tag "$TARGET_TAG" || \
   error "$APP_SERVICE image '$TARGET_IMAGE' is not pinned to a vX.Y.Z tag in $PROD_FILE."
+
+# App images share the app image's path up to its last hyphen; a mixed set would deploy two releases.
+APP_PREFIX="${TARGET_IMAGE%:*}"
+APP_PREFIX="${APP_PREFIX%-*}-"
+while read -r service image; do
+  [[ "$image" == "$APP_PREFIX"* ]] || continue
+  [[ "${image##*:}" == "$TARGET_TAG" ]] || error "Image of $service is not tagged $TARGET_TAG."
+done < <(jq -r '.services | to_entries[] | select(.value.image) | "\(.key) \(.value.image)"' <<<"$CONFIG")
 
 log "Domain:  $DOMAIN"
 log "Target:  $TARGET_TAG"

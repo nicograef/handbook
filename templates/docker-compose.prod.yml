@@ -101,7 +101,7 @@ services:
   # ── Reverse Proxy (TLS termination, certificate issuance and renewal, the SPA) ──
   # The edge image bakes in reverse-proxy/Caddyfile and the SPA build (reverse-proxy/Dockerfile).
   reverse-proxy:
-    image: ghcr.io/<owner>/<project>-edge:v0.1.0 # same tag as backend
+    image: ghcr.io/<owner>/<project>-edge:v0.1.0
     restart: unless-stopped
     logging: *default-logging
     ports:

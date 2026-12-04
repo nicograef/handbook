@@ -8,7 +8,7 @@ Take a provisioned server to a running app with TLS, update it, and roll it back
 - DNS for `<domain>` and `www.<domain>` on a dual-stack server: an A record, and an AAAA record or none. Any AAAA record must point at this server too, since Let's Encrypt prefers IPv6.
 - DNS on an IPv6-only server: an AAAA record only. IPv4-only clients cannot reach it.
 - A release tag `v<X.Y.Z>` pushed with `make prod-release`, and its [release.yml](../templates/release.yml) run green.
-- `docker-compose.prod.yml` in git pins the backend and edge images to that `v<X.Y.Z>`, bumped as in [Update](#update).
+- `docker-compose.prod.yml` in git pins every app image (backend, edge, migrate) to that `v<X.Y.Z>`, bumped as in [Update](#update).
 - The project repo holds [docker-compose.prod.yml](../templates/docker-compose.prod.yml) and `reverse-proxy/`, as [new-project.md](new-project.md#copy-the-production-files) copies them. The edge image bakes in its Caddyfile.
 - Placeholders: `<username>` and `<host>` from provisioning, `<owner>/<project>` the GitHub repo, `<github-user>` your GitHub login.
 
@@ -83,12 +83,16 @@ The `migrate` service applies pending migrations before `backend` starts.
 Images are exact pins, including `postgres`, bumped by Dependabot.
 The product ships its own update script with a downgrade guard, replacing `make prod-deploy`.
 
-1. **Bump the app image tags** in `docker-compose.prod.yml` on your machine, then commit and push.
+1. **Bump every app image tag** in `docker-compose.prod.yml` on your machine, then commit and push. `prod-init.sh` refuses a mixed set.
    Expected: `git log -1 --stat` names `docker-compose.prod.yml`.
 
    ```diff
+   -    image: ghcr.io/<owner>/<project>-migrate:v<X.Y.Z>
+   +    image: ghcr.io/<owner>/<project>-migrate:v<X.Y.Z+1>
    -    image: ghcr.io/<owner>/<project>-backend:v<X.Y.Z>
    +    image: ghcr.io/<owner>/<project>-backend:v<X.Y.Z+1>
+   -    image: ghcr.io/<owner>/<project>-edge:v<X.Y.Z>
+   +    image: ghcr.io/<owner>/<project>-edge:v<X.Y.Z+1>
    ```
 
 2. **Pull, deploy and prune** on the server. Expected: `Deployed v<X.Y.Z+1> — https://<domain>`, then `Total reclaimed space`.
