@@ -1,6 +1,6 @@
 # Copy to backend/Dockerfile, the name release.yml builds, and copy .dockerignore beside it.
 # Fill <name>: the command directory under cmd/ that holds main.go.
-# Fill <go-minor>; the base tag below says what it repeats.
+# Fill <go-minor>.
 # The app answers GET /api/health on port 8080; the production Compose files poll its healthcheck.
 
 # ── Build ──
@@ -18,7 +18,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 COPY . .
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
-    CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/app ./cmd/<name>
+    CGO_ENABLED=0 go build -trimpath -ldflags="-s" -o /out/app ./cmd/<name>
 
 # ── Runtime ──
 # Alpine rather than distroless: its busybox wget probes the health endpoint, so the app needs no probe flag.
