@@ -179,6 +179,14 @@ expect 2 "abbreviated --pathspec-from-file" 'git checkout --pathspec-from=list.t
 expect 2 "abbreviated --pathspec-from-file on restore" 'git restore --pathspec-f=list.txt'
 expect 2 "quoted brace expansion text as a path" 'git checkout -- "x{a,b}"'
 expect 2 "the repo root reached from -C /" "git -C / checkout -- ${WORK#/}"
+for cmd in 'git rm -f a.txt' 'git rm -rf src' 'git rm --force a.txt' 'git checkout-index -f -a' \
+  'git checkout-index --force a.txt' 'git read-tree -u --reset HEAD' 'git read-tree -mu HEAD' 'git read-tree -u -m HEAD' \
+  'git submodule deinit -f x' 'git submodule deinit --force --all' 'git submodule update --force' 'git submodule update -f'; do
+  expect 2 "forced discard: $cmd" "$cmd"
+done
+expect 0 "plain rm" 'git rm a.txt'
+expect 0 "read-tree without -u" 'git read-tree --reset HEAD'
+expect 0 "plain submodule update" 'git submodule update --init --recursive'
 expect 2 "clean with clean.requireForce off" 'git -c clean.requireForce=false clean -d'
 expect 2 "clean under GIT_CONFIG_*" \
   'GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=clean.requireForce GIT_CONFIG_VALUE_0=false git clean -d'

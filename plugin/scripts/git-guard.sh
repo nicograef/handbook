@@ -25,8 +25,9 @@
 #   6. Blocks an alias from -c or GIT_CONFIG_*, and git config writes of core.hooksPath,
 #      alias.*, remote.*.push, remote.*.mirror, clean.requireForce, rebase.autoStash or merge.autoStash.
 #   7. Blocks mutating stash, --autostash or an autoStash key on pull, rebase or merge, reset --hard, checkout -f, switch -f
-#      or --discard-changes, clean -f or under -c/GIT_CONFIG_*, worktree remove --force, and reset
-#      with a non-literal argument. A checkout or restore passes only when every path is a plain
+#      or --discard-changes, clean -f or under -c/GIT_CONFIG_*, worktree remove --force, reset
+#      with a non-literal argument, rm -f, checkout-index -f, read-tree -u with --reset or -m, and
+#      submodule deinit -f or update --force. A checkout or restore passes only when every path is a plain
 #      relative path strictly below its effective base, inside that repo and no repo root;
 #      restore --staged passes. Long options match by any unambiguous prefix.
 #   8. Places each commit-creating command (commit, commit-tree, merge without --ff-only,
@@ -36,7 +37,8 @@
 #      or background, cd -, pushd or popd leaves the repo unknown; so do GIT_DIR, GIT_WORK_TREE,
 #      GIT_INDEX_FILE and --git-dir. Unknown blocks it.
 #      A word before git that is no assignment (timeout, nice, sudo, nohup, flock, find -exec ...)
-#      blocks it, and a checkout, restore, switch, clean, reset or stash too.
+#      blocks it, and a checkout, restore, switch, clean, reset, stash, rm, checkout-index or
+#      read-tree too.
 #      The commands of rebase --exec and submodule foreach run through the whole guard again,
 #      and a commit-creating command inside them blocks.
 #   9. Runs gitleaks git on each allowed one, at the top level of its repo. It scans the staged
@@ -483,6 +485,14 @@ hazard() { # hazard <base> <segment>
       esac
       ! $wide || why='Blocked: a whole-tree discard loses work. Commit, then git revert; single-path discards stay allowed.'
       ;;
+    rm | checkout-index | read-tree | submodule)
+      if { [[ "${words[si]}" =~ ^(rm|checkout-index)$ ]] && has "$force"; } ||
+        { [[ "${words[si]}" == read-tree ]] && has '^-[A-Za-z]*u[A-Za-z]*$' &&
+          { has '^--reset$' || has '^-[A-Za-z]*m[A-Za-z]*$'; }; } ||
+        { [[ "${words[si]}" == submodule && "${words[si + 1]:-}" =~ ^(deinit|update)$ ]] && has "$force"; }; then
+        why='Blocked: a forced rm, checkout-index, read-tree -u or submodule deinit or update discards work. Commit, then git revert.'
+      fi
+      ;;
     worktree)
       [[ "${words[si + 1]:-}" != remove ]] || ! has "$force" ||
         why='Blocked: git worktree remove --force discards staged work. Use plain git worktree remove and read its refusal.'
@@ -615,7 +625,7 @@ cwd="${lines[0]:-}"
 nonlit_re='[$`*?[]|\{[^{}]*(,|\.\.)[^{}]*\}'
 # Words that keep the next word in command position.
 prefix_re='if|then|else|elif|do|while|until|!|\{|time|command|builtin|exec'
-hazards=" push send-pack commit commit-tree merge cherry-pick revert am rebase pull checkout restore switch clean reset stash config submodule worktree "
+hazards=" push send-pack commit commit-tree merge cherry-pick revert am rebase pull checkout restore switch clean reset stash config submodule worktree rm checkout-index read-tree "
 struct=""
 gitcall=false
 for ((n = 1; n < ${#lines[@]}; n++)); do
@@ -771,7 +781,7 @@ for ((n = 1; n < ${#lines[@]}; n++)); do
     notliteral "a substitution before the git subcommand"
   fi
   # A wrapper (timeout, nice, sudo, nohup, flock, find -exec ...) runs git out of the guard's sight.
-  if [[ -n "$wrap" && si -ge 0 && "${words[si]}" =~ ^(checkout|restore|switch|clean|reset|stash)$ ]] ||
+  if [[ -n "$wrap" && si -ge 0 && "${words[si]}" =~ ^(checkout|restore|switch|clean|reset|stash|rm|checkout-index|read-tree)$ ]] ||
     { [[ -n "$wrap" ]] && creates_commit "$dir" "$seg"; }; then
     notliteral "git under $wrap"
   fi
