@@ -58,13 +58,16 @@ fi
 reason=""
 
 # A pending reboot leaves kernel/library updates not yet live; the host still serves, so it fails only past the grace.
-# The marker's mtime dates it: package hooks rewrite it with each update that needs a reboot.
+# The older of the marker's birth and mtime dates it: package hooks rewrite it without changing its birth.
 check_reboot() {
   if [[ ! -e "$REBOOT_REQUIRED_FILE" ]]; then
     reason="no reboot required"
     return 0
   fi
-  local age_days=$(( ($(date +%s) - $(stat -c %Y "$REBOOT_REQUIRED_FILE")) / 86400 ))
+  local born since
+  read -r born since < <(stat -c '%W %Y' "$REBOOT_REQUIRED_FILE")
+  (( born > 0 && born < since )) && since="$born"
+  local age_days=$(( ($(date +%s) - since) / 86400 ))
   if (( age_days >= REBOOT_GRACE_DAYS )); then
     reason="reboot required for $age_days day(s), grace $REBOOT_GRACE_DAYS ($REBOOT_REQUIRED_FILE)"
     return 1
