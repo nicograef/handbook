@@ -6,7 +6,7 @@
 
 - Every scaffolded repo fails its own `make check` on complexity, size, boundary, suppression and annotation debt.
 - Gates replace prose: `reference/stack-conventions.md` keeps rules no tool checks, and states no threshold.
-- Landing order: after the rules and harness plans, beside scaffolding phase A, after ops' `guides/new-project.md` step-2 clause.
+- Landing order: wave 4, after harness and ops, beside scaffolding phases 1-7. Scaffolding phases 8-15 follow.
 
 ## Architectural decisions
 
@@ -27,12 +27,11 @@
 - Every phase edits `reference/stack-conventions.md`, `templates/Makefile`, `templates/ci.yml` or `guides/new-project.md`. These are choke files, so phases run as one chain.
 - Stack phases edit Makefile and ci.yml step lists in parallel; Phase 11 collapses CI onto make.
 - Nothing here edits sibling repos.
-- TS-F1: `templates/frontend-structure.test.ts` ships and fails a sibling-feature import.
-- TS-F2: knip is a script entry and, once its TypeScript 7 probe passes, a gate step in `fe-check` and `frontend-ci`. A failed probe ships neither.
-- GO-F: golangci-lint installs as the prebuilt binary everywhere; `GO_TOOLCHAIN` goes.
-- SC-F1: template CI jobs call each stack's make gate.
-- CP-F1: stack rules stay on demand in `reference/stack-conventions.md`; no `claude/rules/stack.md` exists.
-- RG-F1: the template `check` target runs the handbook's prose check on the project's Markdown.
+- `templates/frontend-structure.test.ts` ships and fails a sibling-feature import.
+- knip is a script entry and, once its TypeScript 7 probe passes, a gate step in `fe-check` and `frontend-ci`. A failed probe ships neither.
+- golangci-lint installs as the prebuilt binary everywhere; `GO_TOOLCHAIN` goes.
+- Template CI jobs call each stack's make gate.
+- The template `check` target runs the handbook's prose check on the project's Markdown.
 
 ## Inventory
 
@@ -50,13 +49,11 @@
 - `guides/new-project.md` (scaffolding owns) — stack-step clauses only. Steps "Copy the base files" 1, "Scaffold the stack" 2-3, "Set up the toolchain" 1-2, "Fill the templates" 2. Also the Prerequisites `<project-go-version>` input row.
 - `README.md` — rows of files this plan adds or makes false; one row per line, no re-padding.
 - `scripts/test-dockerfiles.sh — stub_python(), stub_edge()`, `templates/Dockerfile.edge` COPY line (scaffolding owns) — this plan's edits land first.
-- Lands from scaffolding phase B, after this plan: non-stack blocks of `templates/Makefile`, `templates/ci.yml`, `templates/setup-dev-tools.sh`, both Dockerfiles.
-- Lands from the rules plan, before this plan: `plugin/scripts/check-docs.sh`, which Phase 10 calls.
+- Scaffolding phases 8-15 edit, after this plan: non-stack blocks of `templates/Makefile`, `templates/ci.yml`, `templates/setup-dev-tools.sh`, both Dockerfiles.
 
 ## Open questions / Risks
 
 - ty and oxlint rule names come from vendor docs, not local runs. Both tools exit non-zero on warnings, so scaffold criteria catch an unknown name.
-- Local golangci-lint is 2.14.0; the template pins v2.15.0. Go probes run the pinned release.
 
 ## Phase 1: Python tool config template
 
@@ -75,9 +72,9 @@
 - New `templates/pyproject-tools.toml`, appended to `backend/pyproject.toml`. At most one why-comment per table. Tables:
   - `[tool.uv]`: `required-version = ">=<uv-version>"`, `exclude-newer = "3 days"`.
   - `[tool.ruff]`: `line-length = 100`.
-  - `[tool.ruff.lint]`: today's `extend-select` without `PLC2701`, plus the codes below. Keep the `extend-select` why-comment.
+  - `[tool.ruff.lint]`: the page's `extend-select` without `PLC2701`, plus the codes below. Keep the `extend-select` why-comment.
     - Added: `PLR0913`, `ANN001`, `ANN201`, `ANN202`, `ANN401`, `PGH003`, `PGH004`, `ARG`, `DTZ`, `SLF001`, `TID251`.
-    - No `preview`, no `explicit-preview-rules`: `PLC2701` was the only preview rule, and it never fires inside one package.
+    - No `preview`, no `explicit-preview-rules`: `PLC2701` is the page's only preview rule and never fires inside one package.
   - `[tool.ruff.lint.mccabe] max-complexity = 15`; `[tool.ruff.lint.pylint] max-args = 7`. `max-statements` stays ruff's default 50, unstated.
   - `[tool.ruff.lint.per-file-ignores] "tests/**" = ["ANN", "ARG"]`. No `SLF001` exemption, so private access in tests fails.
   - `[tool.ruff.lint.flake8-tidy-imports.banned-api] "__future__.annotations".msg = "Python 3.14+ evaluates annotations lazily"`, comment: delete for a floor below 3.14.
@@ -210,7 +207,7 @@
 - Package scripts block: `pnpm add -D typescript@~7.0 oxlint oxlint-tsgolint prettier vitest`; `scripts.lint="oxlint --deny-warnings"`.
   - If `options.typeAware` does not reach the CLI, the script keeps `--type-aware`.
 - `reference/stack-conventions.md`:
-  - The four lint paragraphs become: "Lint with oxlint from `[templates/oxlintrc.json](../templates/oxlintrc.json)`; a project adds or tunes rules and never switches a category off."
+  - The three lint paragraphs become: "Lint with oxlint from `[templates/oxlintrc.json](../templates/oxlintrc.json)`; a project adds or tunes rules and never switches a category off."
   - Delete "`build` stays `tsc -b && vite build`, as create-vite writes it."
   - "Code leaves a feature folder only when…" becomes: "A feature imports `components/`, `lib/` and itself. `components/` and `lib/` import no feature, and `lib/` imports no `components/`."
 - New `templates/frontend-structure.test.ts`, copied to `src/test/structure.test.ts` by the same guide line.
@@ -448,7 +445,7 @@
 ### Context
 
 - `templates/Makefile` — `check`, `BACKEND_DIR` variables, `CLASS_developer`, `.PHONY`.
-- `plugin/scripts/check-docs.sh` (rules plan) — takes paths, prints `file:line` violations, exits 1.
+- `plugin/scripts/check-docs.sh <path>...` — prints `<file>:<line>: <violation>; <fix>`; exits 1 on a hit, 2 on no path.
 - `guides/new-project.md` — "Copy the base files" step 1; "Fill the templates" step 2 `FILES=`.
 - `reference/stack-conventions.md` — `## All stacks` section from Phase 2.
 - `README.md` — template rows.
@@ -518,7 +515,7 @@
 
 ### What to build
 
-- Starts at least 24 h after Phase 1's `uv lock`; the run waits inside its turn until then.
+- The lead resumes the lane for this phase at least 24 h after Phase 1's `uv lock`.
 - On failure, drop `exclude-newer` from the fragment and the page, and report the uv error.
 
 ### Acceptance criteria

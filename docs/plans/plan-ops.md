@@ -8,8 +8,8 @@ Make deploy, provisioning and the server runbooks correct, single-sourced and sm
 Every migration runs inside the deploy, and the roll back and the rerun contract tell the truth.
 Duplicated rules (log rotation, the 80 % threshold, the TLS heartbeat, unused netcup sections) leave.
 
-- Landing: step 2, after orchestration and harness; it waits for rules (step 1).
-- Scaffolding phase B (step 4) waits for this plan: it builds `Dockerfile.migrate` and reads the prod templates.
+- Landing: wave 3, beside harness, once orchestration has landed. Harness lands first; ops rebases on it.
+- Scaffolding waits for this plan: its SC-C11 builds the migrate image of OP-C1 and reads the prod templates.
 - Gate per phase: `make check test`. Phases run in order in one writer lane.
 
 ## Architectural decisions
@@ -19,8 +19,7 @@ Duplicated rules (log rotation, the 80 % threshold, the TLS heartbeat, unused ne
 - OP-F3: provisioning installs the sysstat record and `guides/host-history.md` goes, gated on the read of the Ubuntu 26.04 defaults.
 - OP-F4: a second host pulls the dumps off production.
 - OP-F5: fail2ban leaves hosts where the `sshd -T` read shows per-source penalties.
-- The guide 150-line cap is gone before this plan runs; no change trims lines to fit it.
-- Shared `scripts/check-repo.sh`: ops edits only the report-health digest contract (OP-C2 deletes it), `server_audit_contract` (OP-C14, OP-C25) and a new appended contract (OP-C28). A deleted contract renumbers the rest in the same commit.
+- Shared `scripts/check-repo.sh`: ops edits only the report-health digest contract (OP-C2 deletes it), `server_audit_contract` (OP-C14, OP-C25) and the new OP-C28 contract, inserted directly after the netcup apostrophe contract. Harness appends its contract last. Only ops edits the `local` lines at the top of `check_contracts`. A deleted or inserted contract renumbers the rest in the same commit.
 - Shared `README.md`: only rows of files this plan adds, deletes or makes false; one row per line, no re-padding.
 - Shared `guides/new-project.md` (scaffolding): only OP-C1's copy-step clause and its Expected.
 
@@ -34,19 +33,17 @@ Duplicated rules (log rotation, the 80 % threshold, the TLS heartbeat, unused ne
 - `scripts/report-health.sh — check_reboot()`, `scripts/test-report-health.sh` — phase 6.
 - `scripts/netcup.sh — cmd_snapshot_create()` — phase 12.
 - `scripts/lib/host-config.sh` (new) — phase 5.
-- `scripts/check-repo.sh — check_contracts()`, `server_audit_contract()` — shared, rules-owned.
+- `scripts/check-repo.sh — check_contracts()`, `server_audit_contract()` — shared with harness.
 - `guides/{provision-server,ipv6-only-vps,deploy,backup-restore,postgres-upgrade,monitoring,host-history,host-report,maintenance}.md`.
 - `reference/{postgresql,linux-services,netcup}.md`.
-- Lands from rules: the EXIT-trap verdict and the header shrink in `scripts/test-report-health.sh`; the lib-header rule applies to the new `scripts/lib/host-config.sh`.
 
 ## Open questions / Risks
 
 - Phase 1 probe: `docker compose up -d --wait` with an exited one-shot dependency is unverified upstream.
 - Phase 3 probe: Compose `deploy.resources.limits` enforcement is undocumented; one `docker inspect` read decides.
-- Owner reads before the run: phase 6 needs `stat -c %W` on a Debian 13 dev host (the owner's dev VPS or a staging host); phase 13 needs `sshd -T` on the live host.
-- Phases 1, 6 and 13 carry no fallback. A failed probe stops the phase, and the owner hears the result.
+- Phase 1 carries no fallback. A failed probe stops the phase, and the owner hears the result.
 - Phase 7: if the Ubuntu 26.04 defaults need a distro branch, the phase stops and the owner hears the result.
-- Phase 4 deletes a `scripts/check-repo.sh` contract and renumbers the rest; land it after rebasing on orchestration and harness.
+- Phases 4 and 12 renumber `scripts/check-repo.sh` contracts; rebase on harness before each.
 
 ## Phase 1: Migrations run inside the deploy
 
@@ -399,7 +396,7 @@ Duplicated rules (log rotation, the 80 % threshold, the TLS heartbeat, unused ne
 ### What to build
 
 - OP-C27: `cmd_snapshot_create` drops the `length` check; the dispatch order stays. netcup.md's Snapshots note says the dry run answers HTTP 400 when a snapshot is impossible.
-- OP-C28: a new contract, appended last: it fails when either policy's DNS `sources` differ from the `nameserver` addresses of ipv6-only-vps.md.
+- OP-C28: a new contract, directly after the netcup apostrophe contract: it fails when either policy's DNS `sources` differ from the `nameserver` addresses of ipv6-only-vps.md.
 - OP-C32: monitoring.md uses `grep -qs` in both lines.
 - OP-C32: backup-postgres.sh prunes with `-mtime +$((RETENTION_DAYS - 1))`.
 - OP-C32: Caddyfile line 2 names `reverse-proxy/Dockerfile`.

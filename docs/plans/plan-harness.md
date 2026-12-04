@@ -8,17 +8,15 @@
 - The git guard owns the measured git hazards in every spelling.
 - Hooks fail closed through the harness key; py-check reaches Bash edits, uv workspace members and fresh worktrees.
 - The hook tests gate `make check`; dead or ignored settings go; the unattended guide describes host auto mode.
-- Landing order: step 2, after orchestration and before ops. It waits for rules (step 1), orchestration and probe P1 (step 0).
+- Lands in wave 3 beside ops, after orchestration.
 
 ## Architectural decisions
 
-- H-F1 (b): unattended runs use host auto mode; the guide's container sections go, and H-C8, H-C10, H-C11 and H-C18 are void.
-- O-F1 (a): the agent bus is deleted; orchestration removes its SessionStart entry from hooks.json first.
-- O-F2 (a): the plan-run Stop guard is deleted; H-C20 is void and H-C7 tests only the git guard and py-check.
+- H-F1 (b): unattended runs use host auto mode; the guide's container sections go.
+- O-F1 (a): orchestration deletes the agent bus and its hooks.json SessionStart entry first.
+- O-F2 (a): orchestration deletes the plan-run Stop guard; H-C7 tests only the git guard and py-check.
 - py-check stays Python-only and gains a Stop/SubagentStop form; `templates/claude-settings.json` stays.
 - One py-check root rule: nearest root with `.venv/bin/ruff`; none, and a `pyproject.toml` on the path names ruff, exits 2.
-- SC-C5's two `env` lines land only on probe P1 success; on failure skills' S-C3 drops the browser tools.
-- This plan adds no subagent model variable; rules lands those `env` lines.
 - Fable effort is `medium` in `modelSettings`; H-C14 deletes only the top-level `effortLevel`.
 - The git deny lines in `claude/settings.json` stay as the backstop while the plugin is off.
 - Single-path discards (`checkout -- <file>`, `restore <file>`) stay allowed; the parser gets no variable expansion.
@@ -28,6 +26,7 @@
 Commands in criteria run from the repo root of the run worktree.
 
 Owned:
+- `scripts/check-repo.sh` — one hook-test contract (H-C7), appended last.
 - `plugin/scripts/git-guard.sh` — `scan()`, `leaks()`, `config_write()`, the main segment loop, header items.
 - `scripts/test-git-guard.sh` — gitleaks stub, step 9 (broken or absent scanner), step 11 (hook wrapper).
 - `plugin/scripts/py-check.sh`, `scripts/test-py-check.sh` — root walk, tool calls, `stub()`.
@@ -37,12 +36,12 @@ Owned:
 - `claude/statusline.sh` — `short_model`.
 - `guides/unattended-agents.md` — prerequisites, posture table, container sections, usage-limit section, Verify.
 
-Shared files edited as non-owner, only as the allocation's Shared files rows allow:
-- `plugin/skills/implement-plan/lead.md` (orchestration) — "Git hazards" intro and its guard-covered rows only, after orchestration lands.
-- `scripts/check-repo.sh` (rules) — one appended hook-test contract (H-C7).
-- `README.md` (rules) — the `plugin/scripts/py-check.sh` row only, in its phase's commit; no re-padding.
+Shared files, edited only as the programme's File ownership rows allow:
+- `plugin/skills/implement-plan/lead.md` — "Git hazards" intro and its guard-covered rows only.
+- `README.md` — the `plugin/scripts/py-check.sh` row only, in its phase's commit; no re-padding.
+- `scripts/check-repo.sh` — ops inserts its contract after the netcup contract and renumbers the rest.
 
-Owned files other plans edit first, on disjoint keys: `claude/settings.json`, `plugin/hooks/hooks.json`, `guides/unattended-agents.md`, `scripts/test-git-guard.sh`, `scripts/test-py-check.sh`.
+Orchestration edits `claude/settings.json`, `plugin/hooks/hooks.json` and `guides/unattended-agents.md` first; this plan starts from that landed base.
 
 ## Open questions / Risks
 
@@ -58,7 +57,7 @@ None.
 - `plugin/scripts/git-guard.sh` — `scan()` warns "gitleaks not found" and returns 0; `leaks()` warns "gitleaks failed (exit %s)" and returns; header item "8. Without gitleaks it warns on stderr and allows."
 - `plugin/scripts/git-guard.sh` — `config_write()` counts `2>&1` as a value word, so `git config core.hooksPath 2>&1` blocks.
 - `plugin/scripts/git-guard.sh` — main loop, `gitcmd()` resolves `-C`, global options, flag clusters; the push branch matches `${g}push`.
-- `scripts/test-git-guard.sh` — the gitleaks stub ignores its argv; step 9 "A broken or absent gitleaks warns and allows."; steps 1 and 2 (block and pass rows).
+- `scripts/test-git-guard.sh` — the gitleaks stub accepts any argv; step 9 "A broken or absent gitleaks warns and allows."; steps 1 and 2 (block and pass rows).
 - `plugin/skills/implement-plan/lead.md` — section "Git hazards": intro "denies only the plain spelling of these", rows `stash`, "`checkout -- .`, `restore .`, `clean -fd`, `reset --hard`", "Force-push, `--no-verify`"; bullet "`worktree remove --force` discards staged work".
 
 ### What to build
@@ -155,7 +154,7 @@ None.
 
 - Changes: H-C5 + PY-C6 + PY-C7 as one root rule, H-C25.
 - `plugin/scripts/py-check.sh` — reads `.tool_input.file_path`; the walk stops at the first `pyproject.toml` and exits 0 without `.venv/bin/ruff`; runs `ruff format`, `ruff check`, `ty check`.
-- `scripts/test-py-check.sh` — `stub()` logs "<name> ran"; the clean-file case greps `ty ran`. Swapping `format` for `check --fix` passes it today.
+- `scripts/test-py-check.sh` — `stub()` logs "<name> ran"; the clean-file case greps `ty ran`. The test passes with `ruff format` swapped for `ruff check --fix`.
 - `plugin/hooks/hooks.json` — PostToolUse matcher `Edit|Write|MultiEdit`; PermissionDenied command `cmd:(.tool_input.command // .tool_input.file_path // "")`.
 - `README.md` — row "PostToolUse hook that formats an edited Python file with the project's ruff, then checks it with ruff and ty".
 
@@ -188,8 +187,8 @@ None.
 ### Context
 
 - Change: H-C7.
-- `scripts/check-repo.sh` — `check_contracts()`; new contracts append after the last one at landing time.
-- `.claude/settings.json` — the repo Stop hook runs `scripts/check-repo.sh`, so the tests run before a session ends.
+- `scripts/check-repo.sh` — `check_contracts()`; the new contract goes last, after ops' insert.
+- `.claude/settings.json` — the repo Stop hook runs the session worktree's `scripts/check-repo.sh`, so the tests run before a session ends.
 
 ### What to build
 
@@ -250,24 +249,21 @@ None.
 
 ## Phase 8: Browser env lines for the web-researcher
 
-**Depends on**: 7, probe P1 (step 0) success
+**Depends on**: 7
 
 ### Context
 
-- Change: SC-C5 env lines.
+- Change: SC-C5 env lines. Probe P1 passed (commit 0486b08).
 - `claude/settings.json` — `env`.
-- Scaffolding phase A installs the Chromium snap; this phase owns only the two keys.
-- P1 record: the base-branch commit whose body carries `Probe P1: pass` or `Probe P1: fail`, written by the lead in Order step 0.
+- Scaffolding phase 4 installs the Chromium snap; this phase owns only the two keys.
 
 ### What to build
 
-- On P1 success, `env` gains `"PLAYWRIGHT_MCP_EXECUTABLE_PATH": "/snap/bin/chromium"` and `"PLAYWRIGHT_MCP_ISOLATED": "true"`.
-- On P1 failure, this phase lands nothing; skills' S-C3 removes the browser tools.
+- `env` gains `"PLAYWRIGHT_MCP_EXECUTABLE_PATH": "/snap/bin/chromium"` and `"PLAYWRIGHT_MCP_ISOLATED": "true"`.
 
 ### Acceptance criteria
 
-- [ ] P1 outcome is read with `git log --format=%B <base> | grep -m1 '^Probe P1: '` before any edit; on failure the phase closes without a commit; when the grep prints nothing, the run stops.
-- [ ] On P1 success, `jq -e '.env.PLAYWRIGHT_MCP_EXECUTABLE_PATH == "/snap/bin/chromium" and .env.PLAYWRIGHT_MCP_ISOLATED == "true"' claude/settings.json` prints `true`.
+- [ ] `jq -e '.env.PLAYWRIGHT_MCP_EXECUTABLE_PATH == "/snap/bin/chromium" and .env.PLAYWRIGHT_MCP_ISOLATED == "true"' claude/settings.json` prints `true`.
 
 ## Phase 9: Plugin description and status line model name
 

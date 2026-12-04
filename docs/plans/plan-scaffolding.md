@@ -7,12 +7,14 @@
 - Close the release and production holes in the templates.
 - Make the dev-machine script, guides and dotfiles say what is true.
 - Add one per-row render check and a workflow lint, and trim template residue.
-- Landing order: after rules (step 1). Phase A (phases 1-7) runs in step 3 beside code-gates, after harness. Phase B (phases 8-15) runs in step 4, after code-gates and ops land.
+- Lane `scaffolding-a` (phases 1-7) runs in wave 4 beside code-gates, after harness and ops land.
+- Lane `scaffolding-b` (phases 8-15) runs in wave 5, after code-gates and scaffolding-a land.
 
 ## Architectural decisions
 
-- SC-F3: snaps on Debian too. The owner's probe on `gyva-staging` (Debian 13.8, 2026-12-04, plain SSH) installed snapd 2.68.3 and core, then node 26.13.1, go 1.27.4 and nvim 0.12.7 as classic snaps; all three ran from `/snap/bin`. Phase 7 deletes the tarball installers.
-- X9: probe P1 (step 0) routes the browser change. Success lands SC-C5 in phase 4 and its `env` lines in harness. Failure deletes phase 4 and its Depends-on entries; skills lands S-C3.
+- SC-F3: Debian dev hosts take the snaps too; phase 7 deletes the tarball installers.
+- The owner's probe on `gyva-staging` (Debian 13.8) ran node, go and nvim as classic snaps from `/snap/bin`.
+- Probe P1 passed: phase 4 lands SC-C5's script half; harness lands its `env` lines.
 - X46: SC-C12 and G-C14 are one `dotfiles/gitignore-global` edit. The 12 `**/.claude/` entries move, not copy, and the repo `.gitignore` is deleted.
 - X57: SC-C11 lands after ops' OP-C1 and builds the migrate image too.
 - X58: SC-C23 ships without a `*.py` format-hook arm; `py-check.sh` formats Python.
@@ -27,12 +29,12 @@ Owned files: `guides/new-project.md`, `guides/dev-machine.md`, `guides/neovim.md
 
 Shared files this plan edits, each only as the allocation allows:
 
-- `scripts/check-repo.sh` (rules): contract 8 deletion (phase 2), the `LANG_ALLOW` entry for the cheat sheet (phase 3), new `rows` stage (phase 13).
+- `scripts/check-repo.sh`: contract 8 deletion (phase 2), the `LANG_ALLOW` entry for the cheat sheet (phase 3), new `rows` stage (phase 13).
 - `templates/Makefile`, `templates/ci.yml` (code-gates): non-stack blocks only, after code-gates.
 - `templates/setup-dev-tools.sh` (code-gates): `warn` and `YELLOW` deletion, after code-gates.
 - `templates/Dockerfile.go`, `templates/Dockerfile.python` (code-gates): line 1, and the Go download layer.
-- `.github/workflows/check.yml` (rules): the pinned actionlint step, after rules' G-C2.
-- `README.md` (rules): only rows of files a phase adds, deletes or makes false.
+- `.github/workflows/check.yml`: the pinned actionlint step.
+- `README.md`: only rows of files a phase adds, deletes or makes false.
 
 Changes other plans make in owned files:
 
@@ -41,16 +43,16 @@ Changes other plans make in owned files:
 - `scripts/install-dotfiles.sh` — orchestration deletes the `agent-bus.sh` and `check-agents.sh` link lines (O-C2, O-C7).
 - `scripts/test-dockerfiles.sh` — `stub_edge` (TS-C9) and `stub_python` (PY-C12) land from code-gates.
 - `templates/Dockerfile.edge` — the frontend `COPY` line (TS-C9) lands from code-gates.
-- `scripts/test-*.sh` headers and the EXIT-trap verdict land from rules (G-C26, RG-C19).
 
 ## Open questions / Risks
 
-- P1 (allocation step 0) gates phase 4.
-- `scripts/test-dockerfiles.sh` serves the edge stub on `http://localhost`, so busybox `wget` meets no 308 there. The zombie assertion may then miss the leak. Phase 9's second criterion checks this; if the old probe stays clean, the stub needs a redirecting site address.
+- `stub_edge()` rewrites the Caddyfile sites to `http://localhost`, so busybox `wget` meets no 308 there.
+- The zombie assertion may then miss the leak; phase 9's second criterion checks it.
+- If the old probe stays clean, the stub needs a redirecting site address.
 
 ## Phase 1: Dotfiles and installer
 
-**Depends on**: none (lands in step 3, after rules and harness)
+**Depends on**: none (wave 4)
 
 ### Context
 
@@ -79,7 +81,7 @@ Changes other plans make in owned files:
 
 ## Phase 2: One Neovim install path
 
-**Depends on**: none (lands in step 3, after rules and harness)
+**Depends on**: none (wave 4)
 
 ### Context
 
@@ -125,7 +127,7 @@ Changes other plans make in owned files:
 
 ### Context
 
-- Ids: SC-C22 (items 1, 3, 4, 5, 6 and item 7's fixture half), SC-C29, SC-C33, SC-C23.
+- Ids: SC-C22 (items 1, 3, 4, 5, 6 and item 7's fixture half), SC-C33, SC-C23.
 - `dotfiles/.bash_aliases` — the EDITOR line above the PATH loop.
 - `guides/dev-machine.md` — `## Update` first sentence, the Verify comment "every line starts with ok", `## Troubleshooting`.
 - `scripts/setup-dev-machine.sh` — the comment "Removing a package the user may have installed asks, --yes included." Phase 7 owns the header and the tarball code.
@@ -170,7 +172,7 @@ Changes other plans make in owned files:
 
 ## Phase 4: A browser for the web-researcher
 
-**Depends on**: 3; P1 success
+**Depends on**: 3
 
 ### Context
 
@@ -203,7 +205,7 @@ Changes other plans make in owned files:
 
 ### What to build
 
-- The check requires only `read:public_key` and `read:ssh_signing_key`; a `write:` or `admin:` scope of the same family satisfies it, so today's admin token stays `ok`.
+- The check requires only `read:public_key` and `read:ssh_signing_key`; a `write:` or `admin:` scope of the same family satisfies it, so an admin-scoped token stays `ok`.
 - `fix_ghkeys()` adds `write:public_key,write:ssh_signing_key`, uploads the keys, then runs `gh auth refresh -h github.com --remove-scopes write:public_key,write:ssh_signing_key`.
 - The fixture gains a read-scope-only state reported `ok`.
 
@@ -246,21 +248,22 @@ Changes other plans make in owned files:
 
 ### Context
 
-- Ids: SC-F3 (ruled: snaps), SC-C29 (void: the tarball reason goes with the tarballs), SC-C22 item 7's Debian fixtures.
+- Ids: SC-F3, SC-C22 item 7's Debian fixtures.
 - `scripts/setup-dev-machine.sh` — header lines "Node, Go and Neovim: snaps on Ubuntu. Debian has no snap…"; `NODE_CHANNEL`'s "on Debian, its major picks the tarball"; `GO_ROOT`, `NODE_PREFIX`, `NODE_MANIFEST`; the Debian half of `read_releases`; `node_units`, `node_version`, the sha256 verification, the managed tarball nvim; `check_aptnvim()` "apt neovim duplicates the managed tarball nvim"; the apt-nodejs message "the nodejs.org tarball replaces them".
 - `scripts/test-setup-dev-machine.sh` — the Debian tarball scenarios.
 - `dotfiles/.bash_aliases` — "# Go from go.dev's tarball, as on Debian." and the `/usr/local/go/bin` PATH line.
-- `guides/neovim.md` — "It takes Neovim from the snap on Ubuntu and Step 1's tarball on Debian." The server steps below it stay.
-- `guides/dev-machine.md` — any Debian-specific tarball line.
-- Evidence: the allocation sized the tarball path at about 370 lines across the script and its test.
+- `guides/neovim.md` — its Debian tarball sentence goes with phase 2's paragraph.
+- Evidence: the tarball path spans about 370 lines across the script and its test.
 
 ### What to build
 
-- On Debian the script installs the `snapd` apt package, runs `snap wait system seed.loaded`, installs `core`, then the `SNAPS` entries, as on Ubuntu. Without `snap wait` the first `snap install core` failed "context canceled" in the probe.
+- On Debian the script installs the `snapd` apt package and runs `snap wait system seed.loaded`.
+- It then installs `core` and the `SNAPS` entries, as on Ubuntu.
+- Without `snap wait`, the probe's first `snap install core` failed "context canceled".
 - The tarball install, verification, manifest and removal code for Node, Go and Neovim goes, with its variables and the Debian half of `read_releases`.
 - A leftover tarball install (`/usr/local/go`, a Node under `/usr/local/bin`, a managed nvim under `~/.local`) is flagged WRONG with the exact removal command; the script removes nothing itself.
 - The header names snaps on both distros. `check_aptnvim()` and the apt-nodejs message name the snap.
-- The `.bash_aliases` Go-tarball comment and PATH line go; `guides/neovim.md` line 40 names the snap on both distros.
+- The `.bash_aliases` Go-tarball comment and PATH line go.
 - The fixture's Debian scenarios become: snapd absent (reported, fixed by apt), snaps present (`ok`), a leftover `/usr/local/go` (WRONG with its command).
 
 ### Acceptance criteria
@@ -275,7 +278,7 @@ Changes other plans make in owned files:
 
 ## Phase 8: Every CI gate runs on main
 
-**Depends on**: code-gates and ops landed (step 4)
+**Depends on**: code-gates and ops landed (wave 5)
 
 ### Context
 
@@ -295,7 +298,7 @@ Changes other plans make in owned files:
 
 ## Phase 9: Edge image without zombies
 
-**Depends on**: code-gates and ops landed (step 4)
+**Depends on**: code-gates and ops landed (wave 5)
 
 ### Context
 
@@ -321,7 +324,7 @@ Changes other plans make in owned files:
 
 ## Phase 10: Compose targets name their file
 
-**Depends on**: code-gates and ops landed (step 4)
+**Depends on**: code-gates and ops landed (wave 5)
 
 ### Context
 
@@ -353,7 +356,7 @@ Changes other plans make in owned files:
 
 - [ ] `grep -nE '^\s+docker compose ' templates/Makefile` prints nothing, and `grep -c 'include .env' templates/Makefile` prints 0.
 - [ ] `grep -c 'JWT_SECRET\|APP_ENV' templates/.env.example` prints 0.
-- [ ] `COMPOSE_PROJECT_NAME=lane DB_PORT=5532 docker compose -f templates/docker-compose.yml --env-file templates/.env.example config | grep -cE 'name: lane|published: "5532"'` prints 2.
+- [ ] `COMPOSE_PROJECT_NAME=lane DB_PORT=5532 docker compose -f templates/docker-compose.yml --env-file templates/.env.example config | grep -cE '^name: lane$|published: "5532"'` prints 2.
 - [ ] `grep -c 'sleep infinity' templates/docker-compose.yml` and `grep -c '^db:' templates/Makefile` print 0.
 - [ ] Gate: `make check test` passes, the `compose` stage included.
 
@@ -369,7 +372,6 @@ Changes other plans make in owned files:
 - `templates/Makefile` — the Production and Release targets, `CLASS_production`.
 - `templates/dependabot.yml` — the `/reverse-proxy` docker entry.
 - `guides/new-project.md` — Copy the base files, the `cp "$HANDBOOK"/templates/{.editorconfig,.gitignore,Makefile}` line; the stack table's `<other-stacks>` column; the Docs table row and its sentence "A Docs repository runs …".
-- Lands after rules' RG-C19 deletes the banner sentence from `.claude/rules/scripts.md`.
 
 ### What to build
 
@@ -399,7 +401,7 @@ Changes other plans make in owned files:
 ### Context
 
 - Ids: SC-C11.
-- `templates/ci.yml` — the `changes` filters; no `docker build` today.
+- `templates/ci.yml` — the `changes` filters; no `docker build` step.
 - `templates/release.yml` — the matrix `include:` entries, with OP-C1's migrate image.
 
 ### What to build
@@ -424,7 +426,7 @@ Changes other plans make in owned files:
 - `scripts/check-repo.sh — check_compose()` — the only template content stage; stages use `## <name>:` lines.
 - `scripts/test-dockerfiles.sh — fill()` — the placeholder `sed` and leftover grep.
 - `guides/new-project.md` — the stack table and the Fill `sed`.
-- `.github/workflows/check.yml` — one `make check test` step; header "ubuntu-latest ships every tool the targets call".
+- `.github/workflows/check.yml` — one `make -k check test` step; header "ubuntu-latest ships every tool the targets call".
 - `templates/ci.yml` — no workflow lint job.
 - `README.md` — the `scripts/lib` rows.
 
@@ -438,7 +440,7 @@ Changes other plans make in owned files:
   - `make help` with no `UNCLASSIFIED` line;
   - the placeholder grep;
   - once, `golangci-lint config verify` on `templates/golangci.yml`, skipped when absent.
-- `check.yml` installs actionlint at a pinned release with its sha256 before `make check test`, so CI never skips it. Its header comment names actionlint as the one installed tool.
+- `check.yml` installs actionlint at a pinned release with its sha256 before `make -k check test`, so CI never skips it. Its header comment names actionlint as the one installed tool.
 - `templates/ci.yml` gains a `workflows` job, outside any stack block:
   - actionlint at a pinned release with its sha256, as gitleaks is;
   - zizmor through its SHA-pinned action, scoped to `.github/workflows`.
