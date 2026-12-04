@@ -11,6 +11,7 @@
 
 ## Architectural decisions
 
+- SC-F3: snaps on Debian too. The owner's probe on `gyva-staging` (Debian 13.8, 2026-12-04, plain SSH) installed snapd 2.68.3 and core, then node 26.13.1, go 1.27.4 and nvim 0.12.7 as classic snaps; all three ran from `/snap/bin`. Phase 7 deletes the tarball installers.
 - X9: probe P1 (step 0) routes the browser change. Success lands SC-C5 in phase 4 and its `env` lines in harness. Failure deletes phase 4 and its Depends-on entries; skills lands S-C3.
 - X46: SC-C12 and G-C14 are one `dotfiles/gitignore-global` edit. The 12 `**/.claude/` entries move, not copy, and the repo `.gitignore` is deleted.
 - X57: SC-C11 lands after ops' OP-C1 and builds the migrate image too.
@@ -44,9 +45,7 @@ Changes other plans make in owned files:
 
 ## Open questions / Risks
 
-- SC-F3 is not ruled. The premise "no Debian dev host exists" is false: the owner's dev VPS and staging hosts are Debian 13 dev hosts that run `setup-dev-machine.sh`. The owner names a Debian 13 dev host; a headless classic-snap probe runs there (phase 7); the lead re-presents tarballs versus snaps with the result. Until that ruling the tarball installers stay, with SC-C29's true reason. The same host serves any other probe that needs Debian 13.
 - P1 (allocation step 0) gates phase 4.
-- The SC-C26 read-scope probe gates phase 5. Adding scopes needs a browser approval, so the owner runs it. Phase 5 commits either way.
 - `scripts/test-dockerfiles.sh` serves the edge stub on `http://localhost`, so busybox `wget` meets no 308 there. The zombie assertion may then miss the leak. Phase 9's second criterion checks this; if the old probe stays clean, the stub needs a redirecting site address.
 
 ## Phase 1: Dotfiles and installer
@@ -129,7 +128,7 @@ Changes other plans make in owned files:
 - Ids: SC-C22 (items 1, 3, 4, 5, 6 and item 7's fixture half), SC-C29, SC-C33, SC-C23.
 - `dotfiles/.bash_aliases` — the EDITOR line above the PATH loop.
 - `guides/dev-machine.md` — `## Update` first sentence, the Verify comment "every line starts with ok", `## Troubleshooting`.
-- `scripts/setup-dev-machine.sh` — header "Debian has no snap, so Node comes from…"; `check_aptnvim()` message "apt neovim duplicates the managed tarball nvim"; the comment "Removing a package the user may have installed asks, --yes included."
+- `scripts/setup-dev-machine.sh` — the comment "Removing a package the user may have installed asks, --yes included." Phase 7 owns the header and the tarball code.
 - `scripts/test-setup-dev-machine.sh` — the scenario list.
 - `dotfiles/nvim/init.lua` — `vim.o.timeoutlen` comment "which-key opens after 300 ms instead of 1 s"; `prettier()` calls the bare `prettier` binary.
 - `dotfiles/nvim/cheatsheet.md` — the `^`, `{`, `}` lines.
@@ -143,8 +142,6 @@ Changes other plans make in owned files:
 - dev-machine.md Verify comment expects "every item row starts with ok".
 - dev-machine.md `## Troubleshooting` goes.
 - The fix-loop comment becomes: "Removing an apt neovim or nodejs asks, --yes included; an apt gitleaks goes unasked once the release gitleaks runs."
-- The script header reads "Debian ships without snapd, so Node comes from the nodejs.org tarball…"; the rest stays.
-- `check_aptnvim()` drops "tarball" from its message on Ubuntu, where no tarball nvim exists.
 - The fixture gains two states: an installed apt neovim, and a node snap on another channel.
 - init.lua comment: "an ambiguous mapping resolves after 300 ms".
 - The cheat sheet lists the keys `_`, O-umlaut, A-umlaut where it lists `^`, `{`, `}`.
@@ -166,7 +163,7 @@ Changes other plans make in owned files:
 - [ ] `grep -c 'which-key opens' dotfiles/nvim/init.lua` prints 0, and `LC_ALL=C.UTF-8 grep -cP '^- .(_|\x{D6}|\x{C4}).' dotfiles/nvim/cheatsheet.md` prints 3.
 - [ ] `scripts/check-repo.sh language` exits 0.
 - [ ] `grep -c 'apt gitleaks goes unasked' scripts/setup-dev-machine.sh` prints 1.
-- [ ] `grep -c 'Debian has no snap' scripts/setup-dev-machine.sh` prints 0, and `scripts/test-setup-dev-machine.sh` passes with both new states.
+- [ ] `scripts/test-setup-dev-machine.sh` passes with both new states.
 - [ ] `d=$(mktemp -d) && printf '{}\n' > "$d/package.json" && printf '{"a":1}\n' > "$d/x.json" && nvim --headless -u dotfiles/nvim/init.lua "$d/x.json" +w +q && cat "$d/x.json"` prints `{"a":1}`.
 - [ ] `d=$(mktemp -d) && printf '{"a":1}\n' > "$d/x.json" && nvim --headless -u dotfiles/nvim/init.lua "$d/x.json" +w +q && cat "$d/x.json"` prints `{ "a": 1 }`.
 - [ ] Gate: `make check test` passes.
@@ -243,23 +240,38 @@ Changes other plans make in owned files:
 - [ ] `scripts/test-report-repo-status.sh` passes with four new fixtures: a non-repo directory, an orphan `x-wt` directory, a fully ticked plan, and a stamped repo printing `templates: 2 commits behind`.
 - [ ] Gate: `make check test` passes.
 
-## Phase 7: Debian 13 snap probe
+## Phase 7: Debian dev hosts take the snaps
 
-**Depends on**: 3; the owner names a Debian 13 dev host
+**Depends on**: 1, 3
 
 ### Context
 
-- Ids: SC-F3.
-- `scripts/setup-dev-machine.sh` — `SNAPS`, `fix_snaps()`.
+- Ids: SC-F3 (ruled: snaps), SC-C29 (void: the tarball reason goes with the tarballs), SC-C22 item 7's Debian fixtures.
+- `scripts/setup-dev-machine.sh` — header lines "Node, Go and Neovim: snaps on Ubuntu. Debian has no snap…"; `NODE_CHANNEL`'s "on Debian, its major picks the tarball"; `GO_ROOT`, `NODE_PREFIX`, `NODE_MANIFEST`; the Debian half of `read_releases`; `node_units`, `node_version`, the sha256 verification, the managed tarball nvim; `check_aptnvim()` "apt neovim duplicates the managed tarball nvim"; the apt-nodejs message "the nodejs.org tarball replaces them".
+- `scripts/test-setup-dev-machine.sh` — the Debian tarball scenarios.
+- `dotfiles/.bash_aliases` — "# Go from go.dev's tarball, as on Debian." and the `/usr/local/go/bin` PATH line.
+- `guides/neovim.md` — "It takes Neovim from the snap on Ubuntu and Step 1's tarball on Debian." The server steps below it stay.
+- `guides/dev-machine.md` — any Debian-specific tarball line.
+- Evidence: the allocation sized the tarball path at about 370 lines across the script and its test.
 
 ### What to build
 
-- Over a non-graphical SSH session on the named host, install snapd and run `snap install <name> --classic --channel=<channel>` for each `SNAPS` entry. Then run each binary's version command from `/snap/bin`.
-- No file changes. The lead re-presents SC-F3 with the output; tarballs stay until that ruling.
+- On Debian the script installs the `snapd` apt package, runs `snap wait system seed.loaded`, installs `core`, then the `SNAPS` entries, as on Ubuntu. Without `snap wait` the first `snap install core` failed "context canceled" in the probe.
+- The tarball install, verification, manifest and removal code for Node, Go and Neovim goes, with its variables and the Debian half of `read_releases`.
+- A leftover tarball install (`/usr/local/go`, a Node under `/usr/local/bin`, a managed nvim under `~/.local`) is flagged WRONG with the exact removal command; the script removes nothing itself.
+- The header names snaps on both distros. `check_aptnvim()` and the apt-nodejs message name the snap.
+- The `.bash_aliases` Go-tarball comment and PATH line go; `guides/neovim.md` line 40 names the snap on both distros.
+- The fixture's Debian scenarios become: snapd absent (reported, fixed by apt), snaps present (`ok`), a leftover `/usr/local/go` (WRONG with its command).
 
 ### Acceptance criteria
 
-- [ ] The probe output from the named host reaches the lead, and the lead has re-presented SC-F3 with it.
+- [x] The probe output from the named host reaches the lead, and the lead has re-presented SC-F3 with it.
+- [ ] `grep -c 'NODE_PREFIX\|GO_ROOT\|NODE_MANIFEST\|node_units\|nodejs.org' scripts/setup-dev-machine.sh` prints 0, and `grep -c 'seed.loaded' scripts/setup-dev-machine.sh` prints 1.
+- [ ] `git diff --numstat <base> -- scripts/setup-dev-machine.sh scripts/test-setup-dev-machine.sh | awk '{a+=$1; d+=$2} END{exit !(d-a>=250)}'` exits 0.
+- [ ] `grep -c 'usr/local/go' dotfiles/.bash_aliases` prints 0, and `grep -c "tarball on Debian" guides/neovim.md` prints 0.
+- [ ] `scripts/test-setup-dev-machine.sh` passes with the three Debian states.
+- [ ] `scp -q scripts/setup-dev-machine.sh gyva-staging:/tmp/ && ssh gyva-staging bash /tmp/setup-dev-machine.sh --check` shows `ok` on the node, go and nvim snap rows.
+- [ ] Gate: `make check test` passes.
 
 ## Phase 8: Every CI gate runs on main
 

@@ -7,11 +7,11 @@ The sibling-repository plans are local files under `docs/plans/repos/` and run a
 
 | Wave | Lanes, in parallel | Starts when |
 | --- | --- | --- |
-| 0 | lead only: browser probe P1; scaffolding 7 (Debian 13 snap probe); owner reads | the owner says start |
+| 0 | lead only: browser probe P1; Debian 13 snap probe; owner reads | the owner says start |
 | 1 | `rules` (phases 1-6); rules 7 by the lead after the lane lands | wave 0 probes and owner reads are recorded |
 | 2 | `orchestration` (1-8), `skills` (1-6) | rules has landed |
 | 3 | `harness` (1-10), `ops` (1-13) | orchestration has landed |
-| 4 | `code-gates` (1-12), `scaffolding-a` (scaffolding 1-6) | harness and ops have landed |
+| 4 | `code-gates` (1-12), `scaffolding-a` (scaffolding 1-7) | harness and ops have landed |
 | 5 | `scaffolding-b` (scaffolding 8-15) | code-gates and scaffolding-a have landed; the lead's memory step is done |
 | 6 | one lane per sibling repository, each in its own repository | wave 5 has landed |
 
@@ -19,7 +19,6 @@ The sibling-repository plans are local files under `docs/plans/repos/` and run a
 - The writer cap is 4; wave 6 runs in groups of 4.
 - A probe that fails voids its phase as the plan says: P1 failure deletes scaffolding 4 and harness 8, and skills 3 drops the browser tools.
 - P1 (`PLAYWRIGHT_MCP_EXECUTABLE_PATH=/snap/bin/chromium`, one `browser_navigate`) is recorded on `main` before wave 1 in a commit whose body line is exactly `Probe P1: success` or `Probe P1: fail`. `success` reads as pass for harness 8 and scaffolding 4.
-- Scaffolding 7 runs before scaffolding 3: phase 3 leaves the `SNAPS` list unchanged, so the probe reads the same entries. The same host serves the ops 6 read.
 - Owner reads are collected in wave 0: ops 6 `stat -c %W /run/reboot-required` on the Debian 13 host, ops 13 `sshd -T` on the live host. The lead pastes both outputs into their Context in a plan-change commit before wave 3.
 - Before dispatching the rules lane, the lead runs the rules 4 Stop-hook probe and the rules 6 subagent-model probe, each in a fresh session. The rules brief carries both result lines.
 - After wave 2 lands, the lead re-reads the implement-plan `SKILL.md`, `lead.md` and `programme.md` from `main` and follows that version: no bus, radar, claim or `check-agents.sh`, the upkeep jobs it names, landing as it says. A `plan-run-guard.sh` error at a stop is the stale session hook.
@@ -121,7 +120,7 @@ Wave 6 briefs pass each plan by absolute path, since a lane worktree does not co
 | scaffolding 4 | 4 | scaffolding-a | waiting | needs probe P1 success |
 | scaffolding 5 | 4 | scaffolding-a | waiting |  |
 | scaffolding 6 | 4 | scaffolding-a | waiting |  |
-| scaffolding 7 | 0 | lead | waiting | SC-F3 probe on the owner-named Debian 13 host; runs before 3 |
+| scaffolding 7 | 4 | scaffolding-a | waiting |  |
 | scaffolding 8 | 5 | scaffolding-b | waiting |  |
 | scaffolding 9 | 5 | scaffolding-b | waiting |  |
 | scaffolding 10 | 5 | scaffolding-b | waiting |  |
