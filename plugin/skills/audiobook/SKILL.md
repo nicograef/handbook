@@ -17,14 +17,13 @@ Subject: **$ARGUMENTS**. All files live in the output dir, default `audiobook/`.
 - Every theory claim traces to `sources.md` with URL and date; nothing from memory.
 - The checkpoint is the only interaction. Afterwards decide, record it under "Assumptions" in `PLAN.md`, and keep going.
 - ElevenReader narrates everything in the EPUB. Chapters hold no code block, table, diagram, URL or footnote; resolve them into prose.
-- The Lua filter only deletes what slipped through; it does not translate.
 - Book prose follows "Writing for the ear", not the repo's sentence and paragraph caps.
 - `slop-de.txt` never enters a writer brief: naming a phrase primes the model to write it. Reviewers work from the hits.
 - Gitignore `book.epub` (a build artifact) and `voice.md` (third-party excerpts); the chapter Markdown is the source. Upload nothing.
 
 ## Steps
 
-1. Scope from the argument and the repo. A whole-repo subject narrows to the subsystem carrying the most concepts.
+1. Scope from the argument and the repo. A whole-repo subject narrows to the subsystem carrying the most concepts. Stop when `pandoc` is missing.
 2. Inventory the code and docs on the subject. Name the gaps: missing theory, silent decisions, open questions.
 3. Checkpoint before research, the first expensive step. Propose defaults for scope (in and out), guiding questions, prior knowledge, du or Sie, and listening time (90 minutes). The questions fit that time.
    A bare "ja" starts the run. Write the answers to `BRIEF.md`. Chapters, order, depth and terms are derived, never asked.
@@ -42,10 +41,11 @@ Subject: **$ARGUMENTS**. All files live in the output dir, default `audiobook/`.
 7. Review in three rounds, one dimension each. An edit outside its dimension is a defect.
    - A, correctness, per chapter: check against the code and `sources.md`. An unsourced claim gets a source or goes.
    - B, structure and terms, once over the book: fix every `${CLAUDE_SKILL_DIR}/check-terms.sh <dir>` hit by moving the explanation or the chapter.
+     A moved chapter is renumbered in terms.yml and PLAN.md too; then re-run. Commit the chapters.
    - C, cut and language, per chapter, from the hits of `${CLAUDE_SKILL_DIR}/check-prose.sh <dir>`. The reviewer returns spans, each with a deletion or a plainer phrase.
      Every hit goes, and the chapter loses at least a tenth: redundancy, filler, recaps. Recall clauses and named actors stay; no claim, term or order changes.
      Re-check its changed claims against `sources.md`; revert breaks to the B wording.
-8. Render with `${CLAUDE_SKILL_DIR}/md-to-epub.sh --strict <dir> <dir>/book.epub`; it runs `check-prose.sh` first. A finding is a chapter bug: fix the chapter, re-render.
+8. Render with `${CLAUDE_SKILL_DIR}/md-to-epub.sh <dir> <dir>/book.epub`; it runs the filter scan and `check-prose.sh` first and fails on any finding. A finding is a chapter bug: fix the chapter, re-render.
 9. Report the assumptions, every unverified claim and every drift from `BRIEF.md` with its reason. Give the minutes after writing and each round.
    Advise a multilingual ElevenReader voice; a German-only one mangles English terms. Name the terms worth an entry in its Pronunciations list.
 

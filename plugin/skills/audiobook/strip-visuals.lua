@@ -4,31 +4,24 @@
 --
 -- It is a safety net, not a converter: it deletes unspeakable elements rather
 -- than describing them. The prose has to carry the meaning already.
--- Every deletion or unwrap but a link's writes one line to stderr;
--- STRIP_VISUALS_QUIET=1 silences them.
-
-local quiet = os.getenv("STRIP_VISUALS_QUIET") == "1"
+-- Every deletion or unwrap but a link's writes one line to stderr.
 
 -- io.stderr, not pandoc.log: the log module needs pandoc 3.2.
 local function report(message)
-  if not quiet then
-    io.stderr:write(message, "\n")
-  end
+  io.stderr:write(message, "\n")
 end
 
 -- ── Code ──────────────────────────────────────────────────────────────────
--- Code blocks are dropped whole. Inline code is spoken, so separators become
--- spaces: `user_id` reads as "user id", not "user underscore id".
+-- Code blocks and inline code are dropped whole; the prose says them in words.
 
 function CodeBlock(_)
   report("code block dropped - say what it does instead")
   return {}
 end
 
-function Code(el)
-  local spoken = el.text:gsub("[_%-%./]+", " "):gsub("%s+", " ")
-  spoken = spoken:gsub("^%s+", ""):gsub("%s+$", "")
-  return pandoc.Str(spoken)
+function Code(_)
+  report("inline code dropped - say it in words")
+  return {}
 end
 
 -- ── Tables ────────────────────────────────────────────────────────────────
@@ -39,9 +32,6 @@ function Table(_)
   report("table dropped - linearise it in prose")
   return {}
 end
-
--- Optional: keep tables in the EPUB anyway (they are then read cell by cell).
--- Delete the Table function above and this comment to enable.
 
 -- ── Alerts ────────────────────────────────────────────────────────────────
 -- GitHub alerts (> [!WARNING]) carry prose, so the box goes and the text
