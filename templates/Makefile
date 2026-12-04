@@ -160,6 +160,7 @@ logs:          ## Follow the dev database logs
 	$(COMPOSE_DEV) logs -f
 # <<< stack: database
 
+# >>> stack: prod
 # ── Production (docker-compose.prod.yml — HTTPS) ──
 
 # The Compose files carry the project name (`name:`), so every target reaches the same stack.
@@ -191,6 +192,7 @@ prod-release:  ## Push tag v$(VERSION); .github/workflows/release.yml checks and
 	@if [ "$$(git rev-parse HEAD)" != "$$(git rev-parse origin/main)" ]; then \
 	  echo "Error: main differs from origin/main; push or pull first" >&2; exit 1; fi
 	git tag -a v$(VERSION) -m "v$(VERSION)" && git push origin v$(VERSION)
+# <<< stack: prod
 
 # ── Utilities ──
 
@@ -210,7 +212,9 @@ db-shell:      ## Open a psql shell in the running dev database
 # Every documented target stands in exactly one CLASS_* list, and `make help` prints the
 # lists as its sections. A target in none prints under UNCLASSIFIED.
 CLASS_developer := be fe check check-all check-docs check-ci check-backend check-frontend check-database be-audit be-integration fe-audit hooks up down logs db-shell help
+# >>> stack: prod
 CLASS_production := prod-deploy prod-down prod-logs prod-release
+# <<< stack: prod
 
 HELP_WIDTH ?= 96
 

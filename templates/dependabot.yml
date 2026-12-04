@@ -67,6 +67,7 @@ updates:
     # A PR that bumps the tag raises that floor too.
   # <<< stack: python
 
+  # >>> stack: prod
   - package-ecosystem: "docker"
     directory: "/reverse-proxy"
     schedule:
@@ -79,7 +80,9 @@ updates:
     ignore:
       - dependency-name: "node"
         update-types: ["version-update:semver-major"]
+  # <<< stack: prod
 
+  # >>> stack: database
   # The docker ecosystem parses no compose files, so compose image tags need this entry.
   - package-ecosystem: "docker-compose"
     directory: "/"
@@ -93,3 +96,4 @@ updates:
       # A new major cannot read the old data directory: guides/postgres-upgrade.md is the only path.
       - dependency-name: "postgres"
         update-types: ["version-update:semver-major"]
+  # <<< stack: database

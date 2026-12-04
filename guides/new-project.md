@@ -29,7 +29,7 @@ Take an empty directory to a repository whose `make check` passes.
 | Python | [`Dockerfile.python`](../templates/Dockerfile.python), [`Dockerfile.edge`](../templates/Dockerfile.edge) | Docker-in-Docker | [Python](../reference/stack-conventions.md#python) | `go frontend` |
 | Go + React | [`Dockerfile.go`](../templates/Dockerfile.go), [`Dockerfile.edge`](../templates/Dockerfile.edge) | Go, Node, Docker-in-Docker | [Go](../reference/stack-conventions.md#go), [Node/TypeScript](../reference/stack-conventions.md#nodetypescript), [React](../reference/stack-conventions.md#react) | `python` |
 | Go | [`Dockerfile.go`](../templates/Dockerfile.go), [`Dockerfile.edge`](../templates/Dockerfile.edge) | Go, Docker-in-Docker | [Go](../reference/stack-conventions.md#go) | `python frontend` |
-| React | — | Node | [Node/TypeScript](../reference/stack-conventions.md#nodetypescript), [React](../reference/stack-conventions.md#react) | `go python database` |
+| React | — | Node | [Node/TypeScript](../reference/stack-conventions.md#nodetypescript), [React](../reference/stack-conventions.md#react) | `go python database prod` |
 | Docs | — | — | — | `go python frontend database` |
 
 A Docs repository runs [Create the repository](#create-the-repository), [Copy the base files](#copy-the-base-files) and [Set up the agent files](#set-up-the-agent-files). Of [Fill the templates](#fill-the-templates), it runs only the block deletion.
