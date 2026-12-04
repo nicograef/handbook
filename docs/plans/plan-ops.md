@@ -222,6 +222,7 @@ Duplicated rules (log rotation, the 80 % threshold, the TLS heartbeat, unused ne
 - OP-C8. Each reboot-requiring update resets the mtime, so a host updated every 13 days never exceeds the 14-day grace.
 - `scripts/report-health.sh — check_reboot()` — `stat -c %Y "$REBOOT_REQUIRED_FILE"` and the comment "The marker's mtime dates it".
 - `scripts/test-report-health.sh` — reboot fixtures under `$FIX/reboot-required`.
+- Owner read, 2026-12-04, Debian 13.8 staging host (`/run/reboot-required` absent, so other `/run` files): `stat -c '%W %Y'` printed `1796389175 1796389175` for `/run/motd.dynamic` and `1796383812 1796383812` for `/run/sshd.pid`. Birth is non-zero on `/run`.
 
 ### What to build
 
@@ -230,8 +231,8 @@ Duplicated rules (log rotation, the 80 % threshold, the TLS heartbeat, unused ne
 
 ### Acceptance criteria
 
-- [ ] Owner step, before the run: the owner reads `stat -c %W /run/reboot-required` (or any file under `/run`) on a Debian 13 dev host, and the output is pasted into this phase's Context.
-- [ ] The pasted output shows non-zero. On 0, the phase stops and the owner hears the result.
+- [x] Owner step, before the run: the owner reads `stat -c %W /run/reboot-required` (or any file under `/run`) on a Debian 13 dev host, and the output is pasted into this phase's Context.
+- [x] The pasted output shows non-zero. On 0, the phase stops and the owner hears the result.
 - [ ] `grep -n '%W' scripts/report-health.sh` prints the `check_reboot` line.
 - [ ] `make test-report-health` passes.
 - [ ] `make check` passes.
