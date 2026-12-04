@@ -720,6 +720,8 @@ check_rows() {
   release_images "$root/images"
   if command -v golangci-lint >/dev/null 2>&1; then
     golangci-lint config verify --config templates/golangci.yml || log "rows: templates/golangci.yml fails golangci-lint config verify"
+  elif [[ -n "${CI:-}" ]]; then
+    log "rows: golangci-lint not installed; CI must verify templates/golangci.yml"
   else
     printf 'check-repo: rows: golangci-lint not installed; config verify skipped\n' >&2
   fi

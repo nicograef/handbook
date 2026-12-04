@@ -1,5 +1,6 @@
 # ubuntu-latest ships shellcheck, docker compose, jq and perl. actionlint runs from the image
-# templates/Makefile pins by digest; with CI set, check-repo.sh fails instead of skipping it.
+# templates/Makefile pins by digest; the check job installs golangci-lint at the template's pin.
+# With CI set, check-repo.sh fails instead of skipping either.
 # The `changes` job selects the areas of scripts/areas a push touched, as `make check` does locally;
 # the self-check runs on every push. The schedule and a manual dispatch test every area.
 name: Check
@@ -53,6 +54,20 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      # The rows stage verifies templates/golangci.yml with the release templates/setup-dev-tools.sh pins.
+      - name: Install golangci-lint
+        working-directory: ${{ runner.temp }}
+        env:
+          PINS: ${{ github.workspace }}/templates/setup-dev-tools.sh
+        run: |
+          VERSION="$(sed -n 's/^GOLANGCI_LINT_VERSION="\(.*\)"$/\1/p' "$PINS")"
+          SHA="$(sed -n 's/^GOLANGCI_LINT_SHA256_AMD64="\(.*\)"$/\1/p' "$PINS")"
+          [ -n "$VERSION" ] && [ -n "$SHA" ] || { echo "No golangci-lint pin in templates/setup-dev-tools.sh."; exit 1; }
+          DIR="golangci-lint-${VERSION#v}-linux-amd64"
+          curl -fsSLo golangci-lint.tar.gz "https://github.com/golangci/golangci-lint/releases/download/$VERSION/$DIR.tar.gz"
+          echo "$SHA  golangci-lint.tar.gz" | sha256sum -c -
+          sudo tar -xzf golangci-lint.tar.gz -C /usr/local/bin --strip-components=1 "$DIR/golangci-lint"
 
       - name: Repo self-check
         run: make check-repo
