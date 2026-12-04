@@ -5,6 +5,8 @@ updates:
     directory: "/"
     schedule:
       interval: "monthly"
+    commit-message:
+      prefix: "chore(deps)"
     groups:
       github-actions:
         patterns:
@@ -15,6 +17,8 @@ updates:
     directory: "/backend"
     schedule:
       interval: "monthly"
+    commit-message:
+      prefix: "chore(deps)"
     groups:
       gomod:
         patterns:
@@ -24,6 +28,8 @@ updates:
     directory: "/backend"
     schedule:
       interval: "monthly"
+    commit-message:
+      prefix: "chore(deps)"
     groups:
       docker-backend:
         patterns:
@@ -39,6 +45,8 @@ updates:
     directory: "/frontend"
     schedule:
       interval: "monthly"
+    commit-message:
+      prefix: "chore(deps)"
     groups:
       npm:
         patterns:
@@ -50,6 +58,8 @@ updates:
     directory: "/backend"
     schedule:
       interval: "monthly"
+    commit-message:
+      prefix: "chore(deps)"
     groups:
       uv:
         patterns:
@@ -59,12 +69,13 @@ updates:
     directory: "/backend"
     schedule:
       interval: "monthly"
+    commit-message:
+      prefix: "chore(deps)"
     groups:
       docker-backend:
         patterns:
           - "*"
     # The uv tag repeats the [tool.uv] required-version floor in pyproject.toml.
-    # A PR that bumps the tag raises that floor too.
   # <<< stack: python
 
   # >>> stack: prod
@@ -72,6 +83,8 @@ updates:
     directory: "/reverse-proxy"
     schedule:
       interval: "monthly"
+    commit-message:
+      prefix: "chore(deps)"
     groups:
       docker-edge:
         patterns:
@@ -88,6 +101,8 @@ updates:
     directory: "/"
     schedule:
       interval: "monthly"
+    commit-message:
+      prefix: "chore(deps)"
     groups:
       docker-compose:
         patterns:
