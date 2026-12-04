@@ -15,8 +15,9 @@
 #   5. Blocks commits with -n, --no-verify or a core.hooksPath override.
 #   6. Blocks an alias from -c or GIT_CONFIG_*, and git config writes of core.hooksPath,
 #      alias.*, remote.*.push or remote.*.mirror.
-#   7. Blocks mutating stash, --autostash on pull or rebase, reset --hard, whole-tree checkout,
-#      restore or clean -f, and worktree remove --force. Single-path discards pass.
+#   7. Blocks mutating stash, --autostash on pull or rebase, reset --hard, whole-tree checkout or
+#      restore, checkout -f, switch -f or --discard-changes, clean -f, and worktree remove --force.
+#      Single-path discards and restore --staged pass.
 #   8. Runs gitleaks git on every other commit, at the top level of the repo of -C, --git-dir,
 #      --work-tree, GIT_DIR, GIT_WORK_TREE, cd, pushd or the payload cwd. A cd inside a subshell
 #      or substitution stays there. cd -, any other cd form or an exported GIT_DIR makes the repo
@@ -356,7 +357,7 @@ has() { # has <regex>
 
 # Blocks a git call that hides or discards work.
 hazard() { # hazard <segment>
-  local force='^(-[A-Za-z]*f[A-Za-z]*|--f(o(r(ce?)?)?)?)$' why=""
+  local force='^(-[A-Za-z]*f[A-Za-z]*|--f(o(r(ce?)?)?)?)$' tree='^(\./?|:/\.?|\*|\./\*|:/\*|-A)$' why="" wide=false
   gitcmd . "$1"
   ((si >= 0)) || return 0
   case "${words[si]}" in
@@ -367,11 +368,17 @@ hazard() { # hazard <segment>
     pull | rebase)
       ! has '^--autos(t[a-z]*)?$' || why='Blocked: --autostash stashes work. Commit first, then pull or rebase.' ;;
     reset) ! has '^--h(a(rd?)?)?$' || why='Blocked: git reset --hard discards work. Commit, then git revert.' ;;
-    checkout | restore | clean)
-      if { [[ "${words[si]}" == clean ]] && has "$force"; } ||
-        { [[ "${words[si]}" != clean ]] && has '^(\.|:/|-A)$'; }; then
-        why='Blocked: a whole-tree discard loses work. Commit, then git revert; single-path discards stay allowed.'
-      fi
+    checkout | restore | clean | switch)
+      case "${words[si]}" in
+        clean) has "$force" && wide=true ;;
+        switch) { has "$force" || has '^--di(s(c(a(r(d(-(c(h(a(n(g(es?)?)?)?)?)?)?)?)?)?)?)?)?$'; } && wide=true ;;
+        checkout) { has "$force" || has "$tree"; } && wide=true ;;
+        # --staged alone only unstages; --worktree or -W with it still discards.
+        restore)
+          has "$tree" && { ! has '^(--st(a(g(ed?)?)?)?|-[A-Za-z]*S[A-Za-z]*)$' ||
+            has '^(--w(o(r(k(t(r(ee?)?)?)?)?)?)?|-[A-Za-z]*W[A-Za-z]*)$'; } && wide=true ;;
+      esac
+      ! $wide || why='Blocked: a whole-tree discard loses work. Commit, then git revert; single-path discards stay allowed.'
       ;;
     worktree)
       [[ "${words[si + 1]:-}" != remove ]] || ! has "$force" ||

@@ -150,6 +150,12 @@ expect 2 "clean -fd" 'git clean -fd'
 expect 2 "clean -xdf" 'git clean -xdf'
 expect 2 "worktree remove -f" 'git worktree remove -f ../x'
 expect 2 "send-pack --force" 'git send-pack --force origin main'
+expect 2 "checkout -f" 'git checkout -f'
+expect 2 "checkout -- ./" 'git checkout -- ./'
+expect 2 "checkout -- quoted *" "git checkout -- '*'"
+expect 2 "switch -f" 'git switch -f main'
+expect 2 "switch --discard-changes" 'git switch --discard-changes main'
+expect 2 "restore --staged --worktree ." 'git restore --staged --worktree .'
 
 # 2. Calls the guard lets through.
 expect 0 "quoted -f in a commit message" 'git commit -m "drop the -f flag"'
@@ -185,6 +191,8 @@ expect 0 "stash show" 'git stash show'
 expect 0 "plain worktree remove" 'git worktree remove ../x'
 expect 0 "clean -n" 'git clean -n'
 expect 0 "checkout -b" 'git checkout -b feature'
+expect 0 "restore --staged ." 'git restore --staged .'
+expect 0 "plain switch" 'git switch main'
 
 # 3. A command without git never reaches jq or gitleaks.
 expect 0 "no git" 'ls -la'
