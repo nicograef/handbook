@@ -189,20 +189,24 @@ if needs_root "ufw"; then
   fi
 fi
 
-section "listening TCP sockets"
+section "listening sockets"
 # Docker-published ports bypass UFW, so EXTRA_UFW_PORTS, not the ufw rules, says what may listen publicly.
 allowed=" 22 "
 for port in $EXTRA_UFW_PORTS; do
   [[ "$port" == */udp || "$allowed" == *" ${port%%/*} "* ]] || allowed+="${port%%/*} "
 done
-ss_flags=(-Htln)
-is_root && ss_flags+=(-p)
-public="$(ss "${ss_flags[@]}" | awk '{
-  addr = $4; port = addr; sub(/.*:/, "", port); sub(/:[^:]*$/, "", addr)
-  gsub(/[][]/, "", addr); sub(/%.*/, "", addr)
-  if (addr ~ /^127\./ || addr == "::1" || addr ~ /^::ffff:127\./) next
-  print port, $4 ($6 == "" ? "" : " " $6)
-}')"
+# public_listeners <ss flags> prints "port address [process]" for each listener off loopback.
+public_listeners() {
+  local -a flags=("$@")
+  is_root && flags+=(-p)
+  ss "${flags[@]}" | awk '{
+    addr = $4; port = addr; sub(/.*:/, "", port); sub(/:[^:]*$/, "", addr)
+    gsub(/[][]/, "", addr); sub(/%.*/, "", addr)
+    if (addr ~ /^127\./ || addr == "::1" || addr ~ /^::ffff:127\./) next
+    print port, $4 ($6 == "" ? "" : " " $6)
+  }'
+}
+public="$(public_listeners -Htln)"
 bad="$(awk -v ok="$allowed" 'index(ok, " " $1 " ") == 0 { print $1 }' <<<"$public" | sort -un | paste -sd ' ')"
 read_ports="$(awk '{ print $1 }' <<<"$public" | sort -un | paste -sd ' ')"
 if [[ -z "$bad" ]]; then
@@ -210,6 +214,10 @@ if [[ -z "$bad" ]]; then
 else
   verdict FAIL "public ports" "expected only${allowed% }, read $read_ports; bind $bad to loopback or close it"
 fi
+[[ -n "$public" ]] && cut -d' ' -f2- <<<"$public" | raw
+# Compose publishes 443/udp for HTTP/3, and ufw never sees Docker's ports, so UDP is judged by eye.
+public="$(public_listeners -Huln)"
+verdict note "public UDP" "read $(awk '{ print $1 }' <<<"$public" | sort -un | paste -sd ' ' | sed 's/^$/none/'); each must be one you run"
 [[ -n "$public" ]] && cut -d' ' -f2- <<<"$public" | raw
 
 section "fail2ban"
