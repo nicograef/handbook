@@ -48,10 +48,6 @@ LANG_ALLOW=(
   "guides/neovim.md"
 )
 
-# History words check_history flags in prose; the rule is "current state only" in claude/global.md.
-# A passive "is used to" describes a purpose, not a past, so the lookbehinds skip it.
-HISTORY_RE='\b(previously|formerly|deprecated|no longer|(?<!is )(?<!are )(?<!be )(?<!been )(?<!being )used to)\b'
-
 # Accepted history-word hits, as "<file>|<word>|<reason>". Every entry names its reason.
 HISTORY_ALLOW=(
   "claude/global.md|previously|the current-state rule names the banned word"
@@ -60,9 +56,8 @@ HISTORY_ALLOW=(
   "plugin/skills/distill/SKILL.md|previously|the skill names the word as residue to cut"
 )
 
-# Prose caps enforced by check_prose; stated in AGENTS.md and claude/global.md.
-PROSE_MAX_WORDS=20
-PROSE_MAX_PARA_LINES=3
+# The prose caps and the history-word scan; check_prose and check_history run it on prose_md.
+CHECK_DOCS=plugin/scripts/check-docs.sh
 
 # Skill description cap enforced by check_skills; stated in .claude/rules/skills.md.
 SKILL_MAX_DESC=250
@@ -602,189 +597,45 @@ check_compose() {
   done < <(tracked 'templates/docker-compose*.yml')
 }
 
-## history: verify Markdown prose holds no history words (previously, formerly, deprecated, no longer, used to)
-check_history() {
-  local file hit lineno word entry allowed
-  while IFS= read -r file; do
-    while IFS= read -r hit; do
-      lineno="${hit%%:*}"
-      word="${hit#*:}"
-      word="${word,,}"
-      allowed=false
-      for entry in "${HISTORY_ALLOW[@]}"; do
-        [[ "$entry" == "$file|$word|"* ]] && allowed=true
-      done
-      [[ "$allowed" == true ]] || log "history word in $file:$lineno: $word"
-    done < <(strip_code < "$file" | grep -noiP "$HISTORY_RE" || true)
-  done < <(prose_md)
+# docs_scan runs CHECK_DOCS once on prose_md into DOCS_HITS; exit 1 means hits, any other code a failure.
+DOCS_HITS=""
+DOCS_SCANNED=false
+docs_scan() {
+  [[ "$DOCS_SCANNED" == true ]] && return
+  DOCS_SCANNED=true
+  local rc=0 files=()
+  mapfile -t files < <(prose_md)
+  if (( ${#files[@]} == 0 )); then
+    log "no Markdown file to scan"
+    return
+  fi
+  DOCS_HITS="$("$CHECK_DOCS" "${files[@]}")" || rc=$?
+  (( rc <= 1 )) || log "$CHECK_DOCS exited $rc"
 }
 
-# prose_scan prints one violation per line for a single Markdown file. Frontmatter, fenced
-# code, HTML comments, table rows, inline code and link URLs are not prose.
-prose_scan() {
-  LC_ALL=C awk -v file="$1" -v maxwords="$PROSE_MAX_WORDS" -v maxpara="$PROSE_MAX_PARA_LINES" '
-    function clean(s,   pre, mid, post) {
-      gsub(/`[^`]*`/, " ", s)
-      gsub(/!\[[^]]*\]\([^)]*\)/, " ", s)
-      while (match(s, /\[[^]]*\]\([^)]*\)/)) {
-        pre = substr(s, 1, RSTART - 1)
-        mid = substr(s, RSTART, RLENGTH)
-        post = substr(s, RSTART + RLENGTH)
-        sub(/\]\([^)]*\)$/, "", mid)
-        sub(/^\[/, "", mid)
-        s = pre mid post
-      }
-      gsub(/<[^ <>]*>/, " ", s)
-      gsub(/[*_]/, "", s)
-      return s
-    }
-
-    # words counts whitespace-separated tokens holding at least one alphanumeric character.
-    function words(s,   n, i, a, c) {
-      n = split(s, a, /[ \t]+/)
-      c = 0
-      for (i = 1; i <= n; i++)
-        if (a[i] ~ /[A-Za-z0-9]/) c++
-      return c
-    }
-
-    # abbrev reports whether the sentence so far ends in a non-terminal abbreviation.
-    function abbrev(s) {
-      return (s ~ /(^|[ (])(e\.g|i\.e|etc|vs|cf|approx|resp|Dr|Mr|Ms|No)\.$/)
-    }
-
-    # sentences splits a joined block into a[1..n]; returns n. A period ends a sentence only
-    # before a space, so `1.26` and `v2.1.197` never split; a digit-before-period guard would
-    # merge a sentence end like "on PostgreSQL 17." into the next sentence.
-    function sentences(s, a,   i, c, cur, n, nxt) {
-      n = 0
-      cur = ""
-      for (i = 1; i <= length(s); i++) {
-        c = substr(s, i, 1)
-        cur = cur c
-        if (c != "." && c != "!" && c != "?") continue
-        nxt = substr(s, i + 1, 1)
-        if (nxt != "" && nxt != " ") continue
-        if (abbrev(cur)) continue
-        a[++n] = cur
-        cur = ""
-      }
-      if (cur ~ /[A-Za-z0-9]/) a[++n] = cur
-      return n
-    }
-
-    function snippet(s,   n, i, a, out) {
-      sub(/^[ \t]+/, "", s)
-      n = split(s, a, /[ \t]+/)
-      out = ""
-      for (i = 1; i <= n && i <= 8; i++) out = (out == "") ? a[i] : out " " a[i]
-      return (n > 8) ? out " ..." : out
-    }
-
-    # flushpara reports a finished paragraph run; run is "para", "quote", or "item" or "qlist"
-    # (a list item, outside or inside a blockquote, never counted).
-    function flushpara() {
-      if (para > maxpara)
-        printf "%s:%d: paragraph of %d lines (cap %d)\n", file, parastart, para, maxpara
-      para = 0
-      run = ""
-    }
-
-    # checkblock reports every over-long sentence in the accumulated block.
-    function checkblock(   n, i, a, w) {
-      if (block ~ /[A-Za-z]/) {
-        n = sentences(block, a)
-        for (i = 1; i <= n; i++) {
-          w = words(a[i])
-          if (w > maxwords)
-            printf "%s:%d: sentence of %d words (cap %d): %s\n", file, blockline, w, maxwords, snippet(a[i])
-        }
-      }
-      block = ""
-    }
-
-    BEGIN { fm = 0; fence = 0; comment = 0; para = 0; run = ""; parastart = 0; block = ""; blockline = 0 }
-
-    { raw = $0 }
-
-    NR == 1 && raw ~ /^---[ \t]*$/ { fm = 1; next }
-    fm { if (raw ~ /^---[ \t]*$/) fm = 0; next }
-
-    raw ~ /^[ \t]*(```|~~~)/ { flushpara(); checkblock(); fence = !fence; next }
-    fence { next }
-
-    # Inline code spans go first: a backticked `<!--` read as a comment opener would mute the
-    # rest of the file. The `@` keeps a code-span-only line non-blank, as it renders, and adds
-    # no word to any sentence count.
-    { gsub(/`[^`]*`/, "@", raw) }
-
-    {
-      if (comment) {
-        if (raw ~ /-->/) { sub(/^.*-->/, "", raw); comment = 0 }
-        else next
-      }
-      gsub(/<!--.*-->/, " ", raw)
-      if (index(raw, "<!--") > 0) {
-        raw = substr(raw, 1, index(raw, "<!--") - 1)
-        comment = 1
-      }
-    }
-
-    raw ~ /^[ \t]*$/ { flushpara(); checkblock(); next }
-    raw ~ /^#{1,6} / { flushpara(); checkblock(); next }
-    raw ~ /^[ \t]*\|/ { flushpara(); checkblock(); next }
-    raw ~ /^[ \t]*(-{3,}|\*{3,}|_{3,})[ \t]*$/ { flushpara(); checkblock(); next }
-
-    {
-      body = raw
-      if (raw ~ /^[ \t]*>/) {
-        type = "quote"
-        sub(/^[ \t]*>[ \t]*/, "", body)
-      } else if (raw ~ /^[ \t]*([-*+]|[0-9]+[.)])[ \t]/) {
-        type = "bullet"
-        sub(/^[ \t]*([-*+]|[0-9]+[.)])[ \t]+/, "", body)
-      } else if (raw ~ /^[ \t]/) {
-        type = "cont"
-      } else {
-        type = "para"
-      }
-
-      text = clean(body)
-
-      # Paragraph runs count rendered lines, so a line left wordless by stripping still
-      # counts. Indented and lazy lines continue the paragraph or list item they follow.
-      inrun = (run == "para" || run == "quote")
-      inlist = (run == "item" || run == "qlist")
-      qlist = (type == "quote" && body ~ /^([-*+]|[0-9]+[.)])[ \t]/)
-      if (qlist || type == "quote" && (body == "" || body ~ /^#{1,6} / || body ~ /^\|/)) {
-        flushpara(); checkblock()
-        if (qlist) run = "qlist"
-      } else if (type == "bullet") {
-        flushpara(); checkblock(); run = "item"
-      } else if (type == "cont" || type == "para" && (inrun || inlist) || type == "quote" && (run == "quote" || run == "qlist")) {
-        if (inrun) para++
-      } else {
-        flushpara(); checkblock(); run = type; parastart = NR; para = 1
-      }
-
-      if (text !~ /[A-Za-z]/) next
-      if (block == "") blockline = NR
-      block = (block == "") ? text : block " " text
-    }
-
-    END { flushpara(); checkblock() }
-  ' "$1"
+## history: verify Markdown prose holds no history words (previously, formerly, deprecated, no longer, used to)
+check_history() {
+  local hit file word entry
+  docs_scan
+  while IFS= read -r hit; do
+    [[ "$hit" =~ ^([^:]+):[0-9]+:\ history\ word\ \"(.*)\"\; ]] || continue
+    file="${BASH_REMATCH[1]}"
+    word="${BASH_REMATCH[2],,}"
+    for entry in "${HISTORY_ALLOW[@]}"; do
+      [[ "$entry" == "$file|$word|"* ]] && continue 2
+    done
+    log "$hit"
+  done <<<"$DOCS_HITS"
 }
 
 ## prose: verify Markdown meets the prose caps (sentence ≤ 20 words, paragraph ≤ 3 lines)
 check_prose() {
-  local file violation
-  while IFS= read -r file; do
-    while IFS= read -r violation; do
-      [[ -z "$violation" ]] && continue
-      log "prose: $violation"
-    done < <(prose_scan "$file")
-  done < <(prose_md)
+  local hit
+  docs_scan
+  while IFS= read -r hit; do
+    [[ -z "$hit" || "$hit" == *': history word "'* ]] && continue
+    log "prose: $hit"
+  done <<<"$DOCS_HITS"
 }
 
 mapfile -t STAGES < <(declare -F | sed -n 's/^declare -f check_//p')
