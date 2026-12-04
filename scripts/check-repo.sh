@@ -382,7 +382,7 @@ server_audit_contract() {
   [[ "$want" == "$got" ]] || log "host-audit.sh audits lingering: $want; setup-server.sh enables it: $got"
 }
 
-## contracts: verify handbook raw URLs name tracked paths, setup-server.sh pins report-health.sh's digest and applies what host-audit.sh expects, install-dotfiles.sh --check passes, the settings enable the plugin and its theme, plugin paths name the marketplace, every hook script path exists, neovim.md installs setup-dev-machine.sh's tool lists, and setup-dev-machine.sh pins CI's gitleaks release
+## contracts: verify the cross-file contracts numbered in check_contracts
 check_contracts() {
   local hit file path table line pinned actual name market entry mpath default theme slug
   local candidate resolved want got
