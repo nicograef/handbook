@@ -36,8 +36,8 @@ Test with Vitest: it runs TypeScript without a build step.
 Every package carries these dev tools and scripts; the Makefile and CI call the scripts by name.
 
 ```bash
-pnpm add -D typescript@~7.0 oxlint oxlint-tsgolint prettier vitest     # writes pnpm-lock.yaml
-npm pkg set scripts.format="prettier --write ." "scripts.format:check=prettier --check ." scripts.lint="oxlint --deny-warnings" scripts.typecheck="tsc -b" scripts.test="vitest run"
+pnpm add -D typescript@~7.0 oxlint oxlint-tsgolint prettier vitest knip     # writes pnpm-lock.yaml
+npm pkg set scripts.format="prettier --write ." "scripts.format:check=prettier --check ." scripts.lint="oxlint --deny-warnings" scripts.typecheck="tsc -b" scripts.test="vitest run" scripts.knip="knip"
 ```
 
 ## React
