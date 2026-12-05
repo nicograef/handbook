@@ -109,7 +109,7 @@ Wave 6 briefs pass each plan by absolute path, since a lane worktree does not co
 | scaffolding 1 | 4 | scaffolding-a | landed |  |
 | scaffolding 2 | 4 | scaffolding-a | landed |  |
 | scaffolding 3 | 4 | scaffolding-a | landed |  |
-| scaffolding 4 | 4 | scaffolding-a | landed | laptop snaps row ok after the pending chromium refresh |
+| scaffolding 4 | 4 | scaffolding-a | landed |  |
 | scaffolding 5 | 4 | scaffolding-a | landed |  |
 | scaffolding 6 | 4 | scaffolding-a | landed |  |
 | scaffolding 7 | 4 | scaffolding-a | landed |  |
