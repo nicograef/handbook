@@ -22,6 +22,7 @@ Scope is the current project and repo. `all` adds every project's memory and eve
 
 1. Verify. Recall and earlier verdicts are claims, not evidence. Check every item at every level against git, PRs, jobs, agents and a fresh check run. A failed claim becomes the verified state.
 2. Critically verify all shells, monitors, agents and workflows. Is any idle, stuck, outdated or slowing the session, and ready to be removed?
+   A finished agent can still hold background shells while ListAgents reads `completed`: `TaskStop` every agent whose work is done. Kill this session's orphaned watchers (`tail -F`, `gh run watch`) too.
 3. Rewrite every state file to the verified state: scratchpad, memory and `MEMORY.md`, plan and PRD files, the lead scratchpad. Open steps go to the plan file, durable facts to memory.
 4. Prune by content, not age: memory, rules, other sessions' scratchpad leftovers, fully ticked plans, shipped PRDs. Also merged or squash-merged branches with their remotes and clean worktrees, with the same `git cherry` check as [lead.md's landing](../implement-plan/lead.md#landing). A memory deletion removes its index line too. A memory entry that states a rule moves to its rule file first. A rule line goes when a check holds it.
 5. Sweep stale worktree entries, dead remote-tracking refs and this session's finished jobs.
