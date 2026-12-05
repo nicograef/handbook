@@ -66,3 +66,15 @@ The script keeps the Neovim plugins at the lockfile; [Update plugins](neovim.md#
 docker run --rm hello-world | grep Hello             # → Hello from Docker!
 ```
 
+## Troubleshooting
+
+**`403 Forbidden` from golang.org or storage.googleapis.com on Go tools.** Google refuses some providers' IPv6 ranges, OVHcloud's among them. The snap's Go resolves on its own and ignores `/etc/gai.conf`, so pin both hosts to IPv4 and rerun the script:
+
+```bash
+printf '%s\tgolang.org\n%s\tstorage.googleapis.com\n' \
+  "$(getent ahostsv4 golang.org | awk 'NR==1{print $1}')" \
+  "$(getent ahostsv4 storage.googleapis.com | awk 'NR==1{print $1}')" | sudo tee -a /etc/hosts
+```
+
+A host whose `/etc/hosts` cloud-init manages (`manage_etc_hosts`) takes the pins in its cloud-init code instead.
+
