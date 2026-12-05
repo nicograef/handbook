@@ -2,6 +2,7 @@
 # host-audit.sh – read-only audit of the state setup-server.sh leaves on a host
 #
 # Usage (on the server, from its handbook clone; it expects the Configuration setup-server.sh recorded in /etc/handbook-host.env):
+# A host that cloud-init or other infrastructure code built has no such record; audit it against that code.
 #   git -C ~/r/handbook pull --ff-only && sudo ~/r/handbook/scripts/host-audit.sh | tee "audit-$(hostname)-$(date +%F).txt"
 #   sudo EXTRA_UFW_PORTS= ~/r/handbook/scripts/host-audit.sh   # a passed value overrides the recorded one
 #

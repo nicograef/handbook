@@ -13,6 +13,7 @@
 # Pass a value only to change it; the run records the new value.
 # Narrowing EXTRA_UFW_PORTS or setting INSTALL_DOCKER=false on a set-up host is manual; the audit's FAIL line names the command.
 # Every run writes HOST_ROLE to /etc/handbook-role; a dev or agent server declares itself with HOST_ROLE=dev.
+# A host that cloud-init or other infrastructure code built is not a set-up host: change it through that code.
 # The rerun upgrades every package and restarts ssh and an upgraded Docker: run it in a maintenance window.
 #   git -C ~/r/handbook pull --ff-only && cd ~/r/handbook
 #   sudo scripts/setup-server.sh

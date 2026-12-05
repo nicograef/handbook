@@ -89,6 +89,9 @@ Project repos clone with the read-only deploy keys of [deploy.md](deploy.md#firs
 
 The script reruns on a set-up host as step 1 of the [maintenance checklist](maintenance.md#four-weekly-checklist).
 
+A host that cloud-init or other infrastructure code built takes neither this script nor `host-audit.sh`; its changes go through that code.
+Its dev toolchain still takes [setup-dev-machine.sh](dev-machine.md) once its `/etc/handbook-role` says `dev`.
+
 ## Verify
 
 [`scripts/host-audit.sh`](../scripts/host-audit.sh) reads every setting `setup-server.sh` applies, and changes nothing.
