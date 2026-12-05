@@ -39,7 +39,7 @@ Record the harness message verbatim in the handoff. Match it by kind, not by wor
 One protocol for a run branch and a programme lane alike.
 
 1. Pin the base, dry-run with `git merge-tree --write-tree`, and rebase the branch onto the pin. It signals a conflict by exit 1, not by its output.
-2. Re-gate. A rebase that brings a critical change needs the full gate; any other runs the lint stage. Where the repository runs CI on branch pushes, push the rebased branch and land the commit CI passed. That run replaces the local re-gate.
+2. Re-gate. A rebase that brings a critical change needs the full gate; any other runs the lint stage. Where the repository runs CI on branch pushes, push the rebased branch and land the commit CI passed. A branch pushed before the rebase pushes under a new name. That run replaces the local re-gate.
 3. Apply the review's confirmed findings.
 4. Push `<branch>:<base>` from the branch's worktree, then SendMessage `landed` to each live peer. The main checkout follows with `pull --ff-only` when no peer shares it.
 5. A rejected push means the base moved: re-pin, rebase, re-gate, retry once, then stop.
@@ -47,7 +47,7 @@ One protocol for a run branch and a programme lane alike.
 
 ## Git hazards
 
-`git-guard.sh` blocks force-push, `--no-verify`, mutating `stash`, `reset --hard`, `checkout -f`, `clean -f` and `worktree remove --force`. It sees through `-C`, global options, flag clusters and abbreviations, not aliases, scripts or interpreters. A checkout or restore passes only on plain paths below the cwd. A commit passes only in the cwd, as `git -C <path>`, or after a leading `cd <path> &&`. Its message names the alternative. [claude/settings.json](../../../claude/settings.json) denies the plain spelling of force-push, `push --no-verify` and `reset --hard`. It also denies `checkout -- .`, `restore .`, `clean -fd`, mutating `stash` and the rows below. `git -C`, reordered flags and other spellings pass those rules, so use the alternative in any spelling:
+`git-guard.sh` blocks force-push, skipped hooks, discarding uncommitted work and hook or autostash overrides. Its header lists every form; its message names the alternative. A checkout or restore passes only on plain paths below the cwd. A commit passes where the guard can place it: the cwd, a literal `git -C <path>`, or literal `cd` steps earlier in its `&&` chain. [claude/settings.json](../../../claude/settings.json) denies the plain spelling of force-push, `push --no-verify` and `reset --hard`. It also denies `checkout -- .`, `restore .`, `clean -fd`, mutating `stash` and the rows below. `git -C`, reordered flags and other spellings pass those rules, so use the alternative in any spelling:
 
 | Denied | Use instead |
 | --- | --- |
