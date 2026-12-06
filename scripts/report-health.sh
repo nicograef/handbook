@@ -10,7 +10,8 @@
 #   1. Reads HEALTH_PING_URL from /etc/default/report-health (env is the fallback).
 #   2. Runs the built-in checks: reboot (no /var/run/reboot-required older than
 #      REBOOT_GRACE_DAYS), upgrades (the latest unattended-upgrades run logged no
-#      error) and oom (the journal records no OOM kill within OOM_WINDOW).
+#      error) and oom (the kernel logged no OOM kill within OOM_WINDOW, beyond
+#      kills at a limit set below a user manager).
 #   3. Runs the drop-ins in /etc/report-health.d/: each executable regular file
 #      named ^[a-z0-9-]+$, in name order, under `timeout 30`. A non-zero exit or
 #      a timeout fails it; its first stdout line is the reason. No directory, no drop-ins.
@@ -102,21 +103,26 @@ check_upgrades() {
 
 # An OOM kill leaves no failed unit, yet may have taken every session: guides/maintenance.md#after-an-oom-kill.
 # The cgroup counters carry no timestamps, so a bounded journal window is the only reading that dates a kill.
-# Counted, not `grep -q`: a quiet grep exits early, journalctl dies of SIGPIPE and pipefail hides every hit.
-# `|| true` absorbs grep -c's exit 1 on zero matches.
+# The kernel logs one `oom-kill:` line per kill, readable by root; systemd repeats a kill for every unit above it.
+# A kill at a limit below a user manager (oom_memcg) is a job's own cap at work: the manager and every session survive it.
 check_oom() {
   if ! command -v journalctl >/dev/null 2>&1; then
     reason="no journalctl"
     return 0
   fi
-  local oom_hits
-  oom_hits="$(journalctl --since "$OOM_WINDOW" --no-pager --quiet 2>/dev/null \
-    | grep -cE 'killed by the OOM killer|Out of memory: Killed process|oom-kill:' || true)"
-  if [[ "${oom_hits:-0}" -gt 0 ]]; then
-    reason="the journal records $oom_hits OOM-kill line(s) within '$OOM_WINDOW'"
+  local kills total contained
+  # `|| true` absorbs grep's exit 1 on zero matches.
+  kills="$(journalctl -k --since "$OOM_WINDOW" --no-pager --quiet 2>/dev/null | grep -F 'oom-kill:' || true)"
+  total="$(grep -c . <<<"$kills" || true)"
+  contained="$(grep -cE 'oom_memcg=/user\.slice/user-[0-9]+\.slice/user@[0-9]+\.service/' <<<"$kills" || true)"
+  if (( total > contained )); then
+    reason="the kernel logged $((total - contained)) OOM kill(s) within '$OOM_WINDOW'"
     return 1
   fi
-  reason="the journal records no OOM kill within '$OOM_WINDOW'"
+  reason="the kernel logged no OOM kill within '$OOM_WINDOW'"
+  if (( contained > 0 )); then
+    reason+=", $contained at a limit below a user manager"
+  fi
 }
 
 failed=0

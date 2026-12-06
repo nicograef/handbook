@@ -15,9 +15,10 @@ OUT="$FIX/stdout"
 ERR="$FIX/stderr"
 URL="https://example.com/heartbeat-secret"
 
+# Only the kernel's lines (-k) are the journal fixture; every other unit's lines stay out.
 cat > "$FIX/bin/journalctl" <<EOF
 #!/usr/bin/env bash
-cat "$JOURNAL" 2>/dev/null || true
+if [[ " \$* " == *" -k "* ]]; then cat "$JOURNAL" 2>/dev/null || true; fi
 EOF
 cat > "$FIX/bin/curl" <<EOF
 #!/usr/bin/env bash
@@ -101,10 +102,22 @@ echo "2026-01-02 06:00:00,000 INFO Starting unattended upgrades script" >> "$UNA
 run
 expect_ping "error in an earlier upgrades run only"
 
-echo "kernel: Out of memory: Killed process 1234 (node)" > "$JOURNAL"
+kill_line() { # kill_line <constraint> <oom_memcg or global_oom>: the kernel's summary line of one OOM kill
+  echo "kernel: oom-kill:constraint=$1,nodemask=(null),cpuset=/,mems_allowed=0,$2,task_memcg=/user.slice/user-1000.slice/user@1000.service/app.slice/tmux-spawn-1.scope,task=node,pid=1234,uid=1000"
+}
+
+kill_line CONSTRAINT_NONE global_oom > "$JOURNAL"
 run
-expect_fail_ping "OOM kill in the journal" "UNHEALTHY: oom:"
-expect_log "OOM kill in the journal" "UNHEALTHY: oom:"
+expect_fail_ping "host-wide OOM kill" "UNHEALTHY: oom:"
+expect_log "host-wide OOM kill" "UNHEALTHY: oom:"
+
+kill_line CONSTRAINT_MEMCG oom_memcg=/user.slice/user-1000.slice/user@1000.service > "$JOURNAL"
+run
+expect_fail_ping "OOM kill at the user manager's limit" "UNHEALTHY: oom:"
+
+kill_line CONSTRAINT_MEMCG oom_memcg=/user.slice/user-1000.slice/user@1000.service/jobs.slice/run-p1.scope > "$JOURNAL"
+run
+expect_ping "OOM kill at a job's own limit below the user manager"
 : > "$JOURNAL"
 
 DEFAULTS_FILE="$FIX/absent" run
