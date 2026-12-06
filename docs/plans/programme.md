@@ -7,9 +7,9 @@ The sibling-repository plans are local files under `docs/plans/repos/` and run a
 
 | Wave | Lanes, in parallel | Starts when |
 | --- | --- | --- |
-| 2 | `orchestration` (1-9), `skills` (1-6) | running |
+| 2 | `orchestration` (1-9), `skills` (1-6) | landed |
 | 3 | `harness` (1-10), `ops` (1-13) | landed |
-| 4 | `code-gates` (1-12), `scaffolding-a` (scaffolding 1-7) | running |
+| 4 | `code-gates` (1-12), `scaffolding-a` (scaffolding 1-7) | landed |
 | 5 | `scaffolding-b` (scaffolding 8-15) | landed |
 | 4b | `ci-scope` (ci-scope 1-2) | landed |
 | 6 | one lane per sibling repository, in its own repository | a repository phase starts once every handbook phase it names has landed |
@@ -105,7 +105,7 @@ Wave 6 briefs pass each plan by absolute path, since a lane worktree does not co
 | code-gates 9 | 4 | code-gates | landed |  |
 | code-gates 10 | 4 | code-gates | landed |  |
 | code-gates 11 | 4 | code-gates | landed |  |
-| code-gates 12 | 4 | code-gates | waiting | lead resumes the lane 24 h after phase 1's `uv lock` |
+| code-gates 12 | 4 | code-gates | landed | replay 2026-12-06: `uv sync --locked` exits 0, `exclude-newer` stays |
 | scaffolding 1 | 4 | scaffolding-a | landed |  |
 | scaffolding 2 | 4 | scaffolding-a | landed |  |
 | scaffolding 3 | 4 | scaffolding-a | landed |  |
