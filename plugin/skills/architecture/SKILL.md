@@ -7,15 +7,12 @@ description: "Reviews and improves a codebase's architecture through parallel ex
 
 - Use workflows.
 - Sweep the codebase and separate it into areas/modules to work at in parallel.
-- Run a multi-expert review on code architecture considering clean code, modularity, readability
+- Run a multi-expert review on code architecture through these lenses
   - Clean Architecture: layer boundaries, domain code free of framework and infrastructure types
   - Cross-layer consistency: shapes, nullability, validation and enums agree from frontend to database
-  - Clean Code
   - Modularity, Cohesion and Coupling
   - KISS, YAGNI, Overengineering and Simplifications
   - Testability and test cost: suite time per module, duplicate and fan-out tests, own-module mocks, tests above the cheapest failing level
-  - Readability and Understandability
-  - SOLID Principles
   - Outdated, unused or deprecated fields, interfaces, functions, ...
   - Unification, best practices and consistency
 - Reviewers apply these decision tests:
