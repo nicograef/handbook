@@ -15,6 +15,7 @@ A peer on another host appears in ListAgents only while Remote Control is connec
 - Act only on your own branch. Ask before touching a peer's branch or worktree.
 - Stage paths by name while a peer shares the checkout. `git add -A` sweeps their half-written file into your commit.
 - Send a conflict in a file a peer owns to that peer; do not resolve it.
+- Where the repo has a landing queue, every session lands through it. A push beside it makes queued landings re-check.
 
 ## Steps
 
