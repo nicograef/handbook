@@ -30,28 +30,29 @@ The owner ruled on the four forks on 2026-12-11. Each ruling's record is the edi
 
 - `claude/` and `plugin/` are live: a broken edit breaks every session on this machine. `make check` runs before the commit.
 - A running session keeps the skill text it loaded at start. The new text applies from the next session.
-- **Owner item, in no phase.** `claude/settings.json`, the `autoMode.environment` text, still says "In Nico's own repositories (github.com/nicograef) that includes main". The foreign-push ruling makes that narrower than `claude/global.md`. It is a permission setting, so the owner widens it or says to.
 
 ## Phase 1: The global file states the three rulings
 
 **Depends on**: none
 
-**Files**: `claude/global.md`
+**Files**: `claude/global.md`, `claude/settings.json`
 
 ### What to build
 
-Four sentences change; nothing else in the file moves.
+Four sentences change in the global file; nothing else in it moves. One clause changes in the settings file.
 
 - § Repo conventions, the commit bullet: its last sentence splits in two, because the prose check does not split at semicolons. It becomes "In my repositories, and those of an organisation I belong to, that includes `main`. Elsewhere land work as the repository's history and instructions show."
 - § Working rules, the outbound bullet: its last sentence becomes "Commits, pushes and PR work in any repository I can push to, and peer messages, are exempt."
 - § Communication, the lead paragraph: "Short sentences, one claim each, and short paragraphs; files keep sentences ≤ 20 words" becomes "Plain sentences and short paragraphs. Files keep sentences ≤ 20 words". The rest of that sentence stays.
 - § Models and subagents, the irreversible-work bullet: the list becomes "(spend, publish, production migration)".
+- `claude/settings.json`, the `autoMode.environment` text: "In Nico's own repositories (github.com/nicograef)" becomes "In Nico's repositories (github.com/nicograef and the GYVA-AI organisation)". The owner ruled this on 2026-12-11.
 
 ### Acceptance criteria
 
 - [ ] `grep -c 'organisation I belong to' claude/global.md` prints 1 and `grep -c 'any repository I can push to' claude/global.md` prints 1.
 - [ ] `grep -c 'one claim each' claude/global.md` prints 0 and `grep -c '≤ 20 words and paragraphs ≤ 3 lines' claude/global.md` prints 1.
 - [ ] `grep -c 'overwrite' claude/global.md` prints 0.
+- [ ] `grep -c 'github.com/nicograef and the GYVA-AI organisation' claude/settings.json` prints 1.
 - [ ] `git diff -U0 -- claude/global.md | grep -c '^-[^-]'` prints 4.
 - [ ] `make check-repo` exits 0.
 
