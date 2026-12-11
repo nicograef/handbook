@@ -75,3 +75,15 @@ if [[ "$(cat "$REPO/$stamp" 2>/dev/null)" == "$HEAD_SHA" ]]; then
 else
   fail "check on a clean tree: no stamp for HEAD"
 fi
+
+# A red area check fails `make check` and leaves no stamp.
+rm -f "$REPO/$stamp"
+printf '#!/bin/sh\necho missing\n' > "$REPO/scripts/changed-areas.sh"
+git -C "$REPO" commit -q -am "an area with no check target"
+if make -s -C "$REPO" check >/dev/null 2>&1; then
+  fail "check with a red area: exited zero"
+elif [[ -e "$REPO/$stamp" ]]; then
+  fail "check with a red area: stamped HEAD"
+else
+  log "check with a red area fails and stamps nothing"
+fi
