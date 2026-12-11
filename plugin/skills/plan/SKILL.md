@@ -10,8 +10,8 @@ Arguments: `$ARGUMENTS`. The output is a file, never code. `/nico:plan <task or 
 
 ## What implement-plan relies on
 
-- The plan keeps the [skeleton](#plan-skeleton). implement-plan parses `## Phase`, `**Depends on**` and `- [ ]` lines.
-- Paths go in each phase's Context and What to build. The concurrency test compares them pairwise.
+- The plan keeps the [skeleton](#plan-skeleton). implement-plan parses `## Phase`, `**Depends on**`, `**Files**` and `- [ ]` lines; `check-plan.sh` holds them.
+- Every path a phase touches goes in its `**Files**` line. The concurrency test compares those lines pairwise.
 - Phases meant to run in parallel touch disjoint files. Choke files stay in one phase; implement-plan's [concurrency test](../implement-plan/SKILL.md#concurrency-test) lists them.
 - A refactor that fans across the tree runs expand, migrate, contract. Expand adds the new form beside the old.
   Migrate phases are batched per package, parallel on disjoint files. Contract removes the old form and depends on every migrate phase.
@@ -52,7 +52,8 @@ Arguments: `$ARGUMENTS`. The output is a file, never code. `/nico:plan <task or 
 
 **Depends on**: <phase numbers, or "none">
 
-### Context                  (`path — symbol()` — why relevant)
+**Files**: <every path the phase touches, or "none">
+
 ### What to build            (end-to-end behaviour of the slice)
 ### Acceptance criteria
 - [ ] …

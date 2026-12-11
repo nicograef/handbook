@@ -32,7 +32,7 @@ With two or more plan paths, follow [programme.md](programme.md) instead. Open [
 9. Tick a phase's criteria in one commit when it closes, only what a tool result proves. An existing test, lint, typecheck or command output counts.
 10. Fold each lane into `plan/<slug>` in phase order: rebase onto the run tip, `merge --ff-only`, re-verify.
 11. Land as [lead.md](lead.md#landing) says. A header decision no landed check holds moves to a line in the project's instruction file first. `git rm` the plan only when every criterion is ticked.
-12. Report phases complete and blocked, criteria ticked, commits landed, dropped agents and the plan file's fate.
+12. Report phases complete and blocked, criteria ticked, commits landed, dropped agents and the plan file's fate. List every `Ruling:` line in the run's commits.
 
 ## Resume
 
@@ -45,7 +45,7 @@ With two or more plan paths, follow [programme.md](programme.md) instead. Open [
 Two phases run concurrently only if all hold:
 
 - Neither `**Depends on**` line names the other.
-- The paths in their Context and What to build sections are disjoint.
+- The paths in their `**Files**` lines are disjoint.
 - Every symbol either names already resolves at the pinned base.
 - Neither writes a choke file: the plan, a README or other index, the glossary, decision lists, lockfiles, manifests, migration sequences.
 - The gate survives two concurrent runs: separate database names, ports and temp paths.
@@ -63,7 +63,7 @@ Forced: update the scratchpad, report, hand back.
 
 Judgment:
 
-- An ambiguous criterion with one surviving reading: implement it and say so in the commit body. Otherwise ask.
+- An ambiguous criterion with one surviving reading: implement it and add `Ruling: <reading taken> — <cost if wrong>` to the commit body. Otherwise ask.
 - A command missing from the allowlist: use an allowlisted equivalent, or stop and name the exact command.
 
 ## Workers

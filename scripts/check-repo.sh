@@ -779,6 +779,17 @@ check_prose() {
   done <<<"$DOCS_HITS"
 }
 
+## plans: verify every docs/plans/plan-*.md keeps the skeleton the implement-plan skill parses
+check_plans() {
+  local -a plans=()
+  local hit
+  mapfile -t plans < <(tracked 'docs/plans/plan-*.md')
+  (( ${#plans[@]} )) || return 0
+  while IFS= read -r hit; do
+    [[ -n "$hit" ]] && log "plan: $hit"
+  done < <(plugin/scripts/check-plan.sh "${plans[@]}" || true)
+}
+
 mapfile -t STAGES < <(declare -F | sed -n 's/^declare -f check_//p')
 
 if [[ "$STAGE" == all ]]; then
