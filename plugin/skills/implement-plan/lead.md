@@ -41,7 +41,7 @@ Record the harness message verbatim in the handoff. Match it by kind, not by wor
 One protocol for a run branch and a programme lane alike.
 
 1. Pin the base, dry-run with `git merge-tree --write-tree`, and rebase the branch onto the pin. It signals a conflict by exit 1, not by its output.
-2. Re-gate. A rebase that brings a critical change needs the full gate; any other runs the lint stage. Where the repository runs CI on branch pushes, push the rebased branch and land the commit CI passed. A branch pushed before the rebase pushes under a new name. That run replaces the local re-gate.
+2. Re-gate. A rebase that brings a critical change needs the full gate; any other runs the lint stage. Where the repository runs CI on branch pushes, push the rebased branch and land the commit CI passed. A branch pushed before the rebase pushes under a new name. That run replaces the local re-gate. A programme lane's range passes `check-plan.sh --ticks <pin>`.
 3. Apply the review's confirmed findings.
 4. Push `<branch>:<base>` from the branch's worktree, then SendMessage `landed` to each live peer. The main checkout follows with `pull --ff-only` when no peer shares it.
 5. A rejected push means the base moved: re-pin, rebase, re-gate, retry once, then stop.

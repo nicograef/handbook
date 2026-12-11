@@ -124,7 +124,7 @@ A web app on a fresh server chains Fresh server, Deploy (which schedules the bac
 | [scripts/check-repo.sh](scripts/check-repo.sh)                           | Repo self-check; `make check-repo`; `make check` adds the changed areas' fixture tests, `make check-all` every test                  |
 | [scripts/areas](scripts/areas) | The handbook's path map: which fixture tests `make check` and CI run for a change |
 | [plugin/scripts/check-docs.sh](plugin/scripts/check-docs.sh)             | Prose caps and history-word scan for Markdown paths; `check-repo.sh` calls it                                                      |
-| [plugin/scripts/check-plan.sh](plugin/scripts/check-plan.sh) | Plan skeleton check for `docs/plans` files; `check-repo.sh` calls it |
+| [plugin/scripts/check-plan.sh](plugin/scripts/check-plan.sh) | Plan skeleton check for `docs/plans` files; `check-repo.sh` calls it. `--ticks <base>` holds a programme lane's range to its own box ticks |
 | [scripts/test-changed-areas.sh](scripts/test-changed-areas.sh) | Fixture test for `changed-areas.sh` and the `areas` template |
 | [scripts/test-check-docs.sh](scripts/test-check-docs.sh)                 | Fixture test for `check-docs.sh`                                                                                                   |
 | [scripts/test-check-plan.sh](scripts/test-check-plan.sh) | Fixture test for `check-plan.sh` |

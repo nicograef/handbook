@@ -47,7 +47,7 @@ Two phases run concurrently only if all hold:
 - Neither `**Depends on**` line names the other.
 - The paths in their `**Files**` lines are disjoint.
 - Every symbol either names already resolves at the pinned base.
-- Neither writes a choke file: the plan, a README or other index, the glossary, decision lists, lockfiles, manifests, migration sequences.
+- Neither writes a choke file: a README or other index, the glossary, decision lists, lockfiles, manifests, migration sequences. The plan is one too, except a programme lane's own ticks.
 - The gate survives two concurrent runs: separate database names, ports and temp paths.
 
 ## Stops

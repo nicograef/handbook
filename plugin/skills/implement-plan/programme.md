@@ -22,7 +22,7 @@ Two or more plans run as one programme. The orchestrator plans, dispatches, revi
 8. Review each lane report as [lead.md](lead.md#dispatch-and-review) says.
 9. Land in wave order, smallest surface first, as [lead.md](lead.md#landing) says. The gate runs detached, against the lane's store.
 10. A rebase bringing a lower migration number re-initialises the lane's store.
-11. The landing commit flips the lane's Status rows with sha and migrations, and ticks the criteria the reviewed report proves.
+11. The landing commit ticks the lane's own criteria, with evidence in its body. The lead flips only Status rows, with sha and migrations.
 12. A lane waiting for another starts from the new base with its own brief.
 13. After each wave, remove every lane's worktree, branch and store, then run `prog compact`. Remove the wave directory once its report is committed. After the last wave, delete the job; the landing commit `git rm`s `docs/plans/programme.md`.
 
@@ -33,7 +33,7 @@ Two or more plans run as one programme. The orchestrator plans, dispatches, revi
 - Every command runs in the lane worktree. One without the lane's ports and env reaches the main checkout's store.
 - No paid provider call unless the brief names the spend row. A needed paid run goes to the owner with its list-price projection.
 - Jobs over a few minutes run as `systemd-run --user` units, logged under the wave directory.
-- The plan file stays untouched; the report carries each criterion with its evidence. An existing gate, test or command output is evidence.
+- The plan file takes only the lane's own ticks, in its landing commit. The report carries each criterion with its evidence. An existing gate, test or command output is evidence.
 - A change in another lane's file goes in its own `<phase>: needs <file>` commit.
 - No rebase, merge, landing, push, questions to the user, unnamed subagents or repository-settings writes. The lead runs a settings write after landing.
 
