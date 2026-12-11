@@ -23,13 +23,13 @@ Record the harness message verbatim in the handoff. Match it by kind, not by wor
 
 - In a plan run, cap writers at 4. A lane has one writer and one worktree, with its own install and fold; no sub-writers or scratch clones. Read-only scouts and reviewers run at the runtime's cap.
 - Read-only fan-out is welcome: split independent scouting and review across several workflows instead of queueing it in one. Writers stay capped.
-- Set a tier per phase before dispatch. Redoable work gets the gate plus one batched review. Paid or slow reruns get one probe first. Prototype or local-tool work skips review agents, security review and the upkeep job. A look at the running result and any fast gate replace them.
+- Set a tier per phase before dispatch. Redoable work gets the gate plus one batched review. Paid or slow reruns get one probe first. A second agent challenges a paid run's preflight. Prototype or local-tool work skips review agents, security review and the upkeep job. A look at the running result and any fast gate replace them.
 - Irreversible work follows the [global irreversible-work rule](../../../claude/global.md#models-and-subagents).
 - Per criterion, run the one targeted check the plan names. The full gate runs only after a critical change; other changes run the project's lint stage.
 - A critical path is one the project's instruction file names, else any executable code, build, CI or settings file.
 - A gate reruns only after a fold, rebase or unseen edit. Gate agents run at low effort.
 - Gates take no shared lock. Only a step that shares a host resource runs under one: Docker images, ports, a database.
-- Review a finished phase or lane once, over its whole diff. Auth, input handling, shell, SQL or dependency manifests add `/security-review`.
+- Review a finished phase or lane once, over its whole diff. The reviewer reruns the evidence the report claims and tests cases of its own choosing. Auth, input handling, shell, SQL or dependency manifests add `/security-review`.
 - The phase reviewer gets the plan path. It reports criteria missing, partial or built wrong, and unrequested behaviour, apart from code-quality findings.
   It lists each new test against the [global test rule](../../../claude/global.md#tests); a missing test is a finding only under that rule.
 - A defect goes back to the owning agent via SendMessage, with one re-review per fix round.

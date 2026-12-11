@@ -20,7 +20,7 @@ Two or more plans run as one programme. The orchestrator plans, dispatches, revi
 6. Write `common.md` and one `<lane>/brief.md` per lane under `../<repo>-wt/w<wave>/`. Lane logs live there; a lane's report is its final message.
 7. Arm the [lead job](lead.md#upkeep). Spawn one `general-purpose` agent per lane on `opus` in one message. Its prompt names the two brief paths only.
 8. Review each lane report as [lead.md](lead.md#dispatch-and-review) says.
-9. Land in wave order, smallest surface first, as [lead.md](lead.md#landing) says. The gate runs detached, against the lane's store.
+9. Land in wave order, smallest surface first, as [lead.md](lead.md#landing) says. The gate runs detached, against the lane's store, so it survives a usage limit. Where the repo has a landing queue, the reviewer enqueues the lane and ends its turn. The queue's log holds the outcome.
 10. A rebase bringing a lower migration number re-initialises the lane's store.
 11. The landing commit ticks the lane's own criteria, with evidence in its body. The lead flips only Status rows, with sha and migrations.
 12. A lane waiting for another starts from the new base with its own brief.
@@ -32,7 +32,7 @@ Two or more plans run as one programme. The orchestrator plans, dispatches, revi
 
 - Every command runs in the lane worktree. One without the lane's ports and env reaches the main checkout's store.
 - No paid provider call unless the brief names the spend row. A needed paid run goes to the owner with its list-price projection.
-- Jobs over a few minutes run as `systemd-run --user` units, logged under the wave directory.
+- Jobs over a few minutes run as `systemd-run --user` units, logged under the wave directory. Each step logs a `date -u` start and end line.
 - The plan file takes only the lane's own ticks, in its landing commit. The report carries each criterion with its evidence. An existing gate, test or command output is evidence.
 - A change in another lane's file goes in its own `<phase>: needs <file>` commit.
 - No rebase, merge, landing, push, questions to the user, unnamed subagents or repository-settings writes. The lead runs a settings write after landing.
