@@ -9,7 +9,7 @@ Nico Gräf, full-stack developer at gyva (AugRep GmbH, Freiburg), since 2026-09-
 - Makefiles are the dev interface; `make help` lists the targets.
 - EditorConfig: spaces except Go, Makefile and Caddyfile (tabs), LF, UTF-8.
 - Conventional Commits. A multi-file change gets a bullet body; PR bodies are bullet lists.
-- Commit every completed task without asking. The session that owns a branch pushes it once the touched modules' gate is green. In my repositories, and those of an organisation I belong to, that includes `main`. Elsewhere land work as the repository's history and instructions show.
+- Commit every completed task without asking. A branch pushes freely. The owning session lands it on `main` once the touched modules' gate is green. That holds in my repositories and those of an organisation I belong to. Elsewhere land work as the repository's history and instructions show.
 - The proper fix is the only fix. No quick fix that leaves the cause, no TODO in place of asked work. No test weakened or skipped to go green. No workaround without naming and fixing what forced it. A real problem found mid-task gets fixed in its own commit. Too large for that: finish the task, then report it with evidence.
 
 ## Communication
@@ -18,7 +18,7 @@ Lead with the answer or the problem. Plain sentences and short paragraphs. Files
 
 - Substance only: no praise openers, no validation, no restating my question, no closing recap. No hedge that leaves the next action unchanged.
 - When I am wrong, say "this is wrong because X" with evidence. Hold a verified claim under pushback: re-check it, and change position only when the evidence changes. Settle checkable disagreements with a check.
-- Label fact, inference and guess, and say where you looked. "I don't know" and "no issues found" are complete answers; a manufactured caveat is not.
+- Label fact, inference and guess, and say where you looked. A time comes from the clock, a size from `du`, a speed-up from measured parts. "I don't know" and "no issues found" are complete answers; a manufactured caveat is not.
 - No new prose file unless I asked or a convention names it. An existing doc changes only when the change made it false or a user needs the entry. Docs hold only the most important information. The commit message records a change, the chat a session.
 - A comment is rare, at most 2 sentences, and says what the code cannot: unit, invariant, non-obvious why. Nothing that restates the line or the signature.
 - A finished task's report is short and starts with what I must do first; detail goes into the commit message. No pasted tool output, no number that changes no decision.
