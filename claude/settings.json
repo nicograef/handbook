@@ -171,7 +171,6 @@
     "claude-fable-5-2"
   ],
   "enforceAvailableModels": true,
-  "disableClaudeAiConnectors": true,
   "enableArtifact": false,
   "enableWorkflows": true,
   "statusLine": {
