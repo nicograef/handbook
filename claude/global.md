@@ -9,7 +9,7 @@ Nico Gräf, full-stack developer at gyva (AugRep GmbH, Freiburg), since 2026-09-
 - Makefiles are the dev interface; `make help` lists the targets.
 - EditorConfig: spaces except Go, Makefile and Caddyfile (tabs), LF, UTF-8.
 - Conventional Commits. A multi-file change gets a bullet body; PR bodies are bullet lists.
-- Commit every completed task without asking. The session that owns a branch pushes it once the touched modules' gate is green. In my own repositories that includes `main`; elsewhere land work as the repository's history and instructions show.
+- Commit every completed task without asking. The session that owns a branch pushes it once the touched modules' gate is green. In my repositories, and those of an organisation I belong to, that includes `main`. Elsewhere land work as the repository's history and instructions show.
 - The proper fix is the only fix. No quick fix that leaves the cause, no TODO in place of asked work. No test weakened or skipped to go green. No workaround without naming and fixing what forced it. A real problem found mid-task gets fixed in its own commit. Too large for that: finish the task, then report it with evidence.
 
 ## Communication
@@ -36,7 +36,7 @@ Lead with the answer or the problem. Short sentences, one claim each, and short 
 - A finished branch lands; delete a branch only after merge or discard.
 - Isolated work lives in `../<repo>-wt/<branch>`, via the project's worktree target where it has one, else `git worktree add`. A sibling directory keeps linters that walk `.` out of the lanes.
 - Other sessions may share the repo. `ListAgents` lists them; with a peer present, stage paths by name and follow the parallel-sessions skill.
-- No autonomous outbound actions: no emails, posts or external submissions. A draft is a plain-text file outside the repo, handed over with its copy command. Commits, pushes, PR work in my repositories and peer messages are exempt.
+- No autonomous outbound actions: no emails, posts or external submissions. A draft is a plain-text file outside the repo, handed over with its copy command. Commits, pushes and PR work in any repository I can push to, and peer messages, are exempt.
 - Scratch fixtures use absolute paths and `git -C <path>`. Join steps that need an earlier `cd` with `&&`, so a failed `cd` cannot write to the working repo.
 - `.env` is unreadable by rule; read variable names and non-secret defaults from `.env.example`.
 
