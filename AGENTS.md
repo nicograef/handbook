@@ -12,4 +12,4 @@ Rules for maintaining this repo. Setting up a machine, project or server starts 
 - `claude/` and `plugin/` are live: `~/.claude` links into them and the plugin loads from this checkout. A broken edit breaks every session on this machine. `.claude/` holds the repo rules and Stop hook.
 - `scripts/install-dotfiles.sh --check` lists every link `install.sh` creates in `$HOME`.
 - The broad `Bash(<cmd>:*)` allows in `claude/settings.json` stay; a bypass is fixed in the git guard or a deny rule.
-- A change to `claude/`, `plugin/` or `.claude/rules/` ends with me running `/doctor prompt-audit`. Verify each finding against both files; the default fix is a deletion.
+- A change to `claude/`, `plugin/` or `.claude/rules/` ends with me running `/doctor prompt-audit`. Verify each finding; the default fix is a deletion.
