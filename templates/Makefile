@@ -40,11 +40,13 @@ ACTIONLINT_IMAGE := rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47e
 .PHONY: check check-all check-docs check-ci hooks
 
 # The selector runs in the recipe, not in $(shell): its failure then stops make.
+# A green run on a clean tree stamps HEAD; scripts/pre-push.sh then pushes that commit ungated.
 check:         ## Run the checks of the areas changed since origin/main, dirty tree and untracked files included
 	@areas="$$(scripts/changed-areas.sh)" || exit 1; \
 	targets="$$(for a in $$areas; do printf 'check-%s ' "$$a"; done)"; \
 	echo "check: $${targets:-no area changed}"; \
-	[ -z "$$areas" ] || $(MAKE) --no-print-directory $$targets
+	if [ -n "$$areas" ]; then $(MAKE) --no-print-directory $$targets || exit 1; fi; \
+	[ -n "$$(git status --porcelain)" ] || git rev-parse HEAD > "$$(git rev-parse --git-path check-stamp)"
 
 check-all:     ## Run the checks of every area; the gate for critical changes and releases
 	@areas="$$(scripts/changed-areas.sh --list)" || exit 1; \

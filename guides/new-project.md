@@ -63,7 +63,7 @@ A React repository skips [Copy the production files](#copy-the-production-files)
    cp "$HANDBOOK/templates/vscode-settings.json" .vscode/settings.json && cp "$HANDBOOK/templates/make-help.awk" scripts/ && cp "$HANDBOOK/templates/claude-settings.json" .claude/settings.json   # the hook formats each edited Go or frontend file
    cp "$HANDBOOK"/templates/{pre-push.sh,changed-areas.sh,areas} scripts/ && make hooks
    ```
-   The revision stamp lets `repo-status` report how far the templates moved since. `make check` runs the areas `scripts/areas` maps the change to. `make check-docs` scans the Markdown prose when `HANDBOOK` names a handbook clone; without one it skips the scan.
+   The revision stamp lets `repo-status` report how far the templates moved since. `make check` runs the areas `scripts/areas` maps the change to. The hook runs `make check` before a push to main or a release branch. It skips a commit `make check` passed on with a clean tree. `make check-docs` scans the Markdown prose when `HANDBOOK` names a handbook clone; without one it skips the scan.
 
 ## Scaffold the stack
 

@@ -1,8 +1,8 @@
 # areas – the handbook's path map; templates/changed-areas.sh reads it for `make check` and CI.
 # Format and rules: templates/areas. check-repo.sh runs in full on every change, so only fixture tests are scoped.
 shared Makefile scripts/areas templates/changed-areas.sh .github/workflows/check.yml
-# The fixture tests read scripts, plugin scripts and hooks, and the areas template.
-tests scripts/* plugin/*.sh plugin/hooks/* templates/areas
+# The fixture tests read scripts, plugin scripts and hooks, and the areas and pre-push templates.
+tests scripts/* plugin/*.sh plugin/hooks/* templates/areas templates/pre-push.sh
 # test-setup-dev-machine.sh runs setup-dev-machine.sh and install-dotfiles.sh on a copy of the repo.
 setup scripts/setup-dev-machine.sh scripts/install-dotfiles.sh scripts/test-setup-dev-machine.sh scripts/lib/* install.sh claude/* dotfiles/* templates/ssh_config
 none *.md docs/* guides/* reference/* templates/* .claude/* LICENSE .gitignore .editorconfig

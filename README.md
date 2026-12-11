@@ -64,7 +64,7 @@ A web app on a fresh server chains Fresh server, Deploy (which schedules the bac
 | [templates/test_structure.py](templates/test_structure.py) | Python structure test: module line cap and name length; copied to `backend/tests/` |
 | [templates/oxlintrc.json](templates/oxlintrc.json) | oxlint rule set: categories, type-aware rules, caps, shared-folder imports; copied to `frontend/.oxlintrc.json` |
 | [templates/frontend-structure.test.ts](templates/frontend-structure.test.ts) | React structure test: no feature imports a sibling feature; copied to `frontend/src/test/` |
-| [templates/pre-push.sh](templates/pre-push.sh) | git pre-push hook: runs `make check` over the unpushed commits and the dirty tree; linked by `make hooks` |
+| [templates/pre-push.sh](templates/pre-push.sh) | git pre-push hook: runs `make check` before a push to main or a release branch, unless a clean-tree run stamped the commit; linked by `make hooks` |
 | [templates/areas](templates/areas) | Path map of the check areas `make check` and CI read; `scripts/areas` |
 | [templates/changed-areas.sh](templates/changed-areas.sh) | Prints the areas of `scripts/areas` a change touches; `scripts/changed-areas.sh` |
 | [templates/dependabot.yml](templates/dependabot.yml)             | Dependabot config (monthly, one grouped PR per ecosystem)                                               |
@@ -129,6 +129,7 @@ A web app on a fresh server chains Fresh server, Deploy (which schedules the bac
 | [scripts/test-check-docs.sh](scripts/test-check-docs.sh)                 | Fixture test for `check-docs.sh`                                                                                                   |
 | [scripts/test-check-plan.sh](scripts/test-check-plan.sh) | Fixture test for `check-plan.sh` |
 | [scripts/test-git-guard.sh](scripts/test-git-guard.sh)                   | Fixture test for `git-guard.sh`                                                                                                    |
+| [scripts/test-pre-push.sh](scripts/test-pre-push.sh) | Fixture test for the `pre-push.sh` template and the Makefile's check stamp |
 | [scripts/test-py-check.sh](scripts/test-py-check.sh)                     | Fixture test for `py-check.sh`                                                                                                     |
 | [scripts/test-check-prose.sh](scripts/test-check-prose.sh)               | Fixture test for the audiobook skill's `check-prose.sh` and `check-terms.sh`                                                       |
 | [scripts/test-report-health.sh](scripts/test-report-health.sh)           | Fixture test for `report-health.sh`                                                                                                |
