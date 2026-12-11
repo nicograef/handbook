@@ -25,7 +25,7 @@ Arguments: `$ARGUMENTS`. The output is a file, never code. `/nico:plan <task or 
 3. Fix the durable decisions in the header: routes, schema, models, auth, third-party boundaries.
 4. Slice into tracer-bullet phases, each a thin path through every layer and demoable alone. Pick the granularity yourself.
 5. Self-review: fix placeholders such as TBD or "similar to phase N". Flag names used in one phase only. Propose KISS and YAGNI cuts.
-6. Spawn one fresh-context plan critic on the file, one agent and no workflow. Apply its findings and your cuts; route only forks with no clear winner through the decide skill.
+6. Spawn one fresh-context plan critic on the file, one agent and no workflow. Brief it as a builder who cannot ask the author. It ranks only the gaps where a wrong guess changes the build. Apply its findings and your cuts; route only forks with no clear winner through the decide skill.
 
 ## PRD mode
 
@@ -34,7 +34,7 @@ Arguments: `$ARGUMENTS`. The output is a file, never code. `/nico:plan <task or 
 3. Weigh two or three approaches by effort, risk and reversibility. Record the pick and why.
 4. Write the sections of the [PRD skeleton](#prd-skeleton) in one pass.
 5. New domain terms go into the repo's glossary, else `docs/UBIQUITOUS_LANGUAGE.md`: term, one-sentence definition, aliases to avoid.
-6. Self-review as in plan mode.
+6. Self-review and critic as in plan mode.
 
 ## Plan skeleton
 

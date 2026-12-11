@@ -59,6 +59,7 @@ CHECK_DOCS=plugin/scripts/check-docs.sh
 
 # Skill description cap enforced by check_skills; stated in .claude/rules/skills.md.
 SKILL_MAX_DESC=250
+SKILL_MAX_BODY=120
 
 # Every tracked path, listed once: TRACKED_LIST keeps git's order, TRACKED is the membership set.
 TRACKED_LIST=()
@@ -495,19 +496,21 @@ check_language() {
   done < <(content_md)
 }
 
-## skills: verify every skill but audiobook stays model-invocable, its name equals its directory, and its description is one line within the cap
+## skills: verify every skill but audiobook stays model-invocable, its name equals its directory, its body and its one-line description are within their caps
 check_skills() {
   local -a skills=()
   local skill
   mapfile -t skills < <(tracked 'plugin/skills/*/SKILL.md')
 
   (( ${#skills[@]} )) || log "no plugin/skills/*/SKILL.md found"
-  local name dir
+  local name dir body
   for skill in "${skills[@]}"; do
     dir="$(basename "$(dirname "$skill")")"
     name="$(awk 'NR == 1 && /^---/ { fm = 1; next } fm && /^---/ { exit }
       fm && sub(/^name:[ \t]*/, "") { print; exit }' "$skill")"
     [[ "$name" == "$dir" ]] || log "skill name '$name' differs from its directory $dir: $skill"
+    body="$(awk 'NR == 1 && /^---/ { fm = 1; next } fm && /^---/ { fm = 0; next } !fm' "$skill" | wc -l)"
+    (( body <= SKILL_MAX_BODY )) || log "skill body of $body lines (cap $SKILL_MAX_BODY): $skill"
     [[ "$skill" == plugin/skills/audiobook/SKILL.md ]] && continue
     if grep -q '^disable-model-invocation:' "$skill"; then
       log "skill blocks model invocation: $skill"
