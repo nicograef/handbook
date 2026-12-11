@@ -16,6 +16,7 @@ Arguments: `$ARGUMENTS`. The output is a file, never code. `/nico:plan <task or 
 - A refactor that fans across the tree runs expand, migrate, contract. Expand adds the new form beside the old.
   Migrate phases are batched per package, parallel on disjoint files. Contract removes the old form and depends on every migrate phase.
 - Each criterion is verified by one targeted command. An existing gate, test or command output comes first.
+- A criterion or `**Depends on**` line names the code, data or check the work needs, or the owner's go on irreversible work. It names no person, date or release the work can proceed without.
 - Reference code as `path — symbol()`, not line numbers; lines drift while phases land.
 
 ## Plan mode
