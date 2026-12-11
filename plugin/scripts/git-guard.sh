@@ -692,7 +692,7 @@ for ((n = 1; n < ${#lines[@]}; n++)); do
       struct="${struct:-git option $w}"
     fi
   done
-  ((si >= 0)) && [[ "$hazards" == *" ${words[si]} "* ]] || continue
+  if ((si < 0)) || [[ "$hazards" != *" ${words[si]} "* ]]; then continue; fi
   [[ "${words[si]}" != worktree || "${words[si + 1]:-}" == remove ]] || continue
   for ((i = si + 1; i < ${#words[@]}; i++)); do
     w="${words[i]}"
