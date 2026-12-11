@@ -30,6 +30,7 @@ on:
   # Advisories and gitleaks rules change without a code change; the schedule runs every area.
   schedule:
     - cron: "0 4 * * 1"  # Mondays 04:00 UTC
+    # - cron: "0 4 * * *"  # daily, in place of the weekly line where agents land several branches a day
   workflow_dispatch:
   # release.yml calls this workflow with all: true, so a release never rests on a scoped run.
   workflow_call:
