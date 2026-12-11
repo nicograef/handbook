@@ -17,12 +17,11 @@ set -euo pipefail
 
 PROTECTED="${PROTECTED:-refs/heads/main refs/heads/release/*}"
 
-zero=0000000000000000000000000000000000000000
 read -ra patterns <<<"$PROTECTED"
 stamp="$(cat "$(git rev-parse --git-path check-stamp)" 2>/dev/null || true)"
 gate=0
 while read -r _ local_sha remote_ref _; do
-  [[ "$local_sha" == "$zero" || "$local_sha" == "$stamp" ]] && continue
+  [[ "$local_sha" =~ ^0+$ || "$local_sha" == "$stamp" ]] && continue
   for pattern in "${patterns[@]}"; do
     # shellcheck disable=SC2053 # the pattern is a glob on purpose
     [[ "$remote_ref" == $pattern ]] && gate=1
