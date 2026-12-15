@@ -42,7 +42,7 @@ Subject: **$ARGUMENTS**. All files live in the output dir, default `audiobook/`.
    - A, correctness, per chapter: check against the code and `sources.md`. An unsourced claim gets a source or goes.
    - B, structure and terms, once over the book: fix every `${CLAUDE_SKILL_DIR}/check-terms.sh <dir>` hit by moving the explanation or the chapter.
      A moved chapter is renumbered in terms.yml and PLAN.md too; then re-run. Commit the chapters.
-   - C, cut and language, per chapter, from the hits of `${CLAUDE_SKILL_DIR}/check-prose.sh <dir>`. Add the hits of the `deutsch` skill's `check-deutsch.sh <dir>` and its `terms-de.txt`. The reviewer returns spans, each with a deletion or a plainer phrase.
+   - C, cut and language, per chapter, from the hits of `${CLAUDE_SKILL_DIR}/check-prose.sh <dir>`. Add the hits of the `deutsch` skill's `check-deutsch.sh <dir>`; its `terms-de.txt` stays out, since a voice mangles loan verbs. The reviewer returns spans, each with a deletion or a plainer phrase.
      Every hit goes, and the chapter loses at least a tenth: redundancy, filler, recaps. Recall clauses and named actors stay; no claim, term or order changes.
      Re-check its changed claims against `sources.md`; revert breaks to the B wording.
 8. Render with `${CLAUDE_SKILL_DIR}/md-to-epub.sh <dir> <dir>/book.epub`; it runs the filter scan and `check-prose.sh` first and fails on any finding. A finding is a chapter bug: fix the chapter, re-render.

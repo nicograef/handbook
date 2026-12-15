@@ -25,13 +25,18 @@ The text sounds like a German senior engineer explaining a system to a colleague
 - Everyday words stay German. Loan words season tech actions and tech nouns, nothing else.
 - Verbs beat noun chains. The actor is named and the verb stands close to it. One thought per sentence.
 - Particles belong: the small words German speech uses to connect and weigh. English-shaped German lacks them.
+- Connectives carry the argument: denn, jedoch, weshalb, daher, allerdings, zwar and aber. Short main clauses in a row read as a list of claims.
+- The writer weighs and admits limits: good but not perfect, good enough in practice. Rules of thumb are welcome.
+- A question to the reader may open a topic.
+- Loan nouns form hyphenated compounds: Event-Store, Logging-Stack.
 - A project's instruction file fixes du or Sie, and any rule this skill leaves open.
 
 ## Steps
 
 1. Read the project's instruction file for its language rules, its glossary and its term list. Collect the facts the text must hold.
 2. Voice: collect three to five passages of human German in the target register into `voice.md`, with sources, dated before 2023.
-   Ask the user for texts they like first. Gitignore `voice.md`: it holds third-party excerpts.
+   Ask the user for texts they like first. Else take developer blogs, magazine columns and publishers' openbooks: heise Developer, INNOQ, kofler.info, Rheinwerk.
+   Gitignore `voice.md`: it holds third-party excerpts.
 3. Write, where the text does not exist yet. Brief each writer in German prose with the facts and the terms file. Add the `voice.md` passages in `<example>` tags, marked as tone only.
 4. Lint: run `${CLAUDE_SKILL_DIR}/check-deutsch.sh <files>`. `PATTERNS` takes the skill's list and the project's own, space-separated.
 5. Edit, one fresh agent per text and in parallel across texts. Brief it in German: polish this German text until a native engineer would have written it.
@@ -41,10 +46,3 @@ The text sounds like a German senior engineer explaining a system to a colleague
 7. Run the lint again until it is clean, then the project's own checks.
 8. Learn: a replacement two editors returned becomes a line in the project's pattern file. One that holds for any German text goes into `calques-de.txt`.
 9. Report what changed in kind and the open wording choices, such as a loan noun's gender. Name every sentence whose meaning stayed unclear.
-
-## Evidence
-
-- A polish pass cut translationese in GPT-4 translations from 43 % to 25 %. Naturalness instructions in the writing prompt did not (Li et al., ACL 2025, arXiv 2503.04369).
-- Rewrites came closer to native German when the prompt named concrete deviations (Kunilovskaya et al., EAMT 2024).
-- A classifier labels 38 to 60 % of German an LLM wrote directly as translated (Valentini et al., arXiv 2608.17399).
-- Loan verbs conjugate weak, as in "debuggen, sie debuggt" (Microsoft German Localization Style Guide § 5.4).
