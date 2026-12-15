@@ -1,0 +1,52 @@
+# terms-de.txt – the loan words German tech prose takes from English
+#
+# Writers and editors get this file. German developers say these words, so the text says them
+# too. A loan verb conjugates as a weak German verb. Everyday words stay German.
+
+# ── Verbs: infinitive, er/sie/es, participle ─────────────────────────────────
+callen, callt, gecallt
+fetchen, fetcht, gefetcht
+parsen, parst, geparst
+mergen, mergt, gemergt
+matchen, matcht, gematcht
+ranken, rankt, gerankt
+embedden, embeddet, embeddet
+loggen, loggt, geloggt
+cachen, cacht, gecacht
+mappen, mappt, gemappt
+joinen, joint, gejoint
+deployen, deployt, deployt
+promoten, promotet, promotet
+shippen, shippt, geshippt
+committen, committet, committet
+pushen, pusht, gepusht
+pullen, pullt, gepullt
+droppen, droppt, gedroppt
+skippen, skippt, geskippt
+swappen, swappt, geswappt
+cutten, cuttet, gecuttet
+draften, draftet, gedraftet
+replayen, replayt, replayt
+tracken, trackt, getrackt
+checken, checkt, gecheckt
+prompten, promptet, gepromptet
+triggern, triggert, getriggert
+rendern, rendert, gerendert
+debuggen, debuggt, debuggt
+updaten, updatet, geupdatet
+
+# ── Nouns with their gender ──────────────────────────────────────────────────
+der Call, der Request, die Response, der Fetch, der Fallback, das Timeout, der Retry
+der Output, der Input, der Hit, der Score, das Ranking, der Draft, der Cut, der Swap
+der Read, das Schema, der Prompt, der Check, das Mapping, der Client, der Service
+der Build, das Release, der Store, der Cache, der Commit, der Branch, das Deployment
+das Feature, der Bug, der Fix, der Job, die Pipeline, die Queue, der Token, die ID
+
+# ── Compounds take a hyphen ──────────────────────────────────────────────────
+Output-Schema, LLM-Call, Open-Book-Klausur, Build-Schritt, Scope-Filter
+
+# ── Stays German ─────────────────────────────────────────────────────────────
+# Everyday words and what the reader touches: Hersteller, Handbuch, Seite, Abbildung,
+# Schritt, Ursache, Gerät, Frage, Antwort, Satz, Zeile, Tabelle, Fehler, Datei, Ordner.
+# Everyday verbs: speichern, löschen, lesen, schreiben, suchen, finden, prüfen in the
+# everyday sense. No English adjectives for judgement: not nice, easy, broken, fancy.

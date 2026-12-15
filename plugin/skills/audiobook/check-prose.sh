@@ -10,7 +10,7 @@
 #   2. Fails when a chapter runs over CHAPTER_MAX minutes, when <chapter-dir>/meta.yml
 #      lacks `minutes`, or when the book runs over it by more than TOLERANCE percent.
 #   3. Fails on every match of a pattern in slop-de.txt beside this script,
-#      matched per paragraph.
+#      scanned by the deutsch skill's check-deutsch.sh.
 #
 # See plugin/skills/audiobook/SKILL.md.
 
@@ -34,7 +34,6 @@ die() { printf '\033[1;31mERROR: %s\033[0m\n' "$1" >&2; exit 2; }
 SRC_DIR="${1:-}"
 [[ -n "$SRC_DIR" ]] || die "usage: $0 <chapter-dir>"
 [[ -d "$SRC_DIR" ]] || die "chapter directory not found: $SRC_DIR"
-[[ -f "$PATTERNS" ]] || die "pattern file not found: $PATTERNS (override with PATTERNS=)"
 
 CHAPTERS=()
 while IFS= read -r file; do
@@ -75,41 +74,17 @@ fi
 # ── 2. Patterns ──────────────────────────────────────────────────────────────
 log "Scanning for the patterns in $(basename "$PATTERNS")"
 
-# Each paragraph is matched as one line, so a pattern spans a hard wrap; a hit
-# reports the physical line where it starts. Prints "chapter:line:match"; exits 2 on
-# an invalid pattern, 3 on an unreadable chapter.
-# shellcheck disable=SC2016 # Perl source, not shell
-MATCH='
-  my ($regex, @files) = @ARGV;
-  my $rx = eval { qr/$regex/im } or exit 2;
-  for my $file (@files) {
-    open my $fh, "<", $file or do { print STDERR "$file: $!\n"; exit 3 };
-    my $text = do { local $/; <$fh> };
-    (my $flat = $text) =~ s/(?<!\n)\n(?![ \t]*\n)/ /g;
-    (my $name = $file) =~ s{.*/}{};
-    while ($flat =~ /$rx/g) {
-      next unless length $&;
-      my $line = 1 + (substr($text, 0, $-[0]) =~ tr/\n//);
-      (my $match = $&) =~ tr/\n/ /;
-      print "$name:$line:$match\n";
-    }
-  }
-'
+# The deutsch skill's scan matches per paragraph and prints "chapter:line: category: match".
+rc=0
+hits="$(PATTERNS="$PATTERNS" "$SCRIPT_DIR/../deutsch/check-deutsch.sh" "${CHAPTERS[@]}")" || rc=$?
+[[ "$rc" -le 1 ]] || exit 2
 
 HITS=0
-while IFS=$'\t' read -r category regex; do
-  [[ -z "${category// /}" || "$category" == \#* ]] && continue
-  [[ -n "$regex" ]] || die "pattern line without a tab-separated regex: $category"
-  rc=0
-  hits="$(perl -CSDA -e "$MATCH" -- "$regex" "${CHAPTERS[@]}")" || rc=$?
-  [[ "$rc" -ne 2 ]] || die "invalid pattern in $PATTERNS: $regex"
-  [[ "$rc" -eq 0 ]] || die "pattern scan failed (exit $rc)"
-  while IFS=: read -r name line match; do
-    [[ -n "$name" ]] || continue
-    fail "$name:$line: $category: $match"
-    HITS=$((HITS + 1))
-  done <<<"$hits"
-done <"$PATTERNS"
+while IFS= read -r hit; do
+  [[ -n "$hit" ]] || continue
+  fail "$hit"
+  HITS=$((HITS + 1))
+done <<<"$hits"
 
 if [[ "$ERRORS" -gt 0 || "$HITS" -gt 0 ]]; then
   fail "$ERRORS length error(s), $HITS pattern hit(s)"

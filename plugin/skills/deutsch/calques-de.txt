@@ -1,0 +1,35 @@
+# calques-de.txt – patterns check-deutsch.sh flags as translated English
+#
+# One "<category><TAB><PCRE>" per line, matched case-insensitively per paragraph of Markdown.
+# The category names the fix after "->". Editors see the hits; writers never see this file,
+# since naming a phrase primes it. A calque an edit pass finds twice gets a line here.
+# A project keeps its own list beside its text and passes both in PATTERNS.
+
+# ── Verbs taken word for word ────────────────────────────────────────────────
+calque -> callt	\b(ruft|rufen|rief|gerufen)\b[^.]{0,40}\b(API|LLM|LLMs|Service|Endpoint|Gateway|Funktion|Route)\b
+calque -> callt	\b(API|LLM|LLMs|Service|Endpoint|Gateway|Funktion|Route)\b[^.]{0,25}\b(ruft|gerufen)\b
+calque -> Call, Read	\b(bezahlte[rn]? )?Lesung(en)?\b
+calque -> OCR	\bTexterkennung\b
+calque -> geswappt	\b(ein|aus)gewechselt\b
+calque -> enthält, speichert	\b(Store|Datei|Tabelle|Zeile|Record|Feld|Datensatz|Liste|Index)\b[^.]{0,30}\bhält\b
+calque -> hat, enthält	\bträgt (ein|eine|einen|kein|keine|keinen|sein|seine|seinen|ihr|ihre|ihren)\b
+calque -> stützt sich auf	\bsteh(t|en) auf (einem|einer|dem|der|den) (Dokument|Textstelle|Quelle|Beleg|Passage)
+calque -> damit kann	\b(dies|das|es) erlaubt (es )?(uns|dir|dem|der|den)\b
+calque -> pullt	\bgezogen von\b
+
+# ── Phrases ──────────────────────────────────────────────────────────────────
+phrase -> ergibt Sinn	\bSinn (macht|machen|machte|gemacht)\b|\bmacht (\w+ )?Sinn\b
+phrase -> im Jahr, or the bare year	\bin (19|20)\d\d\b
+phrase -> … lang	\bfür (mehrere|einige|wenige|zwei|drei|vier|fünf|\d+) (Sekunden|Minuten|Stunden|Tage|Wochen|Monate|Jahre)\b
+phrase -> letztlich	\bam Ende des Tages\b
+phrase -> kaum, eigentlich nicht	\bnicht wirklich\b
+phrase -> wieder	\beinmal mehr\b
+phrase -> ist wichtig, ändert etwas	\bmacht (einen|den|keinen) Unterschied\b
+phrase -> wenden Sie sich an, frag	\bfür weitere Informationen\b
+phrase -> heißt, bedeutet	\bdas meint\b
+
+# ── English syntax ───────────────────────────────────────────────────────────
+syntax -> stützt sich auf, auf Basis von	\bbasierend auf\b
+syntax -> bei, zu	\bin Bezug auf\b
+syntax -> bei	\bim Fall(e)? von\b
+syntax -> a verb with a named actor	\b(die|eine) \w+ung (der|des|von) \w+ung (der|des|von)\b

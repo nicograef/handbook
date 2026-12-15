@@ -131,7 +131,7 @@ A web app on a fresh server chains Fresh server, Deploy (which schedules the bac
 | [scripts/test-git-guard.sh](scripts/test-git-guard.sh)                   | Fixture test for `git-guard.sh`                                                                                                    |
 | [scripts/test-pre-push.sh](scripts/test-pre-push.sh) | Fixture test for the `pre-push.sh` template and the Makefile's check stamp |
 | [scripts/test-py-check.sh](scripts/test-py-check.sh)                     | Fixture test for `py-check.sh`                                                                                                     |
-| [scripts/test-check-prose.sh](scripts/test-check-prose.sh)               | Fixture test for the audiobook skill's `check-prose.sh` and `check-terms.sh`                                                       |
+| [scripts/test-check-prose.sh](scripts/test-check-prose.sh)               | Fixture test for the audiobook skill's `check-prose.sh` and `check-terms.sh` and the deutsch skill's `check-deutsch.sh`                                                       |
 | [scripts/test-report-health.sh](scripts/test-report-health.sh)           | Fixture test for `report-health.sh`                                                                                                |
 | [scripts/test-report-repo-status.sh](scripts/test-report-repo-status.sh) | Fixture test for `report-repo-status.sh`                                                                                           |
 | [scripts/test-setup-dev-machine.sh](scripts/test-setup-dev-machine.sh)   | Fixture test for `setup-dev-machine.sh`                                                                                            |

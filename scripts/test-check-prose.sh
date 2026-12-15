@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# test-check-prose.sh – fixture test for the audiobook skill's check-prose.sh and check-terms.sh.
+# test-check-prose.sh – fixture test for the audiobook skill's check-prose.sh and check-terms.sh
+# and the deutsch skill's check-deutsch.sh.
 
 set -euo pipefail
 
@@ -91,3 +92,15 @@ printf 'frame\t(unclosed\n' >"$FIX/bad.txt"
 code=0
 PATTERNS="$FIX/bad.txt" bash "$SKILL/check-prose.sh" "$FIX/clean" >/dev/null 2>&1 || code=$?
 if [[ "$code" -eq 2 ]]; then log "invalid pattern -> exit 2"; else fail "invalid pattern: expected exit 2, got $code"; fi
+
+DEUTSCH="$REPO_ROOT/plugin/skills/deutsch/check-deutsch.sh"
+printf 'Der Core ruft\ndie API. Das macht Sinn.\n' >"$FIX/calque.md"
+code=0
+out="$(bash "$DEUTSCH" "$FIX/calque.md" 2>&1)" || code=$?
+if [[ "$code" -eq 1 && "$out" == *"calque.md:1: calque -> callt: ruft die API"* && "$out" == *"phrase -> ergibt Sinn"* ]]; then
+  log "calque across a wrap and a phrase -> exit 1"
+else
+  fail "calque hits: exit $code ($out)"
+fi
+printf 'Der Core callt die API. Das ergibt Sinn.\n' >"$FIX/native.md"
+if bash "$DEUTSCH" "$FIX/native.md" >/dev/null 2>&1; then log "native German -> exit 0"; else fail "native German flagged"; fi
