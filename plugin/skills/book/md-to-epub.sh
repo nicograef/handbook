@@ -2,7 +2,7 @@
 # md-to-epub.sh – render listenable Markdown chapters into an ElevenReader EPUB
 #
 # Usage:
-#   plugin/skills/audiobook/md-to-epub.sh <chapter-dir> <output.epub>
+#   plugin/skills/book/md-to-epub.sh <chapter-dir> <output.epub>
 #
 # Chapters are the NN-slug.md files in <chapter-dir>, in filename order. Other
 # Markdown in that directory (PLAN.md, sources.md) is ignored. <chapter-dir>/meta.yml
@@ -16,7 +16,7 @@
 #   4. Renders the chapters with pandoc and the same filter, one EPUB chapter per H1
 #      with a depth-1 table of contents.
 #
-# See plugin/skills/audiobook/SKILL.md.
+# See plugin/skills/book/SKILL.md.
 
 set -euo pipefail
 

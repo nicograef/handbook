@@ -1,4 +1,4 @@
-# slop-de.txt – patterns check-prose.sh flags in audiobook chapters
+# slop-de.txt – patterns check-prose.sh flags in book chapters
 #
 # One "<category><TAB><PCRE>" per line, matched case-insensitively per paragraph of Markdown.
 # Reviewers see the hits; writers never see this file, since naming a phrase primes it.

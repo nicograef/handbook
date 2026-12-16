@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# check-terms.sh – verify no audiobook term is used before it is explained
+# check-terms.sh – verify no book term is used before it is explained
 #
 # Usage:
-#   plugin/skills/audiobook/check-terms.sh <chapter-dir>
+#   plugin/skills/book/check-terms.sh <chapter-dir>
 #
 # What it does:
 #   1. Reads <chapter-dir>/terms.yml — one `term: chapter-file.md` per line.
@@ -13,7 +13,7 @@
 #
 # Matching is exact-form and case-insensitive, bounded by non-word characters:
 # "API" matches "api", not "Kapitel" or "APIs"; "C++" and ".NET" match as written.
-# See plugin/skills/audiobook/SKILL.md.
+# See plugin/skills/book/SKILL.md.
 
 set -euo pipefail
 

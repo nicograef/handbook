@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# test-check-prose.sh – fixture test for the audiobook skill's check-prose.sh and check-terms.sh
+# test-check-prose.sh – fixture test for the book skill's check-prose.sh and check-terms.sh
 # and the deutsch skill's check-deutsch.sh.
 
 set -euo pipefail
@@ -7,7 +7,7 @@ set -euo pipefail
 # shellcheck source=scripts/lib/test-harness.sh
 . "$(dirname "${BASH_SOURCE[0]}")/lib/test-harness.sh"
 
-SKILL="$REPO_ROOT/plugin/skills/audiobook"
+SKILL="$REPO_ROOT/plugin/skills/book"
 
 # book <dir> <minutes> <chapter text>...: one NN-test.md per text, budget in meta.yml
 book() {
@@ -62,6 +62,14 @@ book slop 9 "Abschließend ist das Rückgrat des Systems spannend.
 Die Antwort kommt nach 200 ms, z. B. beim Login (meistens). Zudem spielt dabei eine zentrale Rolle der Cache."
 expect "closer, frame, mannered and tts hits" check-prose.sh 1 slop "8 pattern hit(s)"
 expect "hit names chapter, line and category" check-prose.sh 1 slop "01-test.md:2: tts: 200 ms"
+
+book print 9 "$LONG" "Die Antwort kommt nach 200 ms, z. B. beim Login."
+sed -i 's/^minutes:.*/pages: 2/' "$FIX/print/meta.yml"
+expect "print book: no listening cap, no tts hits" check-prose.sh 0 print "Within budget"
+
+book printslop 9 "Abschließend ist das Rückgrat des Systems spannend."
+sed -i 's/^minutes:.*/pages: 2/' "$FIX/printslop/meta.yml"
+expect "print book keeps the other patterns" check-prose.sh 1 printslop "pattern hit(s)"
 
 book wrapped 9 "Das ist nicht nur schnell,
 sondern auch billig."

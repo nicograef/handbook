@@ -1,0 +1,37 @@
+# Print edition
+
+Open this file when the book is rendered for paper, the default. It replaces `audio.md`.
+
+## Rules
+
+- The budget is `pages` in `meta.yml`, 60 by default: A4 portrait, body text 10.5 pt. A writer's size target is its pages times 3000 characters.
+- The reader sees the page. Tables, code blocks, figures and boxes are welcome where they carry more than a sentence would.
+- A figure is drawn for the page: an upright SVG as wide as the text, 160 mm. Its smallest text is 9 pt and no frame surrounds it.
+  A landscape drawing scaled down is a defect. A caption under it says what to see.
+- A page breaks before a chapter and nowhere else by rule. The book has no empty page.
+- Judge the print from the PDF, never from the browser's layout. `md-to-pdf.sh` reads type size, page count and empty pages off the PDF.
+  Then look at page images of every page with a figure or table (`pdftoppm -r 60 -png`): cut edges, stranded headings, tiny text.
+- Render with `${CLAUDE_SKILL_DIR}/md-to-pdf.sh <dir> <dir>/book.pdf`; it runs `check-prose.sh` first and fails on any finding. Gitignore `book.pdf`.
+
+## Devices
+
+- `> [!NOTE]` is a side note; an analogy opens on `_Ein Bild:_`.
+- `> [!IMPORTANT]` is the one thing to keep from a section.
+- `> [!WARNING]` is a common misreading or a defect of the system.
+- A dropped technique opens on `_Probiert und verworfen:_`: what it is, what was measured against what, what runs instead.
+- A chapter closes on `## Kurz gesagt`, three to five lines, then `## Quiz`, three to five questions.
+- The last chapter is the appendix. It holds a glossary of every `terms.yml` term with its chapter. It also holds a table of the techniques and the answers to every quiz.
+
+## Writing for paper
+
+The reader reads alone with a pen, can turn back, and has no screen beside the book.
+
+- Prose is German. Technical terms, identifiers and product names stay English, unchanged; the reader searches for them later.
+- A term is explained once, in its `terms.yml` chapter. On first use in a later chapter, recall it in one German clause or point to its chapter.
+- Established loanwords (Server, Code, Commit) need no gloss. Spell out acronyms on first use.
+- The narrator is a colleague who knows the system and holds opinions. They call an odd design odd, weigh alternatives and admit what nobody knows. Address the reader as du.
+- Open each chapter on what the reader already knows, then raise its question. One concept per section.
+- Carry one concrete case through the book and show its real records; an invented example says that it is one.
+- Say what you mean: a literal statement beats a metaphor, a reason beats an evaluative adjective.
+- One thought per sentence, the actor named. Verbs beat noun chains.
+- A formula gets one worked toy example with small numbers.

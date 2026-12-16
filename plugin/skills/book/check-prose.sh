@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# check-prose.sh – gate audiobook chapters on the listening budget and on AI-tell patterns
+# check-prose.sh – gate book chapters on the listening budget and on AI-tell patterns
 #
 # Usage:
-#   plugin/skills/audiobook/check-prose.sh <chapter-dir>
-#   CPM=900 plugin/skills/audiobook/check-prose.sh audiobook/
+#   plugin/skills/book/check-prose.sh <chapter-dir>
+#   CPM=900 plugin/skills/book/check-prose.sh book/
 #
 # What it does:
 #   1. Converts the characters of each NN-slug.md chapter into narrated minutes at CPM.
@@ -12,7 +12,10 @@
 #   3. Fails on every match of a pattern in slop-de.txt beside this script,
 #      scanned by the deutsch skill's check-deutsch.sh.
 #
-# See plugin/skills/audiobook/SKILL.md.
+# A print book states `pages` in meta.yml and no `minutes`: steps 1 and 2 are skipped,
+# since md-to-pdf.sh counts its pages off the PDF, and the `tts` patterns do not count.
+#
+# See plugin/skills/book/SKILL.md.
 
 set -euo pipefail
 
@@ -44,31 +47,40 @@ done < <(find "$SRC_DIR" -maxdepth 1 -name '[0-9][0-9]-*.md' | sort)
 
 ERRORS=0
 
-# ── 1. Listening time ────────────────────────────────────────────────────────
-log "Listening time at $CPM characters per minute"
+# A print book's budget is pages, counted off the PDF by md-to-pdf.sh.
+PRINT=0
+if [[ -f "$SRC_DIR/meta.yml" ]] && grep -qE '^[[:space:]]*pages:' "$SRC_DIR/meta.yml" \
+  && ! grep -qE '^[[:space:]]*minutes:' "$SRC_DIR/meta.yml"; then
+  PRINT=1
+fi
 
-TOTAL=0
-for file in "${CHAPTERS[@]}"; do
-  chars="$(wc -m <"$file")"
-  TOTAL=$((TOTAL + chars))
-  printf '  %-40s %7d chars  %4d min\n' "$(basename "$file")" "$chars" "$(((chars + CPM / 2) / CPM))"
-  if [[ "$chars" -gt $((CHAPTER_MAX * CPM)) ]]; then
-    fail "$(basename "$file"): over the $CHAPTER_MAX-minute chapter cap"
+# ── 1. Listening time ────────────────────────────────────────────────────────
+if [[ "$PRINT" -eq 0 ]]; then
+  log "Listening time at $CPM characters per minute"
+
+  TOTAL=0
+  for file in "${CHAPTERS[@]}"; do
+    chars="$(wc -m <"$file")"
+    TOTAL=$((TOTAL + chars))
+    printf '  %-40s %7d chars  %4d min\n' "$(basename "$file")" "$chars" "$(((chars + CPM / 2) / CPM))"
+    if [[ "$chars" -gt $((CHAPTER_MAX * CPM)) ]]; then
+      fail "$(basename "$file"): over the $CHAPTER_MAX-minute chapter cap"
+      ERRORS=$((ERRORS + 1))
+    fi
+  done
+  printf '  %-40s %7d chars  %4d min\n' "TOTAL" "$TOTAL" "$(((TOTAL + CPM / 2) / CPM))"
+
+  BUDGET=""
+  if [[ -f "$SRC_DIR/meta.yml" ]]; then
+    BUDGET="$(sed -nE "s/^[[:space:]]*minutes:[[:space:]]*[\"']?([0-9]+)[\"']?[[:space:]]*(#.*)?\$/\1/p" "$SRC_DIR/meta.yml" | head -1)"
+  fi
+  if [[ -z "$BUDGET" ]]; then
+    fail "no whole-number 'minutes:' in $SRC_DIR/meta.yml"
+    ERRORS=$((ERRORS + 1))
+  elif [[ "$TOTAL" -gt $((BUDGET * CPM * (100 + TOLERANCE) / 100)) ]]; then
+    fail "book runs $(((TOTAL + CPM / 2) / CPM)) min, budget $BUDGET min (+$TOLERANCE%)"
     ERRORS=$((ERRORS + 1))
   fi
-done
-printf '  %-40s %7d chars  %4d min\n' "TOTAL" "$TOTAL" "$(((TOTAL + CPM / 2) / CPM))"
-
-BUDGET=""
-if [[ -f "$SRC_DIR/meta.yml" ]]; then
-  BUDGET="$(sed -nE "s/^[[:space:]]*minutes:[[:space:]]*[\"']?([0-9]+)[\"']?[[:space:]]*(#.*)?\$/\1/p" "$SRC_DIR/meta.yml" | head -1)"
-fi
-if [[ -z "$BUDGET" ]]; then
-  fail "no whole-number 'minutes:' in $SRC_DIR/meta.yml"
-  ERRORS=$((ERRORS + 1))
-elif [[ "$TOTAL" -gt $((BUDGET * CPM * (100 + TOLERANCE) / 100)) ]]; then
-  fail "book runs $(((TOTAL + CPM / 2) / CPM)) min, budget $BUDGET min (+$TOLERANCE%)"
-  ERRORS=$((ERRORS + 1))
 fi
 
 # ── 2. Patterns ──────────────────────────────────────────────────────────────
@@ -82,6 +94,8 @@ hits="$(PATTERNS="$PATTERNS" "$SCRIPT_DIR/../deutsch/check-deutsch.sh" "${CHAPTE
 HITS=0
 while IFS= read -r hit; do
   [[ -n "$hit" ]] || continue
+  # A reader takes an abbreviation or a unit a voice would mangle.
+  [[ "$PRINT" -eq 1 && "$hit" == *": tts: "* ]] && continue
   fail "$hit"
   HITS=$((HITS + 1))
 done <<<"$hits"
