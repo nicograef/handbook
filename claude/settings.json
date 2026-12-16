@@ -87,6 +87,7 @@
       "Bash(git add:*)",
       "Bash(git commit:*)",
       "Bash(/home/nico/r/handbook/plugin/skills/book/md-to-epub.sh:*)",
+      "Bash(/home/nico/r/handbook/plugin/skills/book/md-to-pdf.sh:*)",
       "Bash(/home/nico/r/handbook/plugin/skills/book/check-terms.sh:*)",
       "Bash(/home/nico/r/handbook/plugin/skills/book/check-prose.sh:*)",
       "Bash(uv sync:*)",
