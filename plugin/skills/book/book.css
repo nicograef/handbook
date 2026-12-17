@@ -55,10 +55,30 @@ nav#TOC ul {
 }
 nav#TOC ul ul {
   padding-left: 6mm;
+  font-weight: normal;
 }
+nav#TOC > ul > li {
+  margin-top: 2mm;
+  font-weight: 600;
+}
+/* md-to-pdf.sh writes each entry's page into span.toc-page; a dotted leader runs up to it. */
 nav#TOC a {
+  display: flex;
+  align-items: baseline;
   color: inherit;
   text-decoration: none;
+}
+nav#TOC a::after {
+  content: "";
+  flex: 1;
+  order: 1;
+  min-width: 8mm;
+  margin: 0 2mm;
+  border-bottom: 1pt dotted #999;
+}
+nav#TOC .toc-page {
+  order: 2;
+  font-variant-numeric: tabular-nums;
 }
 h1 {
   break-before: page;

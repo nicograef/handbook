@@ -135,6 +135,7 @@ A web app on a fresh server chains Fresh server, Deploy (which schedules the bac
 | [scripts/test-report-health.sh](scripts/test-report-health.sh)           | Fixture test for `report-health.sh`                                                                                                |
 | [scripts/test-report-repo-status.sh](scripts/test-report-repo-status.sh) | Fixture test for `report-repo-status.sh`                                                                                           |
 | [scripts/test-setup-dev-machine.sh](scripts/test-setup-dev-machine.sh)   | Fixture test for `setup-dev-machine.sh`                                                                                            |
+| [scripts/test-md-to-pdf.sh](scripts/test-md-to-pdf.sh) | Prints a fixture book with the book skill's `md-to-pdf.sh` and checks its contents pages; needs pandoc, Chromium and poppler-utils |
 | [scripts/test-dockerfiles.sh](scripts/test-dockerfiles.sh)               | Builds the Dockerfile templates against stub apps until healthy, then probes the edge image's SPA routes; needs Docker and network |
 | [scripts/lib/test-harness.sh](scripts/lib/test-harness.sh)               | Shared setup and verdict the fixture tests source                                                                                  |
 | [scripts/lib/host-config.sh](scripts/lib/host-config.sh) | Recorded host Configuration: key patterns, parser and shared defaults; `setup-server.sh` and `host-audit.sh` source it |

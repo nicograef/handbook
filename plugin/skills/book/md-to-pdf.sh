@@ -13,7 +13,8 @@
 #   1. Runs check-prose.sh beside this script and fails before rendering on a finding.
 #   2. Renders the chapters with pandoc into one HTML file styled by book.css:
 #      title page, contents, then one chapter per H1.
-#   3. Prints it to PDF with headless Chromium.
+#   3. Prints it to PDF with headless Chromium twice: toc-pages.py writes the page each
+#      heading printed on into the contents, then fails on an entry the second print moved.
 #   4. Fails on anything wider than the text, named by element: Chromium shrinks
 #      every page to fit it.
 #   5. Reads the PDF and fails on a page count over the budget, an empty page,
@@ -42,7 +43,7 @@ OUT_FILE="${2:-}"
 [[ -d "$SRC_DIR" ]] || die "chapter directory not found: $SRC_DIR"
 [[ -f "$SRC_DIR/meta.yml" ]] || die "no $SRC_DIR/meta.yml"
 [[ -f "$CSS" ]] || die "stylesheet not found: $CSS (override with CSS=)"
-for tool in pandoc "$CHROMIUM" pdfinfo pdftotext pdftohtml pdfimages; do
+for tool in pandoc "$CHROMIUM" python3 pdfinfo pdftotext pdftohtml pdfimages; do
   command -v "$tool" >/dev/null 2>&1 || die "$tool is not installed"
 done
 
@@ -101,14 +102,32 @@ pandoc "${CHAPTERS[@]}" \
   --include-after-body "$PROBE" \
   --output "$HTML"
 
-log "Printing $OUT_FILE"
-"$CHROMIUM" --headless --disable-gpu --no-pdf-header-footer \
-  --print-to-pdf="$OUT_ABS" "file://$HTML" >/dev/null 2>&1 \
-  || die "$CHROMIUM could not print $HTML"
-[[ -s "$OUT_ABS" ]] || die "$CHROMIUM wrote no PDF"
+# print_pdf: the HTML to the PDF, with the outline toc-pages.py reads the headings' pages from.
+print_pdf() {
+  "$CHROMIUM" --headless --disable-gpu --no-pdf-header-footer --generate-pdf-document-outline \
+    --print-to-pdf="$OUT_ABS" "file://$HTML" >/dev/null 2>&1 \
+    || die "$CHROMIUM could not print $HTML"
+  [[ -s "$OUT_ABS" ]] || die "$CHROMIUM wrote no PDF"
+}
 
-# ── 3. The text width ────────────────────────────────────────────────────────
+# The first print takes placeholder numbers, so the contents holds the room the real ones need.
+log "Printing $OUT_FILE"
+"$SCRIPT_DIR/toc-pages.py" write "$HTML" || die "toc-pages.py could not write the contents"
+print_pdf
+"$SCRIPT_DIR/toc-pages.py" write "$HTML" "$OUT_ABS" || die "toc-pages.py could not write the contents"
+print_pdf
+
+# ── 3. The contents ──────────────────────────────────────────────────────────
 ERRORS=0
+rc=0
+TOC="$("$SCRIPT_DIR/toc-pages.py" check "$HTML" "$OUT_ABS")" || rc=$?
+[[ "$rc" -le 1 ]] || die "toc-pages.py could not check the contents (exit $rc)"
+if [[ "$rc" -eq 1 ]]; then
+  while IFS= read -r line; do fail "$line"; done <<<"$TOC"
+  ERRORS=$((ERRORS + 1))
+fi
+
+# ── 4. The text width ────────────────────────────────────────────────────────
 WIDE="$("$CHROMIUM" --headless --disable-gpu --virtual-time-budget=5000 --dump-dom "file://$HTML" 2>/dev/null \
   | sed -nE 's/.*<body[^>]* data-wide="([^"]*)".*/\1/p' | head -1)"
 if [[ -n "$WIDE" ]]; then
@@ -116,7 +135,7 @@ if [[ -n "$WIDE" ]]; then
   ERRORS=$((ERRORS + 1))
 fi
 
-# ── 4. The PDF itself ────────────────────────────────────────────────────────
+# ── 5. The PDF itself ────────────────────────────────────────────────────────
 PAGES="$(pdfinfo "$OUT_ABS" | sed -nE 's/^Pages:[[:space:]]*([0-9]+)$/\1/p')"
 
 if [[ "$PAGES" -gt "$BUDGET" ]]; then

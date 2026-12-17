@@ -1,6 +1,6 @@
 # Stages are the check_<stage> functions in scripts/check-repo.sh; `make help` prints their ## lines.
 STAGES := $(shell sed -n 's/^check_\([a-z0-9_]*\)() {$$/\1/p' scripts/check-repo.sh)
-TESTS := $(filter-out test-dockerfiles,$(basename $(notdir $(wildcard scripts/test-*.sh))))
+TESTS := $(filter-out test-dockerfiles test-md-to-pdf,$(basename $(notdir $(wildcard scripts/test-*.sh))))
 
 # The areas live in scripts/areas; the selector is the template's, so the handbook runs the copy it ships.
 CHANGED_AREAS := AREAS_FILE=scripts/areas templates/changed-areas.sh
@@ -22,7 +22,7 @@ check-all: check-repo test
 check-repo:
 	@scripts/check-repo.sh all
 
-## check-tests: run every fixture test but test-setup-dev-machine and test-dockerfiles
+## check-tests: run every fixture test but test-setup-dev-machine, test-dockerfiles and test-md-to-pdf
 check-tests: $(filter-out test-setup-dev-machine,$(TESTS))
 
 ## check-setup: run test-setup-dev-machine
@@ -31,10 +31,10 @@ check-setup: test-setup-dev-machine
 $(STAGES):
 	@scripts/check-repo.sh $@
 
-## test: run every scripts/test-*.sh fixture test except test-dockerfiles
+## test: run every scripts/test-*.sh fixture test except test-dockerfiles and test-md-to-pdf
 test: $(TESTS)
 
-## test-<name>: run scripts/test-<name>.sh alone; test-dockerfiles builds the Dockerfile templates (needs Docker and network)
+## test-<name>: run scripts/test-<name>.sh alone; test-dockerfiles builds the Dockerfile templates (needs Docker and network); test-md-to-pdf prints a book (needs pandoc, Chromium and poppler-utils)
 test-%:
 	@scripts/$@.sh
 

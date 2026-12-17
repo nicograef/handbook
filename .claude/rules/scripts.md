@@ -28,6 +28,7 @@ Executable scripts start with the header, then `set -euo pipefail`:
 - A script that must survive a failing command says why in a comment.
 - Sourced files under `scripts/lib/` carry the header only.
 - After editing a Dockerfile, Caddyfile or dockerignore template, run `make test-dockerfiles`.
+- After editing the book skill's `md-to-pdf.sh`, `toc-pages.py` or `book.css`, run `make test-md-to-pdf`.
 
 - Idempotent; configurable values as env-var defaults at the top (`VAR="${VAR:-default}"`); pre-flight checks before anything destructive.
 - File name lowercase with hyphens, verb first for a one-shot task (`backup-postgres.sh`), noun for a tool or hook (`git-guard.sh`); executable (`chmod +x`).
