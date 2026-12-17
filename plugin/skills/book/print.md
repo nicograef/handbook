@@ -10,7 +10,10 @@ Open this file when the book is rendered for paper, the default. It replaces `au
   A landscape drawing scaled down is a defect. A caption under it says what to see.
 - A page breaks before a chapter and nowhere else by rule. The book has no empty page.
 - Judge the print from the PDF, never from the browser's layout. `md-to-pdf.sh` reads type size, page count and empty pages off the PDF.
-  Then look at page images of every page with a figure or table (`pdftoppm -r 60 -png`): cut edges, stranded headings, tiny text.
+  Then look at a page image of every page (`pdftoppm -r 80 -png`), about 20 pages per reader agent. A sample misses defects.
+  Look for cut edges, stranded headings, tiny text, a word broken inside and a missing glyph.
+  A code block or table split after two lines is a defect too.
+  A caption's place words (oben, links, darunter) match what the figure draws.
 - Render with `${CLAUDE_SKILL_DIR}/md-to-pdf.sh <dir> <dir>/book.pdf`; it runs `check-prose.sh` first and fails on any finding. Gitignore `book.pdf`.
 
 ## Devices
