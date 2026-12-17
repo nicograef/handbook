@@ -32,6 +32,29 @@ for line in "Kapitel Eins 3" "Erster Teil 3" "Kapitel Zwei 4" "Der Weg der Anfra
   if [[ "$contents" == *"$line"* ]]; then log "contents: $line"; else fail "contents lacks '$line': $contents"; fi
 done
 
+# A second book: a figure that no longer fits its page, one taller than a page, a glyph no font has.
+RED="$BOOK/red"
+mkdir "$RED"
+printf 'title: Testbuch\nlang: de\npages: 9\n' >"$RED/meta.yml"
+svg() { printf '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 605 %s"><rect width="605" height="%s" fill="#ccc"/></svg>\n' "$2" "$2" >"$RED/$1"; }
+svg fits.svg 500
+svg tall.svg 1100
+{
+  printf '# Kapitel Eins\n\n'
+  for _ in {1..38}; do printf 'Der Dienst liest eine Zeile und schreibt sie in die Tabelle. '; done
+  printf '\n\n![Die Abbildung passt erst auf die nächste Seite.](fits.svg)\n\nText.\n'
+} >"$RED/01-eins.md"
+printf '# Kapitel Zwei\n\n![Die Abbildung ist höher als eine Seite.](tall.svg)\n\nDas Zeichen \xee\x80\x80 hat keine Schrift.\n' \
+  >"$RED/02-zwei.md"
+
+code=0
+out="$(bash "$SKILL/md-to-pdf.sh" "$RED" "$RED/book.pdf" 2>&1)" || code=$?
+if [[ "$code" -eq 1 ]]; then log "red book -> exit 1"; else fail "red book: expected exit 1, got $code ($out)"; fi
+for want in "page 3 ends over a third empty; page 4 opens on" "taller than a page: figure: Die Abbildung ist höher" \
+  "02-zwei.md:5: no font prints U+E000"; do
+  if [[ "$out" == *"$want"* ]]; then log "red book: $want"; else fail "red book lacks '$want': $out"; fi
+done
+
 # A contents entry naming a page its heading does not print on fails, named.
 printf '<nav id="TOC"><h2 id="toc-title">Inhalt</h2><ul><li><a href="#a">Der Weg der Anfrage<span class="toc-page">3</span></a></li></ul></nav>\n' \
   >"$FIX/wrong.html"

@@ -51,7 +51,8 @@ The edition is print unless the arguments open on `audio`. Read [print.md](print
      The reviewer returns spans, each with a deletion or a plainer phrase.
      Every hit goes, and the chapter loses at least a tenth: redundancy, filler, recaps. Recall clauses and named actors stay; no claim, term or order changes.
      Re-check its changed claims against `sources.md`; revert breaks to the B wording.
-8. Render as the edition's file says. A finding is a chapter bug: fix the chapter, re-render.
+8. Render as the edition's file says. A finding or warning is a chapter bug: fix the chapter, re-render.
 9. Fresh reader, once: agents without the repo read the rendered text and list every term they meet unexplained.
    A checker confirms each at the chapter. A confirmed term gets a half-sentence or a true pointer to a later chapter. Render again.
-10. Report the assumptions, every unverified claim and every drift from `BRIEF.md` with its reason. Give the size after writing and after each round.
+10. Print only: review the pages of this final render as `print.md` says. Re-render after the fixes and review the pages they moved.
+11. Report the assumptions, every unverified claim and every drift from `BRIEF.md` with its reason. Give the size after writing and after each round.

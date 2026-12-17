@@ -135,6 +135,10 @@ pre,
 code {
   font: 9pt/1.4 "DejaVu Sans Mono", monospace;
 }
+/* An identifier breaks only where it would leave the line; anywhere would break it inside to narrow a column. */
+code {
+  overflow-wrap: break-word;
+}
 pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -155,10 +159,22 @@ td {
   vertical-align: top;
   padding: 1.5mm 3mm 1.5mm 0;
   border-bottom: 0.5pt solid #999;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 tr {
   break-inside: avoid;
+}
+
+/* A lead-in stays with the block it introduces; a table splits with two rows on each page. */
+p:has(+ pre, + table, + ul, + ol, + figure) {
+  break-after: avoid;
+}
+thead,
+tbody tr:nth-child(-n + 2) {
+  break-after: avoid;
+}
+tbody tr:nth-last-child(-n + 2) {
+  break-before: avoid;
 }
 
 /* The boxes: gfm alerts, which pandoc parses as a div with a title div inside. */

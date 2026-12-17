@@ -16,9 +16,10 @@
 #   3. Prints it to PDF with headless Chromium twice: toc-pages.py writes the page each
 #      heading printed on into the contents, then fails on an entry the second print moved.
 #   4. Fails on anything wider than the text, named by element: Chromium shrinks
-#      every page to fit it.
-#   5. Reads the PDF and fails on a page count over the budget, an empty page,
-#      or body text printed far smaller than set.
+#      every page to fit it. Fails on a figure taller than a page.
+#   5. Reads the PDF and fails on a page count over the budget, an empty page, a
+#      character no font printed, or body text printed far smaller than set.
+#   6. Warns on a page that ends over a third empty before a page opening no chapter.
 #
 # See plugin/skills/book/SKILL.md and print.md.
 
@@ -33,6 +34,7 @@ BODY_MIN="${BODY_MIN:-9}" # pdftohtml reports 10.5 pt body text as 10 to 12 by f
 
 log() { printf '\033[1;34m▸ %s\033[0m\n' "$1"; }
 fail() { printf '\033[1;31m✗ %s\033[0m\n' "$1" >&2; }
+warn() { printf '\033[1;33m! %s\033[0m\n' "$1" >&2; }
 die() { printf '\033[1;31mERROR: %s\033[0m\n' "$1" >&2; exit 2; }
 
 SRC_DIR="${1:-}"
@@ -73,23 +75,26 @@ HTML="$SRC_ABS/.book.html"
 PROBE="$SRC_ABS/.book-probe.html"
 trap 'rm -f "$HTML" "$PROBE"' EXIT
 
-# Marks the body with every element whose right edge passes the text width.
+# Marks the body with every element whose right edge passes the text width, and every
+# figure taller than the 259 mm of text book.css leaves on an A4 page.
 cat >"$PROBE" <<'EOF'
 <script>
+const label = (el) => `${el.tagName.toLowerCase()}: ${el.textContent.trim().replace(/\s+/g, " ").slice(0, 40)}`;
 addEventListener("load", () => {
   const edge = document.body.getBoundingClientRect().right + 1;
   const wide = [...document.body.querySelectorAll("*")]
     .filter((el) => el.getBoundingClientRect().right > edge)
-    .filter((el) => !(el.parentElement.getBoundingClientRect().right > edge) || el.parentElement === document.body)
-    .map((el) => `${el.tagName.toLowerCase()}: ${el.textContent.trim().replace(/\s+/g, " ").slice(0, 40)}`);
-  document.body.dataset.wide = wide.join(" | ");
+    .filter((el) => !(el.parentElement.getBoundingClientRect().right > edge) || el.parentElement === document.body);
+  document.body.dataset.wide = wide.map(label).join(" | ");
+  const tall = [...document.querySelectorAll("figure")].filter((el) => el.getBoundingClientRect().height > (259 * 96) / 25.4);
+  document.body.dataset.tall = tall.map(label).join(" | ");
 });
 </script>
 EOF
 
 log "Rendering ${#CHAPTERS[@]} chapter(s)"
 pandoc "${CHAPTERS[@]}" \
-  --from gfm \
+  --from gfm+implicit_figures \
   --to html5 \
   --standalone \
   --embed-resources \
@@ -99,6 +104,7 @@ pandoc "${CHAPTERS[@]}" \
   --css "$CSS" \
   --toc \
   --toc-depth=2 \
+  --mathml \
   --include-after-body "$PROBE" \
   --output "$HTML"
 
@@ -127,11 +133,16 @@ if [[ "$rc" -eq 1 ]]; then
   ERRORS=$((ERRORS + 1))
 fi
 
-# ── 4. The text width ────────────────────────────────────────────────────────
-WIDE="$("$CHROMIUM" --headless --disable-gpu --virtual-time-budget=5000 --dump-dom "file://$HTML" 2>/dev/null \
-  | sed -nE 's/.*<body[^>]* data-wide="([^"]*)".*/\1/p' | head -1)"
+# ── 4. The text block ────────────────────────────────────────────────────────
+DOM="$("$CHROMIUM" --headless --disable-gpu --virtual-time-budget=5000 --dump-dom "file://$HTML" 2>/dev/null)"
+WIDE="$(sed -nE 's/.*<body[^>]* data-wide="([^"]*)".*/\1/p' <<<"$DOM" | head -1)"
 if [[ -n "$WIDE" ]]; then
   fail "wider than the text: $WIDE"
+  ERRORS=$((ERRORS + 1))
+fi
+TALL="$(sed -nE 's/.*<body[^>]* data-tall="([^"]*)".*/\1/p' <<<"$DOM" | head -1)"
+if [[ -n "$TALL" ]]; then
+  fail "taller than a page: $TALL"
   ERRORS=$((ERRORS + 1))
 fi
 
@@ -153,8 +164,27 @@ for ((page = 2; page <= PAGES; page++)); do
   fi
 done
 
+# A character no font draws prints as nothing, or as a box with no text behind it.
+MISSING="$(python3 - "$OUT_ABS" "${CHAPTERS[@]}" <<'EOF'
+import subprocess, sys, unicodedata
+printed = set(subprocess.run(["pdftotext", sys.argv[1], "-"], capture_output=True, text=True, check=True).stdout)
+for path in sys.argv[2:]:
+    with open(path, encoding="utf-8") as f:
+        for n, line in enumerate(f, 1):
+            for c in sorted(set(line) - printed):
+                if ord(c) > 127 and not c.isspace() and unicodedata.category(c) not in ("Cf", "Mn"):
+                    print(f"{path}:{n}: no font prints U+{ord(c):04X} {c}")
+EOF
+)" || die "the glyph check could not run"
+if [[ -n "$MISSING" ]]; then
+  while IFS= read -r line; do fail "$line"; done <<<"$MISSING"
+  ERRORS=$((ERRORS + 1))
+fi
+
+XML="$(pdftohtml -xml -i -zoom 1 -stdout "$OUT_ABS" 2>/dev/null)"
+
 # The type size most characters print in is the body's.
-BODY="$(pdftohtml -xml -i -zoom 1 -stdout "$OUT_ABS" 2>/dev/null | awk '
+BODY="$(awk '
   match($0, /<fontspec id="[0-9]+" size="[0-9]+"/) {
     spec = substr($0, RSTART, RLENGTH); split(spec, part, "\""); size[part[2]] = part[4]
   }
@@ -162,10 +192,32 @@ BODY="$(pdftohtml -xml -i -zoom 1 -stdout "$OUT_ABS" 2>/dev/null | awk '
     tag = substr($0, RSTART, RLENGTH); sub(/.*font="/, "", tag); sub(/"/, "", tag)
     text = $0; gsub(/<[^>]+>/, "", text); chars[size[tag]] += length(text)
   }
-  END { for (s in chars) if (chars[s] > most) { most = chars[s]; body = s }; print body + 0 }')"
+  END { for (s in chars) if (chars[s] > most) { most = chars[s]; body = s }; print body + 0 }' <<<"$XML")"
 if [[ "$BODY" -lt "$BODY_MIN" ]]; then
   fail "body text prints at size $BODY, under $BODY_MIN: the pages are shrunk"
   ERRORS=$((ERRORS + 1))
+fi
+
+# A page ending over a third empty before a page that opens no chapter: what opens that
+# page did not fit. Points at zoom 1, where book.css sets the text from 51 to 784 of 841.
+GAPS="$(awk '
+  /<page number=/ { match($0, /number="[0-9]+"/); page = substr($0, RSTART + 8, RLENGTH - 9) + 0; last = page }
+  match($0, /<text top="[0-9]+" left="[0-9]+" width="[0-9]+" height="[0-9]+"/) {
+    split(substr($0, RSTART, RLENGTH), a, "\""); top = a[2] + 0
+    if (top < 784) {
+      if (top + a[8] > foot[page]) foot[page] = top + a[8]
+      if (!(page in head) || top < head_top[page]) { head_top[page] = top; t = $0; gsub(/<[^>]+>/, "", t); head[page] = t }
+    }
+  }
+  /<outline>/ { depth++ }
+  /<\/outline>/ { depth-- }
+  depth == 1 && match($0, /<item page="[0-9]+"/) { split(substr($0, RSTART, RLENGTH), b, "\""); chapter[b[2] + 0] = 1 }
+  END {
+    for (p = 2; p < last; p++) if (!((p + 1) in chapter) && foot[p] < 540)
+      printf "page %d ends over a third empty; page %d opens on \"%s\"\n", p, p + 1, substr(head[p + 1], 1, 50)
+  }' <<<"$XML")"
+if [[ -n "$GAPS" ]]; then
+  while IFS= read -r line; do warn "$line"; done <<<"$GAPS"
 fi
 
 if [[ "$ERRORS" -gt 0 ]]; then

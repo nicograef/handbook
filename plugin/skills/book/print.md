@@ -6,15 +6,21 @@ Open this file when the book is rendered for paper, the default. It replaces `au
 
 - The budget is `pages` in `meta.yml`, 60 by default: A4 portrait, body text 10.5 pt. A writer's size target is its pages times 3000 characters.
 - The reader sees the page. Tables, code blocks, figures and boxes are welcome where they carry more than a sentence would.
-- A figure is drawn for the page: an upright SVG as wide as the text, 160 mm. Its smallest text is 9 pt and no frame surrounds it.
-  A landscape drawing scaled down is a defect. A caption under it says what to see.
+- A figure is drawn for the page: an upright SVG as wide as the text, 160 mm. No frame surrounds it.
+  Draw it in a viewBox 605 units wide, so 12 units of text print as 9 pt, its smallest size. A landscape drawing scaled down is a defect.
+- A figure stands alone in its paragraph as `![caption](NN-name.svg)`; the alt text prints as the caption under it.
+  The caption says what to see. Its place words (oben, links, darunter) match what the figure draws.
+- `PLAN.md` fixes one figure language for the book. Every input-step-output flow takes the same shapes and direction.
+  Labels follow one rule, and the accent colour marks one kind of thing throughout.
+- A formula is TeX math between dollar signs, `$\lVert x \rVert_2$`; it prints as typeset math.
 - A page breaks before a chapter and nowhere else by rule. The book has no empty page.
-- Judge the print from the PDF, never from the browser's layout. `md-to-pdf.sh` reads type size, page count and empty pages off the PDF.
-  Then look at a page image of every page (`pdftoppm -r 80 -png`), about 20 pages per reader agent. A sample misses defects.
-  Look for cut edges, stranded headings, tiny text, a word broken inside and a missing glyph.
-  A code block or table split after two lines is a defect too.
-  A caption's place words (oben, links, darunter) match what the figure draws.
 - Render with `${CLAUDE_SKILL_DIR}/md-to-pdf.sh <dir> <dir>/book.pdf`; it runs `check-prose.sh` first and fails on any finding. Gitignore `book.pdf`.
+- A warning names a page that ends over a third empty because what opens the next page did not fit.
+  Shorten that figure or block, or move the text after it ahead of it, until the warning goes.
+- Judge the print from the PDF, never from the browser's layout. Look at an image of every page (`pdftoppm -r 80 -png`).
+  Reader agents take about 20 pages each; a sample misses defects. A second agent confirms each finding on the page before the fix.
+  Look for cut edges, stranded headings, tiny text, a word broken inside and a missing glyph.
+  A code block split after two lines is a defect too.
 
 ## Devices
 
