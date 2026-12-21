@@ -11,7 +11,7 @@ What it does:
   2. Reads the page of every heading from the PDF outline Chromium writes with
      --generate-pdf-document-outline, through `pdftohtml -xml`. The outline holds the
      headings themselves, so a page that only quotes a title in prose never matches.
-  3. Pairs each entry with the next outline item of the same title, after the contents'
+  3. Pairs each entry with the next outline item of the same title, spaces aside, after the contents'
      own title; repeated titles such as "Quiz" pair in document order.
   4. write puts the number into a span.toc-page at the end of the entry's link; check compares.
 """
@@ -38,6 +38,11 @@ def text(fragment):
     return " ".join(html.unescape(re.sub(r"<[^>]+>", "", fragment)).split())
 
 
+def key(title):
+    """Chromium's outline joins a wrapped heading's lines without a space, so titles match without spaces."""
+    return "".join(title.split())
+
+
 def outline_pages(pdf, toc_title):
     xml = subprocess.run(
         ["pdftohtml", "-xml", "-i", "-q", "-stdout", pdf], check=True, capture_output=True, text=True
@@ -45,8 +50,8 @@ def outline_pages(pdf, toc_title):
     items = [(text(title), int(page)) for page, title in ITEM.findall(xml)]
     if not items:
         die(f"{pdf} has no outline; print it with --generate-pdf-document-outline")
-    titles = [title for title, _ in items]
-    start = titles.index(toc_title) + 1 if toc_title in titles else 0
+    titles = [key(title) for title, _ in items]
+    start = titles.index(key(toc_title)) + 1 if key(toc_title) in titles else 0
     return items[start:]
 
 
@@ -55,7 +60,7 @@ def entry_pages(nav, items):
     pages, at = [], 0
     for match in ENTRY.finditer(nav):
         title = text(PAGE_SPAN.sub("", match.group(2)))
-        while at < len(items) and items[at][0] != title:
+        while at < len(items) and key(items[at][0]) != key(title):
             at += 1
         if at == len(items):
             die(f'no heading in the PDF outline for contents entry "{title}"')

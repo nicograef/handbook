@@ -19,7 +19,9 @@ printf 'title: Testbuch\nlang: de\npages: 4\n' >"$BOOK/meta.yml"
   for _ in {1..80}; do printf 'Der Dienst liest eine Zeile und schreibt sie in die Tabelle. '; done
   printf '\n'
 } >"$BOOK/01-eins.md"
-printf '# Kapitel Zwei\n\nText.\n\n## Der Weg der Anfrage\n\nText.\n' >"$BOOK/02-zwei.md"
+# Its last heading wraps, and Chromium's outline joins the two lines without a space.
+printf '# Kapitel Zwei\n\nText.\n\n## Der Weg der Anfrage\n\nText.\n\n## %s\n\nText.\n' \
+  'Ein Abschnitt, dessen Überschrift so lang ist, dass sie im Satzspiegel auf eine zweite Zeile umbricht' >"$BOOK/02-zwei.md"
 
 code=0
 out="$(bash "$SKILL/md-to-pdf.sh" "$BOOK" "$BOOK/book.pdf" 2>&1)" || code=$?
