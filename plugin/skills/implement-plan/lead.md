@@ -21,7 +21,8 @@ Record the harness message verbatim in the handoff. Match it by kind, not by wor
 
 ## Dispatch and review
 
-- In a plan run, cap writers at 4. A lane has one writer and one worktree, with its own install and fold; no sub-writers or scratch clones. Read-only scouts and reviewers run at the runtime's cap.
+- In a plan run, cap writers at 4. A lane has one writer and one worktree, with its own install and fold; no sub-writers or scratch clones.
+- Writers whose files are disjoint may share one worktree. Then the lead gates and commits, and no writer runs the full gate. Read-only scouts and reviewers run at the runtime's cap.
 - Read-only fan-out is welcome: split independent scouting and review across several workflows instead of queueing it in one. Writers stay capped.
 - Set a tier per phase before dispatch. Redoable work gets the gate plus one batched review. Paid or slow reruns get one probe first. A second agent challenges a paid run's preflight. Prototype or local-tool work skips review agents, security review and the upkeep job. A look at the running result and any fast gate replace them.
 - Irreversible work follows the [global irreversible-work rule](../../../claude/global.md#models-and-subagents).
