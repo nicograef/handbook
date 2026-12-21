@@ -59,7 +59,7 @@ Lead with the answer or the problem. Plain sentences and short paragraphs. Files
 ## Models and subagents
 
 - Subagents run on `opus`; `sonnet` takes mechanical, fully specified work (search, rename, format, doc sweep, checking a named finding). `fable` runs only where I or the plan names it.
-- A workflow agent inherits the session's model unless its stage names an agent type: `nico:worker` runs on Opus, `nico:verifier` on Sonnet. A new agent definition loads at the next session start.
+- A workflow runs every agent on the model `CLAUDE_CODE_WORKFLOW_SUBAGENT_MODEL` names in `claude/settings.json`. An agent type's own model applies only to a direct Agent call: `nico:verifier` runs on Sonnet.
 - A session running writer lanes, or a workflow that outlasts one turn, reads `lead.md` of `nico:implement-plan`.
 - A fan-out above 4 agents pilots one unit first and passes the workflow a token budget from that pilot.
 - Irreversible work (spend, publish, production migration) gets probes and my read. Spend needs no read where the project's instruction file approves it. A reviewer never re-checks a finding it was given. No session switches its own model.

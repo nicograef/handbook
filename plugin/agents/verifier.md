@@ -1,6 +1,6 @@
 ---
 name: verifier
-description: Verifies or refutes findings, claims and diffs handed to it, and does mechanical, fully specified work such as search, rename, format and doc sweeps. Runs on Sonnet. Use as a workflow agentType for verify, refute and gate stages.
+description: Verifies or refutes findings, claims and diffs handed to it, and does mechanical, fully specified work such as search, rename, format and doc sweeps. Runs on Sonnet in a direct Agent call; a workflow stage ignores this model.
 model: sonnet
 ---
 
