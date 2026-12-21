@@ -55,6 +55,51 @@ for want in "page 3 ends over a third empty; page 4 opens on" "taller than a pag
   if [[ "$out" == *"$want"* ]]; then log "red book: $want"; else fail "red book lacks '$want': $out"; fi
 done
 
+# A single-file book: two justified columns, and a table the filter puts on a landscape page.
+ONE="$BOOK/one"
+mkdir "$ONE"
+cat >"$ONE/extra.css" <<'EOF'
+:root {
+  --book-columns: 2;
+  --book-align: justify;
+}
+@page wide {
+  size: A4 landscape;
+}
+.landscape {
+  page: wide;
+  column-span: all;
+}
+@media screen {
+  .landscape {
+    width: 257mm;
+  }
+}
+EOF
+printf 'function Table(t) return pandoc.Div({ t }, pandoc.Attr("", { "landscape" })) end\n' >"$ONE/wide.lua"
+{
+  printf -- '---\nlang: de\n---\n\n# Einzelbuch\n\n## Kapitel Eins\n\n'
+  for _ in {1..30}; do printf 'Der Dienst liest eine Zeile und schreibt sie in die Tabelle. '; done
+  printf '\n\n## Kapitel Zwei\n\n| Spalte | Wert |\n| --- | --- |\n| Zeile | Eins |\n\nText.\n'
+} >"$ONE/buch.md"
+
+code=0
+out="$(PAGES=5 CSS_EXTRA="$ONE/extra.css" FILTER="$ONE/wide.lua" bash "$SKILL/md-to-pdf.sh" "$ONE/buch.md" "$ONE/book.pdf" 2>&1)" \
+  || code=$?
+if [[ "$code" -eq 0 ]]; then log "single-file book -> exit 0"; else fail "single-file book: expected exit 0, got $code ($out)"; fi
+if [[ "$out" != *"wider than the text"* ]]; then log "single-file book: landscape table not flagged"; else fail "landscape table flagged: $out"; fi
+
+# Page 1 is the title, 2 the contents, 3 chapter one, 4 chapter two, 5 its landscape table.
+title="$(pdftotext -f 1 -l 1 "$ONE/book.pdf" - | tr -s '\n' ' ')"
+if [[ "$title" == *"Einzelbuch"* ]]; then log "single-file title: Einzelbuch"; else fail "title page lacks 'Einzelbuch': $title"; fi
+contents="$(pdftotext -f 2 -l 2 -layout "$ONE/book.pdf" - | tr -s ' .' ' ')"
+for line in "Kapitel Eins 3" "Kapitel Zwei 4"; do
+  if [[ "$contents" == *"$line"* ]]; then log "single-file contents: $line"; else fail "single-file contents lacks '$line': $contents"; fi
+done
+size="$(pdfinfo -f 5 -l 5 "$ONE/book.pdf" | sed -nE 's/^Page +5 size: +([0-9]+)[.0-9]* x ([0-9]+).*/\1 \2/p')"
+read -r width height <<<"$size"
+if [[ "${width:-0}" -gt "${height:-0}" ]]; then log "single-file page 5: landscape"; else fail "page 5 is not landscape: '$size'"; fi
+
 # A contents entry naming a page its heading does not print on fails, named.
 printf '<nav id="TOC"><h2 id="toc-title">Inhalt</h2><ul><li><a href="#a">Der Weg der Anfrage<span class="toc-page">3</span></a></li></ul></nav>\n' \
   >"$FIX/wrong.html"

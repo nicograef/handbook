@@ -17,13 +17,36 @@
   }
 }
 
+/* The layout option: a book's stylesheet sets these on :root, say 2 columns and justify. */
+:root {
+  --book-columns: auto;
+  --book-align: start;
+  --book-hyphens: auto;
+}
 html {
   font: 10.5pt/1.45 "Source Serif 4", "Noto Serif", "DejaVu Serif", serif;
   color: #111;
-  hyphens: auto;
 }
 body {
   margin: 0;
+  column-count: var(--book-columns);
+  column-gap: 6mm;
+  text-align: var(--book-align);
+  hyphens: var(--book-hyphens);
+}
+/* A forced page break inside a column is lost, so what opens a page spans them all. */
+header#title-block-header,
+nav#TOC,
+h1,
+figure,
+table,
+pre,
+.note,
+.important,
+.warning,
+.tip,
+.caution {
+  column-span: all;
 }
 /* md-to-pdf.sh measures overflow on screen: the body is as wide as the printed text. */
 @media screen {

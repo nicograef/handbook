@@ -2,15 +2,20 @@
 # md-to-pdf.sh – render Markdown chapters into an A4 print book and check the PDF itself
 #
 # Usage:
-#   plugin/skills/book/md-to-pdf.sh <chapter-dir> <output.pdf>
+#   plugin/skills/book/md-to-pdf.sh <chapter-dir | file.md> <output.pdf>
 #   CHROMIUM=google-chrome plugin/skills/book/md-to-pdf.sh book/ book/book.pdf
+#   PAGES=12 CSS_EXTRA=print.css FILTER=links.lua plugin/skills/book/md-to-pdf.sh page.md page.pdf
 #
-# Chapters are the NN-slug.md files in <chapter-dir>, in filename order. Other
-# Markdown in that directory (PLAN.md, sources.md) is ignored. <chapter-dir>/meta.yml
+# Folder mode: chapters are the NN-slug.md files in <chapter-dir>, in filename order.
+# Other Markdown in that directory (PLAN.md, sources.md) is ignored. <chapter-dir>/meta.yml
 # holds the title, creator, language and the page budget `pages`.
+# File mode: the file's one `#` heading is the title, its `##` headings the chapters.
+# Its metadata comes from the file or the filter; PAGES=<n> sets the budget, else none.
+# CSS_EXTRA=<file> adds a stylesheet after book.css, FILTER=<file> a pandoc Lua filter.
 #
 # What it does:
 #   1. Runs check-prose.sh beside this script and fails before rendering on a finding.
+#      File mode skips it: the prose check reads chapter folders.
 #   2. Renders the chapters with pandoc into one HTML file styled by book.css:
 #      title page, contents, then one chapter per H1.
 #   3. Prints it to PDF with headless Chromium twice: toc-pages.py writes the page each
@@ -29,6 +34,9 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # ── Configuration (env-var defaults) ─────────────────────────────────────────
 CSS="${CSS:-$SCRIPT_DIR/book.css}"
+CSS_EXTRA="${CSS_EXTRA:-}"
+FILTER="${FILTER:-}"
+PAGES="${PAGES:-}"
 CHROMIUM="${CHROMIUM:-chromium}"
 BODY_MIN="${BODY_MIN:-9}" # pdftohtml reports 10.5 pt body text as 10 to 12 by font, a print shrunk to two thirds as 7 or 8
 
@@ -37,34 +45,55 @@ fail() { printf '\033[1;31m✗ %s\033[0m\n' "$1" >&2; }
 warn() { printf '\033[1;33m! %s\033[0m\n' "$1" >&2; }
 die() { printf '\033[1;31mERROR: %s\033[0m\n' "$1" >&2; exit 2; }
 
-SRC_DIR="${1:-}"
+SRC="${1:-}"
 OUT_FILE="${2:-}"
 
 # ── Pre-flight ───────────────────────────────────────────────────────────────
-[[ -n "$SRC_DIR" && -n "$OUT_FILE" ]] || die "usage: $0 <chapter-dir> <output.pdf>"
-[[ -d "$SRC_DIR" ]] || die "chapter directory not found: $SRC_DIR"
-[[ -f "$SRC_DIR/meta.yml" ]] || die "no $SRC_DIR/meta.yml"
+[[ -n "$SRC" && -n "$OUT_FILE" ]] || die "usage: $0 <chapter-dir | file.md> <output.pdf>"
 [[ -f "$CSS" ]] || die "stylesheet not found: $CSS (override with CSS=)"
+[[ -z "$CSS_EXTRA" || -f "$CSS_EXTRA" ]] || die "stylesheet not found: $CSS_EXTRA (CSS_EXTRA=)"
+[[ -z "$FILTER" || -f "$FILTER" ]] || die "filter not found: $FILTER (FILTER=)"
 for tool in pandoc "$CHROMIUM" python3 pdfinfo pdftotext pdftohtml pdfimages; do
   command -v "$tool" >/dev/null 2>&1 || die "$tool is not installed"
 done
 
-BUDGET="$(sed -nE "s/^[[:space:]]*pages:[[:space:]]*[\"']?([0-9]+)[\"']?[[:space:]]*(#.*)?\$/\1/p" "$SRC_DIR/meta.yml" | head -1)"
-[[ -n "$BUDGET" ]] || die "no whole-number 'pages:' in $SRC_DIR/meta.yml"
+PANDOC_ARGS=()
+if [[ -d "$SRC" ]]; then
+  SRC_DIR="$SRC"
+  [[ -f "$SRC_DIR/meta.yml" ]] || die "no $SRC_DIR/meta.yml"
+  BUDGET="$(sed -nE "s/^[[:space:]]*pages:[[:space:]]*[\"']?([0-9]+)[\"']?[[:space:]]*(#.*)?\$/\1/p" "$SRC_DIR/meta.yml" | head -1)"
+  [[ -n "$BUDGET" ]] || die "no whole-number 'pages:' in $SRC_DIR/meta.yml"
 
-CHAPTERS=()
-while IFS= read -r file; do
-  CHAPTERS+=("$file")
-done < <(find "$SRC_DIR" -maxdepth 1 -name '[0-9][0-9]-*.md' | sort)
-
-[[ ${#CHAPTERS[@]} -gt 0 ]] || die "no NN-slug.md chapters in $SRC_DIR"
+  CHAPTERS=()
+  while IFS= read -r file; do
+    CHAPTERS+=("$file")
+  done < <(find "$SRC_DIR" -maxdepth 1 -name '[0-9][0-9]-*.md' | sort)
+  [[ ${#CHAPTERS[@]} -gt 0 ]] || die "no NN-slug.md chapters in $SRC_DIR"
+  PANDOC_ARGS+=(--metadata-file "$SRC_DIR/meta.yml")
+elif [[ -f "$SRC" ]]; then
+  SRC_DIR="$(dirname "$SRC")"
+  CHAPTERS=("$SRC")
+  BUDGET="$PAGES"
+  [[ -z "$BUDGET" || "$BUDGET" =~ ^[0-9]+$ ]] || die "PAGES is not a whole number: $BUDGET"
+  # Pandoc moves the one `#` heading into the title, which book.css sets as the title page.
+  PANDOC_ARGS+=(--shift-heading-level-by=-1)
+else
+  die "neither a chapter directory nor a file: $SRC"
+fi
+# Absolute paths: --resource-path drops the working directory from pandoc's search.
+[[ -z "$CSS_EXTRA" ]] || PANDOC_ARGS+=(--css "$(cd "$(dirname "$CSS_EXTRA")" && pwd)/$(basename "$CSS_EXTRA")")
+[[ -z "$FILTER" ]] || PANDOC_ARGS+=(--lua-filter "$FILTER")
 
 # ── 1. Prose ─────────────────────────────────────────────────────────────────
 # Exit 1 is a prose finding; anything higher means the check could not run.
-rc=0
-"$SCRIPT_DIR/check-prose.sh" "$SRC_DIR" || rc=$?
-[[ "$rc" -le 1 ]] || die "check-prose.sh could not run (exit $rc)"
-[[ "$rc" -eq 0 ]] || { fail "the chapters are not clean: fix them and re-run"; exit 1; }
+if [[ -d "$SRC" ]]; then
+  rc=0
+  "$SCRIPT_DIR/check-prose.sh" "$SRC_DIR" || rc=$?
+  [[ "$rc" -le 1 ]] || die "check-prose.sh could not run (exit $rc)"
+  [[ "$rc" -eq 0 ]] || { fail "the chapters are not clean: fix them and re-run"; exit 1; }
+else
+  log "File mode: check-prose.sh skipped, it reads chapter folders"
+fi
 
 # ── 2. Render ────────────────────────────────────────────────────────────────
 # The HTML stands beside the chapters: a snap-confined Chromium reads no /tmp, and the
@@ -75,16 +104,21 @@ HTML="$SRC_ABS/.book.html"
 PROBE="$SRC_ABS/.book-probe.html"
 trap 'rm -f "$HTML" "$PROBE"' EXIT
 
-# Marks the body with every element whose right edge passes the text width, and every
-# figure taller than the 259 mm of text book.css leaves on an A4 page.
+# Marks the body with every element whose right edge passes its text width, and every
+# figure taller than the 259 mm of text book.css leaves on an A4 page. The text width is
+# that of the nearest element on a named page, its own included, else the body's.
 cat >"$PROBE" <<'EOF'
 <script>
 const label = (el) => `${el.tagName.toLowerCase()}: ${el.textContent.trim().replace(/\s+/g, " ").slice(0, 40)}`;
+const block = (el) => {
+  for (let at = el; at !== document.body; at = at.parentElement) if (getComputedStyle(at).page !== "auto") return at;
+  return document.body;
+};
+const passes = (el) => el.getBoundingClientRect().right > block(el).getBoundingClientRect().right + 1;
 addEventListener("load", () => {
-  const edge = document.body.getBoundingClientRect().right + 1;
   const wide = [...document.body.querySelectorAll("*")]
-    .filter((el) => el.getBoundingClientRect().right > edge)
-    .filter((el) => !(el.parentElement.getBoundingClientRect().right > edge) || el.parentElement === document.body);
+    .filter(passes)
+    .filter((el) => !passes(el.parentElement) || el.parentElement === block(el));
   document.body.dataset.wide = wide.map(label).join(" | ");
   const tall = [...document.querySelectorAll("figure")].filter((el) => el.getBoundingClientRect().height > (259 * 96) / 25.4);
   document.body.dataset.tall = tall.map(label).join(" | ");
@@ -99,9 +133,9 @@ pandoc "${CHAPTERS[@]}" \
   --standalone \
   --embed-resources \
   --resource-path "$SRC_ABS" \
-  --metadata-file "$SRC_DIR/meta.yml" \
   --metadata toc-title=Inhalt \
   --css "$CSS" \
+  "${PANDOC_ARGS[@]}" \
   --toc \
   --toc-depth=2 \
   --mathml \
@@ -147,16 +181,18 @@ if [[ -n "$TALL" ]]; then
 fi
 
 # ── 5. The PDF itself ────────────────────────────────────────────────────────
-PAGES="$(pdfinfo "$OUT_ABS" | sed -nE 's/^Pages:[[:space:]]*([0-9]+)$/\1/p')"
+PRINTED="$(pdfinfo "$OUT_ABS" | sed -nE 's/^Pages:[[:space:]]*([0-9]+)$/\1/p')"
 
-if [[ "$PAGES" -gt "$BUDGET" ]]; then
-  fail "book prints $PAGES pages, budget $BUDGET"
+if [[ -z "$BUDGET" ]]; then
+  log "No PAGES= set: the page budget is not checked"
+elif [[ "$PRINTED" -gt "$BUDGET" ]]; then
+  fail "book prints $PRINTED pages, budget $BUDGET"
   ERRORS=$((ERRORS + 1))
 fi
 
 # An empty page holds at most its page number and no image. Page 1 is the title page.
 IMAGE_PAGES="$(pdfimages -list "$OUT_ABS" | awk 'NR > 2 { print $1 }' | sort -un)"
-for ((page = 2; page <= PAGES; page++)); do
+for ((page = 2; page <= PRINTED; page++)); do
   words="$(pdftotext -f "$page" -l "$page" "$OUT_ABS" - | wc -w)"
   if [[ "$words" -le 1 ]] && ! grep -qx "$page" <<<"$IMAGE_PAGES"; then
     fail "page $page is empty"
@@ -225,4 +261,4 @@ if [[ "$ERRORS" -gt 0 ]]; then
   exit 1
 fi
 
-log "Wrote $OUT_FILE ($PAGES pages, $(du -h "$OUT_ABS" | cut -f1))"
+log "Wrote $OUT_FILE ($PRINTED pages, $(du -h "$OUT_ABS" | cut -f1))"

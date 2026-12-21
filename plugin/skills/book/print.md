@@ -15,6 +15,10 @@ Open this file when the book is rendered for paper, the default. It replaces `au
 - A formula is TeX math between dollar signs, `$\lVert x \rVert_2$`; it prints as typeset math.
 - A page breaks before a chapter and nowhere else by rule. The book has no empty page.
 - Render with `${CLAUDE_SKILL_DIR}/md-to-pdf.sh <dir> <dir>/book.pdf`; it runs `check-prose.sh` first and fails on any finding. Gitignore `book.pdf`.
+- File mode renders one Markdown file: its `#` heading is the title page, its `##` headings the chapters.
+  It skips `check-prose.sh` and `meta.yml`. `PAGES=` sets the budget, `CSS_EXTRA=` a stylesheet, `FILTER=` a Lua filter.
+- The layout option sits in a `CSS_EXTRA` sheet: `:root { --book-columns: 2; --book-align: justify }`.
+  `--book-hyphens: manual` turns hyphenation off. Headings, figures, tables, code and boxes span both columns.
 - A warning names a page that ends over a third empty because what opens the next page did not fit.
   Shorten that figure or block, or move the text after it ahead of it, until the warning goes.
 - Judge the print from the PDF, never from the browser's layout. Look at an image of every page (`pdftoppm -r 80 -png`).
