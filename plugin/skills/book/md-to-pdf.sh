@@ -12,6 +12,7 @@
 # File mode: the file's one `#` heading is the title, its `##` headings the chapters.
 # Its metadata comes from the file or the filter; PAGES=<n> sets the budget, else none.
 # CSS_EXTRA=<file> adds a stylesheet after book.css, FILTER=<file> a pandoc Lua filter.
+# CHROMIUM_FLAGS=<flags> adds browser flags, split on spaces: --no-sandbox where the host bars it.
 #
 # What it does:
 #   1. Runs check-prose.sh beside this script and fails before rendering on a finding.
@@ -38,6 +39,7 @@ CSS_EXTRA="${CSS_EXTRA:-}"
 FILTER="${FILTER:-}"
 PAGES="${PAGES:-}"
 CHROMIUM="${CHROMIUM:-chromium}"
+read -r -a CHROMIUM_FLAGS <<<"${CHROMIUM_FLAGS:-}"
 BODY_MIN="${BODY_MIN:-9}" # pdftohtml reports 10.5 pt body text as 10 to 12 by font, a print shrunk to two thirds as 7 or 8
 
 log() { printf '\033[1;34m▸ %s\033[0m\n' "$1"; }
@@ -144,7 +146,7 @@ pandoc "${CHAPTERS[@]}" \
 
 # print_pdf: the HTML to the PDF, with the outline toc-pages.py reads the headings' pages from.
 print_pdf() {
-  "$CHROMIUM" --headless --disable-gpu --no-pdf-header-footer --generate-pdf-document-outline \
+  "$CHROMIUM" "${CHROMIUM_FLAGS[@]}" --headless --disable-gpu --no-pdf-header-footer --generate-pdf-document-outline \
     --print-to-pdf="$OUT_ABS" "file://$HTML" >/dev/null 2>&1 \
     || die "$CHROMIUM could not print $HTML"
   [[ -s "$OUT_ABS" ]] || die "$CHROMIUM wrote no PDF"
@@ -168,7 +170,7 @@ if [[ "$rc" -eq 1 ]]; then
 fi
 
 # ── 4. The text block ────────────────────────────────────────────────────────
-DOM="$("$CHROMIUM" --headless --disable-gpu --virtual-time-budget=5000 --dump-dom "file://$HTML" 2>/dev/null)"
+DOM="$("$CHROMIUM" "${CHROMIUM_FLAGS[@]}" --headless --disable-gpu --virtual-time-budget=5000 --dump-dom "file://$HTML" 2>/dev/null)"
 WIDE="$(sed -nE 's/.*<body[^>]* data-wide="([^"]*)".*/\1/p' <<<"$DOM" | head -1)"
 if [[ -n "$WIDE" ]]; then
   fail "wider than the text: $WIDE"
