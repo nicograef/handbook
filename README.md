@@ -111,6 +111,8 @@ A web app on a fresh server chains Fresh server, Deploy (which schedules the bac
 | [plugin/hooks/hooks.json](plugin/hooks/hooks.json)                               | Plugin hooks: git guard, Python check, denial log, peer list at session start                                     |
 | [plugin/skills/](plugin/skills/)                                                 | Shared skills, one folder each, described by its frontmatter                                                      |
 | [plugin/agents/web-researcher.md](plugin/agents/web-researcher.md)               | Web research agent, `nico:web-researcher`                                                                         |
+| [plugin/agents/worker.md](plugin/agents/worker.md)                                | Opus agent for review, writer, fixer and synthesis stages, `nico:worker`                                          |
+| [plugin/agents/verifier.md](plugin/agents/verifier.md)                            | Sonnet agent for verify, refute, gate and mechanical stages, `nico:verifier`                                      |
 | [plugin/themes/catppuccin.json](plugin/themes/catppuccin.json)                   | Claude Code theme `custom:nico:catppuccin`: `dark-ansi` with a selection that keeps every palette colour readable |
 | [plugin/scripts/git-guard.sh](plugin/scripts/git-guard.sh)                       | PreToolUse hook that blocks force pushes, skipped hooks and commits gitleaks flags                                |
 | [plugin/scripts/py-check.sh](plugin/scripts/py-check.sh)                         | Hook that formats and checks Python with the project's ruff and ty after each Edit/Write, and checks dirty files at every stop |
