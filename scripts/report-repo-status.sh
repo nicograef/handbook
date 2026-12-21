@@ -11,6 +11,7 @@
 #   3. Reports a repo git cannot read, and exits 1 when the root is not a directory
 #   4. Reports each top-level directory that is neither a repo nor a `*-wt` lane directory
 #   5. Lists leftovers: fully ticked docs/plans/plan-*.md files and `<repo>-wt` dirs without a worktree
+#      that hold more than lead scratchpads (`lead-*.md`)
 #   6. Prints template drift for a repo whose .handbook-rev names a handbook commit; this keeps the clean message
 #
 # Git remotes are the only durable copy on a machine without backup; anything listed is lost with the disk.
@@ -110,7 +111,13 @@ for dir in "$ROOT"/*/; do
   while IFS= read -r wt; do
     if [[ "$wt" == "$dir"/* ]]; then held=1; fi
   done < <(git -C "${dir%-wt}" worktree list --porcelain 2>/dev/null | sed -n 's/^worktree //p')
-  [[ $held -eq 1 ]] || leftovers+=("$dir")
+  [[ $held -eq 0 ]] || continue
+  # A dir of only lead-*.md files holds the lead's scratchpads, which lead.md puts there.
+  if [[ -n "$(find "$dir" -mindepth 1 -maxdepth 1 -print -quit)" &&
+    -z "$(find "$dir" -mindepth 1 -maxdepth 1 ! \( -type f -name 'lead-*.md' \) -print -quit)" ]]; then
+    continue
+  fi
+  leftovers+=("$dir")
 done
 
 if [[ ${#leftovers[@]} -gt 0 ]]; then
