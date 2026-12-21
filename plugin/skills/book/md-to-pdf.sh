@@ -18,7 +18,7 @@
 #   1. Runs check-prose.sh beside this script and fails before rendering on a finding.
 #      File mode skips it: the prose check reads chapter folders.
 #   2. Renders the chapters with pandoc into one HTML file styled by book.css:
-#      title page, contents, then one chapter per H1.
+#      title page, contents, then one chapter per H1. Warns when no `lang` is set.
 #   3. Prints it to PDF with headless Chromium twice: toc-pages.py writes the page each
 #      heading printed on into the contents, then fails on an entry the second print moved.
 #   4. Fails on anything wider than the text, named by element: Chromium shrinks
@@ -40,7 +40,7 @@ FILTER="${FILTER:-}"
 PAGES="${PAGES:-}"
 CHROMIUM="${CHROMIUM:-chromium}"
 read -r -a CHROMIUM_FLAGS <<<"${CHROMIUM_FLAGS:-}"
-BODY_MIN="${BODY_MIN:-9}" # pdftohtml reports 10.5 pt body text as 10 to 12 by font, a print shrunk to two thirds as 7 or 8
+BODY_MIN="${BODY_MIN:-9}" # pdftohtml reports 10 pt body text as 10 to 11 by font, a print shrunk to two thirds as 7 or 8
 
 log() { printf '\033[1;34m▸ %s\033[0m\n' "$1"; }
 fail() { printf '\033[1;31m✗ %s\033[0m\n' "$1" >&2; }
@@ -107,7 +107,7 @@ PROBE="$SRC_ABS/.book-probe.html"
 trap 'rm -f "$HTML" "$PROBE"' EXIT
 
 # Marks the body with every element whose right edge passes its text width, and every
-# figure taller than the 259 mm of text book.css leaves on an A4 page. The text width is
+# figure taller than the 271 mm of text book.css leaves on an A4 page. The text width is
 # that of the nearest element on a named page, its own included, else the body's.
 cat >"$PROBE" <<'EOF'
 <script>
@@ -122,7 +122,7 @@ addEventListener("load", () => {
     .filter(passes)
     .filter((el) => !passes(el.parentElement) || el.parentElement === block(el));
   document.body.dataset.wide = wide.map(label).join(" | ");
-  const tall = [...document.querySelectorAll("figure")].filter((el) => el.getBoundingClientRect().height > (259 * 96) / 25.4);
+  const tall = [...document.querySelectorAll("figure")].filter((el) => el.getBoundingClientRect().height > (271 * 96) / 25.4);
   document.body.dataset.tall = tall.map(label).join(" | ");
 });
 </script>
@@ -143,6 +143,9 @@ pandoc "${CHAPTERS[@]}" \
   --mathml \
   --include-after-body "$PROBE" \
   --output "$HTML"
+
+# Chromium hyphenates only a language it is told; justified lines without it open wide gaps.
+grep -qE '<html[^>]* lang="[^"]+"' "$HTML" || warn "no lang in the metadata: nothing hyphenates, and justified lines gap"
 
 # print_pdf: the HTML to the PDF, with the outline toc-pages.py reads the headings' pages from.
 print_pdf() {
@@ -237,12 +240,12 @@ if [[ "$BODY" -lt "$BODY_MIN" ]]; then
 fi
 
 # A page ending over a third empty before a page that opens no chapter: what opens that
-# page did not fit. Points at zoom 1, where book.css sets the text from 51 to 784 of 841.
+# page did not fit. Points at zoom 1, where book.css sets the text from 34 to 801 of 841.
 GAPS="$(awk '
   /<page number=/ { match($0, /number="[0-9]+"/); page = substr($0, RSTART + 8, RLENGTH - 9) + 0; last = page }
   match($0, /<text top="[0-9]+" left="[0-9]+" width="[0-9]+" height="[0-9]+"/) {
     split(substr($0, RSTART, RLENGTH), a, "\""); top = a[2] + 0
-    if (top < 784) {
+    if (top < 801) {
       if (top + a[8] > foot[page]) foot[page] = top + a[8]
       if (!(page in head) || top < head_top[page]) { head_top[page] = top; t = $0; gsub(/<[^>]+>/, "", t); head[page] = t }
     }
@@ -251,7 +254,7 @@ GAPS="$(awk '
   /<\/outline>/ { depth-- }
   depth == 1 && match($0, /<item page="[0-9]+"/) { split(substr($0, RSTART, RLENGTH), b, "\""); chapter[b[2] + 0] = 1 }
   END {
-    for (p = 2; p < last; p++) if (!((p + 1) in chapter) && foot[p] < 540)
+    for (p = 2; p < last; p++) if (!((p + 1) in chapter) && foot[p] < 545)
       printf "page %d ends over a third empty; page %d opens on \"%s\"\n", p, p + 1, substr(head[p + 1], 1, 50)
   }' <<<"$XML")"
 if [[ -n "$GAPS" ]]; then

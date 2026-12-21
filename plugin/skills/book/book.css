@@ -1,15 +1,15 @@
 /* book.css – the print edition's page, read by md-to-pdf.sh. A4 portrait, two-sided: the wide
-   margin is the inner one, at the binding. */
+   margin is the inner one, at the binding. Dense by design: justified, tight leading and spacing. */
 @page {
   size: A4 portrait;
-  margin: 18mm 20mm 20mm 30mm;
+  margin: 12mm 20mm 14mm 30mm;
   @bottom-center {
     content: counter(page);
     font: 9pt sans-serif;
   }
 }
 @page :left {
-  margin: 18mm 30mm 20mm 20mm;
+  margin: 12mm 30mm 14mm 20mm;
 }
 @page :first {
   @bottom-center {
@@ -17,18 +17,23 @@
   }
 }
 
-/* The layout option: a book's stylesheet sets these on :root, say 2 columns and justify. */
+/* The layout options: a book's stylesheet sets these on :root, say 2 columns, ragged right or a page per chapter. */
 :root {
   --book-columns: auto;
-  --book-align: start;
+  --book-align: justify;
   --book-hyphens: auto;
+  --book-chapter-break: auto;
 }
 html {
-  font: 10.5pt/1.45 "Source Serif 4", "Noto Serif", "DejaVu Serif", serif;
+  font: 10pt/1.35 "Source Serif 4", "Noto Serif", "DejaVu Serif", serif;
   color: #111;
 }
+/* Chromium rounds a full line's width up and ends it 1/64 px past its box; on the page that shrinks
+   every page to fit. The end padding gives the rounding room inside the body. */
 body {
+  box-sizing: border-box;
   margin: 0;
+  padding-inline-end: 1px;
   column-count: var(--book-columns);
   column-gap: 6mm;
   text-align: var(--book-align);
@@ -55,10 +60,13 @@ pre,
   }
 }
 
-/* The title page, then the contents, then the chapters: each opens a page. */
+
+/* The title page and the contents each open a page; a chapter runs on after the last one. */
 header#title-block-header {
   break-after: page;
   padding-top: 70mm;
+  text-align: start;
+  hyphens: manual;
 }
 header#title-block-header .title {
   font: 600 30pt/1.15 sans-serif;
@@ -71,9 +79,12 @@ header#title-block-header .date {
 }
 nav#TOC {
   break-after: page;
+  text-align: start;
+  hyphens: manual;
 }
 nav#TOC ul {
   list-style: none;
+  margin: 0;
   padding-left: 0;
 }
 nav#TOC ul ul {
@@ -81,7 +92,7 @@ nav#TOC ul ul {
   font-weight: normal;
 }
 nav#TOC > ul > li {
-  margin-top: 2mm;
+  margin-top: 1.5mm;
   font-weight: 600;
 }
 /* md-to-pdf.sh writes each entry's page into span.toc-page; a dotted leader runs up to it. */
@@ -104,32 +115,47 @@ nav#TOC .toc-page {
   font-variant-numeric: tabular-nums;
 }
 h1 {
-  break-before: page;
-  font: 600 22pt/1.2 sans-serif;
-  margin: 0 0 8mm;
+  break-before: var(--book-chapter-break);
+  font: 600 20pt/1.2 sans-serif;
+  margin: 12mm 0 4mm;
 }
 nav#TOC + h1,
 header + h1 {
   break-before: auto;
+  margin-top: 0;
 }
 h2 {
-  font: 600 14pt/1.25 sans-serif;
-  margin: 8mm 0 3mm;
+  font: 600 13pt/1.25 sans-serif;
+  margin: 5mm 0 1.5mm;
 }
 h3 {
-  font: 600 11.5pt/1.3 sans-serif;
-  margin: 6mm 0 2mm;
+  font: 600 11pt/1.3 sans-serif;
+  margin: 4mm 0 1mm;
 }
 h1,
 h2,
-h3 {
+h3,
+h4 {
   break-after: avoid;
+  text-align: start;
   hyphens: manual;
 }
 p {
-  margin: 0 0 3mm;
+  margin: 0 0 2mm;
   orphans: 2;
   widows: 2;
+}
+/* A chapter that runs on opens on at least its heading and four lines. */
+h1 + p {
+  orphans: 4;
+}
+ul,
+ol {
+  margin: 0 0 2mm;
+  padding-left: 5mm;
+}
+li > p {
+  margin-bottom: 1mm;
 }
 a {
   color: inherit;
@@ -144,45 +170,57 @@ pre {
 }
 figure {
   break-inside: avoid;
-  margin: 5mm 0;
+  margin: 3mm 0;
 }
 figure img {
   display: block;
   width: 100%;
 }
 figcaption {
-  font: 9.5pt/1.35 sans-serif;
-  margin-top: 2mm;
+  font: 9pt/1.3 sans-serif;
+  margin-top: 1.5mm;
+  text-align: start;
+  hyphens: manual;
 }
 pre,
 code {
-  font: 9pt/1.4 "DejaVu Sans Mono", monospace;
+  font: 8.5pt/1.35 "DejaVu Sans Mono", monospace;
+  hyphens: none;
 }
-/* An identifier breaks only where it would leave the line; anywhere would break it inside to narrow a column. */
+/* An identifier breaks only where it would leave the line; anywhere would break it inside to narrow a column.
+   Pandoc's template keeps spaces in code, and a justified line pushes one kept at its end past the text. */
 code {
   overflow-wrap: break-word;
+}
+:not(pre) > code {
+  white-space: normal;
 }
 pre {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   break-inside: avoid;
+  text-align: start;
   border-left: 1.5pt solid #999;
-  padding-left: 4mm;
-  margin: 4mm 0;
+  padding-left: 3mm;
+  margin: 3mm 0;
 }
 table {
   border-collapse: collapse;
   width: 100%;
-  margin: 4mm 0;
-  font: 9.5pt/1.35 sans-serif;
+  margin: 3mm 0;
+  font: 9pt/1.3 sans-serif;
 }
 th,
 td {
   text-align: left;
   vertical-align: top;
-  padding: 1.5mm 3mm 1.5mm 0;
+  padding: 1mm 2.5mm 1mm 0;
   border-bottom: 0.5pt solid #999;
   overflow-wrap: break-word;
+}
+/* A cell hyphenates, so a narrow column stays short; a column head keeps its word whole. */
+th {
+  hyphens: manual;
 }
 tr {
   break-inside: avoid;
@@ -208,8 +246,11 @@ tbody tr:nth-last-child(-n + 2) {
 .caution {
   break-inside: avoid;
   border-left: 2.5pt solid #555;
-  padding: 1mm 0 1mm 4mm;
-  margin: 4mm 0;
+  padding: 0.5mm 0 0.5mm 3mm;
+  margin: 3mm 0;
+}
+:is(.note, .important, .warning, .tip, .caution) > :last-child {
+  margin-bottom: 0;
 }
 .note .title,
 .tip .title {

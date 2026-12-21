@@ -4,7 +4,7 @@ Open this file when the book is rendered for paper, the default. It replaces `au
 
 ## Rules
 
-- The budget is `pages` in `meta.yml`, 60 by default: A4 portrait, body text 10.5 pt. A writer's size target is its pages times 3000 characters.
+- The budget is `pages` in `meta.yml`, 60 by default: A4 portrait, body text 10 pt. A writer's size target is its pages times 3500 characters.
 - The reader sees the page. Tables, code blocks, figures and boxes are welcome where they carry more than a sentence would.
 - A figure is drawn for the page: an upright SVG as wide as the text, 160 mm. No frame surrounds it.
   Draw it in a viewBox 605 units wide, so 12 units of text print as 9 pt, its smallest size. A landscape drawing scaled down is a defect.
@@ -13,12 +13,15 @@ Open this file when the book is rendered for paper, the default. It replaces `au
 - `PLAN.md` fixes one figure language for the book. Every input-step-output flow takes the same shapes and direction.
   Labels follow one rule, and the accent colour marks one kind of thing throughout.
 - A formula is TeX math between dollar signs, `$\lVert x \rVert_2$`; it prints as typeset math.
-- A page breaks before a chapter and nowhere else by rule. The book has no empty page.
+- A page breaks after the title page and the contents and nowhere else by rule. A chapter runs on below the previous one.
+  The book has no empty page.
 - Render with `${CLAUDE_SKILL_DIR}/md-to-pdf.sh <dir> <dir>/book.pdf`; it runs `check-prose.sh` first and fails on any finding. Gitignore `book.pdf`.
 - File mode renders one Markdown file: its `#` heading is the title page, its `##` headings the chapters.
   It skips `check-prose.sh` and `meta.yml`. `PAGES=` sets the budget, `CSS_EXTRA=` a stylesheet, `FILTER=` a Lua filter.
-- The layout option sits in a `CSS_EXTRA` sheet: `:root { --book-columns: 2; --book-align: justify }`.
-  `--book-hyphens: manual` turns hyphenation off. Headings, figures, tables, code and boxes span both columns.
+- The layout is dense and justified: one column, 10 pt on 1.35 leading, narrow top and bottom margins, tight spacing.
+  Body text hyphenates by the book's `lang`. Headings, captions, table cells, code, title page and contents stay ragged.
+- A `CSS_EXTRA` sheet overrides the layout on `:root`. `--book-align: start` sets ragged right, `--book-hyphens: manual` stops hyphenation.
+  `--book-chapter-break: page` opens each chapter on a new page. `--book-columns: 2` sets two columns; headings, figures, tables, code and boxes span both.
 - A warning names a page that ends over a third empty because what opens the next page did not fit.
   Shorten that figure or block, or move the text after it ahead of it, until the warning goes.
 - Judge the print from the PDF, never from the browser's layout. Look at an image of every page (`pdftoppm -r 80 -png`).
