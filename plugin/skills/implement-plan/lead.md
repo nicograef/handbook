@@ -47,6 +47,11 @@ One protocol for a run branch and a programme lane alike.
 5. A rejected push means the base moved: re-pin, rebase, re-gate, retry once, then stop.
 6. Remove the worktree with plain `worktree remove`. Delete the branch with `-d`. If it refuses and `git cherry <base> <branch>` prints no `+` line, note the sha and use `-D`. Refused cleanup goes to the owner as a `! <command>` line in the handoff.
 
+Where the repository has a landing command, it runs steps 1, 2, 4 and 5. Landings gate side by side; one push lock serialises the push.
+
+- **A base that moved.** A green tip gates again only where the move touches a path of its diff or the gate's own tooling. It then runs only the checks both select.
+- **CI train.** Where a train runs CI on the base, not each push, it batches landings by count or age. A red names the landings since the newest run that passed the test. The train reverts nothing: a red is fixed forward.
+
 ## Git hazards
 
 `git-guard.sh` and the deny rules in [claude/settings.json](../../../claude/settings.json) block destructive git calls; the message usually names the alternative. For these forms:
