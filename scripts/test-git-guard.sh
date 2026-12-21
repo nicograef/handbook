@@ -318,6 +318,14 @@ for cmd in "git --git-dir $O/.git commit -m x" "git --work-tree $O commit -m x" 
   "git -C \$(echo $O) commit -m x"; do
   notlit "$cmd"
 done
+# The message names the subcommand that hit the block.
+# shellcheck disable=SC2016 # the guard sees the unexpanded $L
+run 'git -C $L rebase origin/main'
+if [[ "$rc" -eq 2 ]] && grep -qF 'Blocked: git rebase, repo not literal' "$ERR" && grep -qF 'git -C <path> rebase, or cd <path> && git rebase.' "$ERR"; then
+  log "rebase under a variable -C -> names rebase"
+else
+  fail "rebase under a variable -C: expected exit 2 naming rebase, got $rc: $(cat "$ERR")"
+fi
 # A cd that may not run leaves the repo unknown.
 notlit "[ -d $O ] && cd $O; git commit -m x"
 notlit "cd $O || cd $WORK; git commit -m x"

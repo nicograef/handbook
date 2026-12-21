@@ -515,8 +515,8 @@ optlike() { # optlike <word>
 }
 
 # Blocks a commit-creating call whose repo the guard cannot name.
-notliteral() { # notliteral <cause>
-  printf 'Blocked: repo not literal (%s). Commit in a separate call from a literal path: git -C <path> commit, or cd <path> && git commit.\n' "$1" >&2
+notliteral() { # notliteral <subcommand> <cause>
+  printf 'Blocked: git %s, repo not literal (%s). A git call that creates commits or discards work needs a literal repo path: git -C <path> %s, or cd <path> && git %s.\n' "$1" "$2" "$1" "$1" >&2
   exit 2
 }
 
@@ -597,8 +597,8 @@ leaks() { # leaks <repo> [--staged]
 
 # Scans what the commit can contain. Hook time precedes the whole Bash call, so an earlier
 # git add has not run yet: a scratch index with untracked files as intent-to-add covers it.
-scan() { # scan <repo> <wide> <added>
-  [[ "$1" != *[\$\`]* ]] || notliteral "path $1"
+scan() { # scan <repo> <wide> <added> <subcommand>
+  [[ "$1" != *[\$\`]* ]] || notliteral "$4" "path $1"
   command -v "$GITLEAKS" >/dev/null 2>&1 || unscanned "gitleaks not found"
   local top
   # gitleaks git scans only the diff under the path it gets, so a subdirectory would hide the rest.
@@ -793,12 +793,12 @@ for ((n = 1; n < ${#lines[@]}; n++)); do
   # A substitution right after the git word or a global option can spell the subcommand or the repo.
   gitcmd "$dir" "$seg"
   if ((si < 0)) && [[ "${lines[n + 1]:-}" == '%{' ]]; then
-    notliteral "a substitution before the git subcommand"
+    notliteral "<subcommand>" "a substitution before the git subcommand"
   fi
   # A wrapper (timeout, nice, sudo, nohup, flock, find -exec ...) runs git out of the guard's sight.
   if [[ -n "$wrap" && si -ge 0 && "${words[si]}" =~ ^(checkout|restore|switch|clean|reset|stash|rm|checkout-index|read-tree)$ ]] ||
     { [[ -n "$wrap" ]] && creates_commit "$dir" "$seg"; }; then
-    notliteral "git under $wrap"
+    notliteral "${words[si]}" "git under $wrap"
   fi
   nested
   if [[ "$seg" =~ ${g}(add|stage)([[:space:]]|$) ]]; then
@@ -806,10 +806,10 @@ for ((n = 1; n < ${#lines[@]}; n++)); do
     forced_add "$dir" "$seg"
   fi
   creates_commit "$dir" "$seg" || continue
-  [[ -z "${GIT_GUARD_NESTED:-}" ]] || notliteral "a commit inside rebase --exec or submodule foreach"
-  [[ "$gdir" != \?* ]] || notliteral "a cd the guard cannot follow"
-  ! $envrepo || notliteral "GIT_DIR, GIT_WORK_TREE or GIT_INDEX_FILE"
-  ! $gd || notliteral "--git-dir or --work-tree"
+  [[ -z "${GIT_GUARD_NESTED:-}" ]] || notliteral "${words[si]}" "a commit inside rebase --exec or submodule foreach"
+  [[ "$gdir" != \?* ]] || notliteral "${words[si]}" "a cd the guard cannot follow"
+  ! $envrepo || notliteral "${words[si]}" "GIT_DIR, GIT_WORK_TREE or GIT_INDEX_FILE"
+  ! $gd || notliteral "${words[si]}" "--git-dir or --work-tree"
   if [[ "${words[si]}" =~ ^(merge|am|rebase|cherry-pick|pull)$ ]] && { has '^--no-veri(fy?)?$' || $hooks_off; }; then
     echo "Blocked: git ${words[si]} with --no-verify or core.hooksPath skips the commit hooks." >&2
     exit 2
@@ -824,6 +824,6 @@ for ((n = 1; n < ${#lines[@]}; n++)); do
     cdir="$gdir"
     wide=false
   fi
-  scan "$cdir" "$wide" "$added"
+  scan "$cdir" "$wide" "$added" "${words[si]}"
 done
 exit 0
