@@ -28,6 +28,7 @@ Record the harness message verbatim in the handoff. Match it by kind, not by wor
 - Per criterion, run the one targeted check the plan names. The full gate runs only after a critical change; other changes run the project's lint stage.
 - A critical path is one the project's instruction file names, else any executable code, build, CI or settings file.
 - A gate reruns only after a fold, rebase or unseen edit. Gate agents run at low effort.
+- A gate agent or phase reviewer meant for Sonnet is a direct `nico:verifier` Agent call. A workflow stage runs on the workflow model.
 - Gates take no shared lock. Only a step that shares a host resource runs under one: Docker images, ports, a database.
 - Review a finished phase or lane once, over its whole diff. The reviewer reruns the evidence the report claims and tests cases of its own choosing. Auth, input handling, shell, SQL or dependency manifests add `/security-review`.
 - The phase reviewer gets the plan path. It reports criteria missing, partial or built wrong, and unrequested behaviour, apart from code-quality findings.
