@@ -38,6 +38,10 @@ alias glg="git log --graph --all --pretty=format:'%C(yellow)%h%C(reset) %C(auto)
 claude() {
   if [ -t 0 ] && [ -t 1 ]; then command claude --settings '{"ultracode":true}' "$@"; else command claude "$@"; fi
 }
+# One session with the claude.ai connectors, which the user settings turn off.
+claude-connect() {
+  command claude --settings '{"ultracode":true,"env":{"ENABLE_CLAUDEAI_MCP_SERVERS":"true"}}' "$@"
+}
 
 alias p='pnpm'
 alias m='make'

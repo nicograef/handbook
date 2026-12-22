@@ -6,6 +6,7 @@
   "env": {
     "CLAUDE_CODE_MAX_WEB_SEARCHES_PER_SESSION": "100000",
     "CLAUDE_CODE_SUBAGENT_MODEL": "opus",
+    "ENABLE_CLAUDEAI_MCP_SERVERS": "false",
     "PLAYWRIGHT_MCP_EXECUTABLE_PATH": "/snap/bin/chromium",
     "PLAYWRIGHT_MCP_ISOLATED": "true"
   },
@@ -168,7 +169,17 @@
     "defaultMode": "auto"
   },
   "model": "opus",
-  "availableModels": ["opus", "sonnet"],
+  "availableModels": ["opus", "sonnet", "haiku"],
+  "skillOverrides": {
+    "claude-approvals": "user-invocable-only",
+    "claude-in-chrome": "user-invocable-only",
+    "dataviz": "user-invocable-only",
+    "eval-builder": "user-invocable-only",
+    "fewer-permission-prompts": "user-invocable-only",
+    "keybindings-help": "user-invocable-only",
+    "plugin-authoring": "user-invocable-only",
+    "schedule": "user-invocable-only"
+  },
   "enableArtifact": false,
   "statusLine": {
     "type": "command",
