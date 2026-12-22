@@ -53,6 +53,7 @@ Expected: Claude Code starts in auto mode. A command matching an `ask` rule retu
 - The plugin's git guard stops ordinary spellings of force pushes, skipped hooks and discarded work. Aliases, scripts and unusual spellings stay outside it.
 - The secret scan is a git pre-commit hook, [plugin/git-template/hooks/pre-commit](../plugin/git-template/hooks/pre-commit). New repos and clones get it from `init.templateDir`; `git init --template` adds it to an existing repo and replaces no hook.
 - The guard blocks a commit in a repo without that hook and names the install command. It only notes a repo hidden behind a variable.
+- Git runs no pre-commit hook on a cherry-pick, rebase or clean merge.
 - The backstop is push-time scanning: the `secrets` job of [templates/ci.yml](../templates/ci.yml) runs gitleaks on every push.
 - The guard fails closed. While it is missing, every Bash call is blocked; while it crashes, every call that names git is.
 - The settings turn off `includeGitInstructions`, which also drops the gitStatus snapshot from the session context.

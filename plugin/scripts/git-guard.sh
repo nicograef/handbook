@@ -11,7 +11,7 @@
 #   3. Blocks a commit in a repo whose pre-commit hook runs no gitleaks, and names the install
 #      command. Where a variable hides the repo, the commit passes with a note to the session.
 #
-# It catches ordinary spellings. Aliases, scripts, heredocs fed to a shell and a git word built
+# It catches ordinary spellings. Aliases, scripts, backticks, heredocs fed to a shell and a git word built
 # from an expansion pass unseen.
 
 set -euo pipefail
