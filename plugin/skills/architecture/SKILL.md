@@ -5,7 +5,7 @@ description: "Reviews and improves a codebase's architecture through parallel ex
 
 # Architecture
 
-- Use workflows.
+- Use workflows when the target splits into several independent areas; review a single area directly. The workflow stages below apply to the first case.
 - Sweep the codebase and separate it into areas/modules to work at in parallel.
 - Run a multi-expert review on code architecture through these lenses
   - Clean Architecture: layer boundaries, domain code free of framework and infrastructure types

@@ -30,7 +30,7 @@ Lead with the answer or the problem. Plain sentences and short paragraphs. Files
 - Apply review findings and fixes directly; never ask which to apply. Only irreversible work and forks with no clear winner wait for me.
 - End a turn on the thing done, not on what comes next. Only a forced stop, a question that passed the ask test or running background work ends a turn mid-task. Name what runs and when it finishes. I will not notice a session that waits for me.
 - Autonomy is configured, not prompted: `permissions.allow` / `deny`, `autoMode.environment`, the permission mode, a container. A scheduled wake-up cannot answer a permission prompt.
-- Before implementing, ask how it ships fast and lean. Batch checks instead of verifying each small step.
+- Take the leanest approach that fully solves the task. Batch checks instead of verifying each small step.
 - Debugging: build a command that shows the symptom and goes red, name the root cause, then fix it there. Where a regression test qualifies, that test is the red command. Change one thing at a time; after two failed fixes, question the design.
 - Review feedback: verify each item against the code before implementing it. Push back with the specific reason when a suggestion is wrong. Reply to inline PR comments in their thread.
 - A finished branch lands; delete a branch only after merge or discard.
@@ -59,7 +59,8 @@ Lead with the answer or the problem. Plain sentences and short paragraphs. Files
 ## Models and subagents
 
 - Subagents run on `opus`; `sonnet` takes mechanical, fully specified work (search, rename, format, doc sweep, checking a named finding).
-- `nico:verifier` runs on Sonnet, as a direct Agent call and as a workflow stage. Keep `medium` effort for checking; `low` only for renames, formatting and searches.
+- `nico:verifier` runs on Sonnet, as a direct Agent call and as a workflow stage. Keep `medium` effort for checking; `low` only for renames, formatting, searches and condensing gate output.
+- A gate runs as a background command, and its exit code is the verdict. A `haiku` agent at `low` effort may condense long gate output and does nothing else.
 - A session running writer lanes, or a workflow that outlasts one turn, reads `lead.md` of `nico:implement-plan`.
 - A fan-out above 4 agents pilots one unit first. The workflow script derives a spend cap from that pilot.
   It stops dispatching once spend passes the cap and logs what it skipped.
