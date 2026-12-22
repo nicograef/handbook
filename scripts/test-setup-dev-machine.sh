@@ -334,7 +334,7 @@ group_ubuntu() {
   # 3. --yes fixes every item; the prompts get name, email and the default key title.
   run 'Fixture User\nfixture@example.com\n\n' --yes
   if [[ "$rc" -eq 0 ]]; then log "fresh --yes -> exit 0"; else fail "fresh --yes: rc $rc: $(cat "$OUT")"; fi
-  in_order "apt-get install -y git" "xz-utils xclip" "apt-get install -y --no-upgrade docker.io docker-compose-v2 docker-buildx" \
+  in_order "apt-get install -y git" "xz-utils xclip pandoc poppler-utils" "apt-get install -y --no-upgrade docker.io docker-compose-v2 docker-buildx" \
     "apt-get install -y gh" "curl -fsSL https://github.com/gitleaks/gitleaks/releases/download/v$GL_VERSION/$GL_FILE" \
     "snap install node --classic --channel=26/stable" "snap install chromium --channel=latest/stable" \
     "usermod -aG docker" "ssh-keygen -t ed25519 -C fixture@example.com" \
@@ -677,8 +677,8 @@ group_debian() {
     "snap install nvim --classic --channel=latest/stable" \
     "usermod -aG docker" "pipx install --force uv" "npm config set prefix $HOME_DIR/.local" "nvim --headless"
   log "debian --yes -> fixes run in item order"
-  if grep -qE 'xclip|nerd-fonts|^fc-cache|chromium' "$CALLS"; then fail "headless --yes installed xclip, the font or chromium"
-  else log "headless --yes -> no xclip, no font, no chromium"; fi
+  if grep -qE 'xclip|pandoc|poppler|nerd-fonts|^fc-cache|chromium' "$CALLS"; then fail "headless --yes installed xclip, the book tools, the font or chromium"
+  else log "headless --yes -> no xclip, no book tools, no font, no chromium"; fi
 
   check_run "debian fixed"
   if [[ "$rc" -eq 0 && "$(rows ok)" -eq 24 ]]; then log "debian fixed --check -> 24 rows ok"

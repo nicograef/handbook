@@ -19,7 +19,7 @@
 # An apt nodejs, NodeSource's included, is removed after its own prompt, once the node snap is in place.
 # A tarball install of Node, Go or Neovim is flagged with its removal command; the script removes none.
 # gitleaks on both distros: templates/ci.yml's pinned release in /usr/local/bin; an apt gitleaks goes once it is in place.
-# A host without a display server skips the Nerd Font, xclip and Chromium; the client's terminal renders the font.
+# A host without a display server skips the Nerd Font, xclip, the book tools and Chromium; the client's terminal renders the font.
 # Docker packages are installed, never upgraded: that restarts dockerd. A piped --yes skips the human steps.
 # A probe that fails stops the run with an ERROR line naming it; --check exits 1 when an item differs.
 #
@@ -86,7 +86,7 @@ HANDBOOK_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 HANDBOOK_SSH_URL="git@github.com:nicograef/handbook.git"
 ARCH="$(dpkg --print-architecture)"
 
-# xclip and the docker packages join once dpkg can be asked about the display server and the Docker in use.
+# xclip, the book skill's pandoc and poppler-utils, and the docker packages join once dpkg can be asked about the display server and the Docker in use.
 APT_PACKAGES=(git jq curl gcc make shellcheck tmux bat eza fzf fd-find ripgrep git-delta lazygit pipx zip xz-utils)
 DOCKER_PACKAGES=()
 # templates/ci.yml pins the same release; check-repo's contracts stage compares the version and x64 digest.
@@ -230,7 +230,7 @@ check_apt() {
   done
   if ((${#missing[@]})); then flag MISSING "${missing[*]}"; fi
   if ((${#old[@]})); then flag OUTDATED "${old[*]}"; fi
-  if [[ "$DESKTOP" != true ]]; then note "xclip not needed: no display server"; fi
+  if [[ "$DESKTOP" != true ]]; then note "xclip, pandoc and poppler-utils not needed: no display server"; fi
 }
 # install also upgrades an installed package to its candidate. Docker is only installed: an upgrade
 # restarts dockerd, which stops every container, so it waits for the maintenance window's full-upgrade.
@@ -683,7 +683,7 @@ fi
 # A desktop has a display server; a headless host (a VPS, even one booting graphical.target) has neither package.
 DESKTOP=false
 # Chromium serves the web-researcher's browser tools.
-if installed xwayland || installed xserver-xorg-core; then DESKTOP=true APT_PACKAGES+=(xclip) SNAPS+=("chromium latest/stable"); fi
+if installed xwayland || installed xserver-xorg-core; then DESKTOP=true APT_PACKAGES+=(xclip pandoc poppler-utils) SNAPS+=("chromium latest/stable"); fi
 if [[ "$MODE" != check && "$SETUP_ALLOW_NONROOT" != true ]]; then
   [[ "$EUID" -eq 0 ]] || die "run with sudo, or pass --check to report only"
   [[ -n "${SUDO_USER:-}" && "$SUDO_USER" != root ]] || die "run with sudo from your own account, not as root"
