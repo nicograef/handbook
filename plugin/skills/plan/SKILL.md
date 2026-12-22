@@ -25,7 +25,7 @@ Arguments: `$ARGUMENTS`. The output is a file, never code. `/nico:plan <task or 
 2. Ask only what code, PRD and conventions leave open, in at most three rounds. Zero questions is normal.
 3. Fix the durable decisions in the header: routes, schema, models, auth, third-party boundaries.
 4. Slice into tracer-bullet phases, each a thin path through every layer and demoable alone. Pick the granularity yourself.
-5. Self-review: fix placeholders such as TBD or "similar to phase N". Flag names used in one phase only. Propose KISS and YAGNI cuts.
+5. Run [check-plan.sh](../../scripts/check-plan.sh) on the plan. Self-review: fix placeholders such as TBD or "similar to phase N". Flag names used in one phase only. Propose KISS and YAGNI cuts.
 6. Spawn one fresh-context plan critic on the file, one agent and no workflow. Brief it as a builder who cannot ask the author. It ranks only the gaps where a wrong guess changes the build. Apply its findings and your cuts; route only forks with no clear winner through the decide skill.
 
 ## PRD mode

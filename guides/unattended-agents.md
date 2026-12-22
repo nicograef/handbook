@@ -78,5 +78,5 @@ Committed work survives every stop; the session does not. The messages are liste
 | --- | --- |
 | `You've hit your session limit` or `weekly limit`, session still open | [Wait out the limit](#let-an-open-session-wait-out-a-usage-limit) |
 | `Repeated 529 Overloaded errors` or `Request rejected (429)` ended the run | Restart it with `CLAUDE_CODE_RETRY_WATCHDOG=1`, then [resume from the last commit](../plugin/skills/implement-plan/SKILL.md#resume) |
-| The run stalled on a denial | Read `~/.claude/denials.log`: the [`PermissionDenied`](https://code.claude.com/docs/en/hooks#permissiondenied) hook in [plugin/hooks/hooks.json](../plugin/hooks/hooks.json) appends one JSON line per `auto`-mode denial. Add an allow rule or an `autoMode.environment` entry for the command or path it names |
+| The run stalled on a denial | Read `~/.claude/denials.log`: the [`PermissionDenied`](https://code.claude.com/docs/en/hooks#permissiondenied) hook in [plugin/hooks/hooks.json](../plugin/hooks/hooks.json) appends one JSON line per `auto`-mode denial. Add a trusted repo or host to `autoMode.environment`; add a routine action to `autoMode.allow`, which keeps `"$defaults"` |
 | Any other limit or API error stopped the run | [Respond per error kind](../plugin/skills/implement-plan/lead.md#failures), then [resume from the last commit](../plugin/skills/implement-plan/SKILL.md#resume) |

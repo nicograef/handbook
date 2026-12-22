@@ -18,13 +18,13 @@ Two or more plans run as one programme. The orchestrator plans, dispatches, revi
 4. Decide the plans' open forks; put only those with no clear winner to the user in one decide round. Record the rulings in the plans.
 5. Create the wave's lanes from the base with the repo's worktree target. Each gets its own store, ports and env, seeded and verified before dispatch.
 6. Write `common.md` and one `<lane>/brief.md` per lane under `../<repo>-wt/w<wave>/`. Lane logs live there; a lane's report is its final message.
-7. Arm the [lead job](lead.md#upkeep). Spawn one `general-purpose` agent per lane on `opus` in one message. Its prompt names the two brief paths only.
+7. Spawn one `general-purpose` agent per lane on `opus` in one message. Its prompt names the two brief paths only.
 8. Review each lane report as [lead.md](lead.md#dispatch-and-review) says.
 9. Land in wave order, smallest surface first, as [lead.md](lead.md#landing) says. The gate runs detached, against the lane's store, so it survives a usage limit. Where the repo has a landing queue, the reviewer enqueues the lane and ends its turn. The queue's log holds the outcome.
 10. A rebase bringing a lower migration number re-initialises the lane's store.
 11. A lane ticks its own criteria in one commit, with evidence in its body. The lead flips only Status rows, with sha and migrations.
 12. A lane waiting for another starts from the new base with its own brief.
-13. After each wave, remove every lane's worktree, branch and store, then run `prog compact`. Remove the wave directory once its report is committed. After the last wave, delete the job; the landing commit `git rm`s `docs/plans/programme.md`.
+13. After each wave, remove every lane's worktree, branch and store, then run `prog compact`. Remove the wave directory once its report is committed. After the last wave, the landing commit `git rm`s `docs/plans/programme.md`.
 
 ## Briefs
 

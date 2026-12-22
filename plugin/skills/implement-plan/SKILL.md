@@ -23,9 +23,9 @@ With two or more plan paths, follow [programme.md](programme.md) instead. Open [
 
 1. [Resume](#resume). Finish or abort a half-open rebase or merge only from its owning worktree.
 2. Read the plan. Detect the base from `origin/HEAD`, else `git ls-remote --symref origin HEAD`; ask if neither resolves.
-3. Review the unmet phases in one pass: ambiguous or unverifiable criteria, missing files, commands the allowlist lacks.
+3. Review the unmet phases in one pass: ambiguous or unverifiable criteria, missing files.
 4. Phases passing the [concurrency test](#concurrency-test) run as parallel lanes, up to the writer cap in lead.md. Set each phase's review tier.
-5. State the run contract once and start: base sha, phase grouping and tiers, worktrees, verify command. Only open forks and missing allowlist commands wait for the user.
+5. State the run contract once and start: base sha, phase grouping and tiers, worktrees, verify command. Only open forks wait for the user.
 6. Create `../<repo>-wt/plan/<slug>` on branch `plan/<slug>` from the pinned base, with the repo's worktree target where it has one. Confirm the verify command passes on unchanged code.
 7. Run sequential phases in the run worktree. A concurrent phase gets its own worktree, branch and agent.
 8. Commit per criterion with the trailer `Plan: <slug> phase <N> criterion <M>`. One targeted check per criterion, reusing an existing test or gate before writing one. The full gate runs only after a critical change, as [lead.md](lead.md#dispatch-and-review) says.
@@ -64,7 +64,7 @@ Forced: update the scratchpad, report, hand back.
 Judgment:
 
 - An ambiguous criterion with one surviving reading: implement it and add `Ruling: <reading taken> — <cost if wrong>` to the commit body. Otherwise ask.
-- A command missing from the allowlist: use an allowlisted equivalent, or stop and name the exact command.
+- A denied command: use the alternative the denial or [lead.md](lead.md#git-hazards) names, or stop and name the exact command.
 
 ## Workers
 

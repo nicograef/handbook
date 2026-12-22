@@ -23,7 +23,7 @@ Keep only what a reader cannot get anywhere else. Ask of every line: with no doc
 2. Read each file in full against the lenses below; fan out to read-only reviewers on a large corpus. Every cut names what supersedes or duplicates it.
 3. Cross-file pass yourself: one canonical home per duplicated claim. Two docs that disagree are the top finding; the code decides, else FLAG both.
 4. Infer who reads which files from the repo; the audience sets the keep-bar.
-5. Apply. Then `grep -r` every deleted or renamed name, fix each hit, and run `make check`.
+5. Apply. Then `grep -r` every deleted or renamed name, fix each hit, and run the repo's checks.
 6. Commit `docs: distill <scope>` with every FLAG as `file:line` in the body; the next session inherits it. The commit removes the distill plan, if one exists. Report before → after lines.
 7. Name `/nico:distill verify` in a fresh session as the final phase. A session cannot audit its own output. Asked for both in one prompt, run verify in a fresh-context subagent and commit it separately.
 
