@@ -29,7 +29,6 @@ expect() {
 
 expect "21-word sentence" 1 '^doc\.md:1: sentence of 21 words .*; split the sentence$' "$(words 20)"
 expect "20-word sentence" 0 '' "$(words 19)"
-expect "4-line paragraph" 1 '^doc\.md:1: paragraph of 4 lines .*; split the paragraph$' $'One.\nTwo.\nThree.\nFour.\n'
 expect "fenced code" 0 '' $'```bash\n'"$(words 30)"$'\n```\n'
 expect "inline code" 0 '' "Run \`$(words 30)\` now."$'\n'
 expect "previously" 1 '^doc\.md:1: history word "previously"; state the current state$' $'It previously ran.\n'

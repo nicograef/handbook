@@ -769,7 +769,7 @@ check_history() {
   done <<<"$DOCS_HITS"
 }
 
-## prose: verify Markdown meets the prose caps (sentence ≤ 20 words, paragraph ≤ 3 lines)
+## prose: verify Markdown meets the prose cap (sentence ≤ 20 words)
 check_prose() {
   local hit
   docs_scan

@@ -1,21 +1,20 @@
 #!/usr/bin/env bash
-# check-docs.sh – prose caps and history-word scan for the Markdown files it is given
+# check-docs.sh – sentence cap and history-word scan for the Markdown files it is given
 #
 # Usage:
 #   check-docs.sh <path>...
 #
 # What it does:
 #   1. Reads only the paths given, so it runs in any repo.
-#   2. Prints one "<file>:<line>: <violation>; <fix>" line per hit: a long sentence, a long
-#      paragraph or a history word. Frontmatter, fenced code, HTML comments, table rows,
+#   2. Prints one "<file>:<line>: <violation>; <fix>" line per hit: a long sentence
+#      or a history word. Frontmatter, fenced code, HTML comments, table rows,
 #      inline code and link URLs are not prose.
 #   3. Exits 1 on any hit, 2 on a missing path or no path.
 
 set -euo pipefail
 
-# Prose caps; stated in claude/global.md.
+# Sentence cap; stated in claude/global.md.
 PROSE_MAX_WORDS=20
-PROSE_MAX_PARA_LINES=3
 
 # History words; the rule is "current state only" in claude/global.md.
 # A passive "is used to" describes a purpose, not a past, so the lookbehinds skip it.
@@ -32,10 +31,10 @@ for file; do
   fi
 done
 
-# prose_scan prints the cap violations of file $1.
+# prose_scan prints the long sentences of file $1.
 prose_scan() {
   local file="$1"
-  LC_ALL=C awk -v file="$file" -v maxwords="$PROSE_MAX_WORDS" -v maxpara="$PROSE_MAX_PARA_LINES" '
+  LC_ALL=C awk -v file="$file" -v maxwords="$PROSE_MAX_WORDS" '
     function clean(s,   pre, mid, post) {
       gsub(/`[^`]*`/, " ", s)
       gsub(/!\[[^]]*\]\([^)]*\)/, " ", s)
@@ -94,16 +93,8 @@ prose_scan() {
       return (n > 8) ? out " ..." : out
     }
 
-    # flushpara reports a finished paragraph run; run is "para", "quote", or "item" or "qlist"
-    # (a list item, outside or inside a blockquote, never counted).
-    function flushpara() {
-      if (para > maxpara)
-        printf "%s:%d: paragraph of %d lines (cap %d); split the paragraph\n", file, parastart, para, maxpara
-      para = 0
-      run = ""
-    }
-
-    # checkblock reports every over-long sentence in the accumulated block.
+    # checkblock reports every over-long sentence in the accumulated block and ends its run;
+    # run is "para", "quote", "item" or "qlist" (a list item in a blockquote).
     function checkblock(   n, i, a, w) {
       if (block ~ /[A-Za-z]/) {
         n = sentences(block, a)
@@ -114,16 +105,17 @@ prose_scan() {
         }
       }
       block = ""
+      run = ""
     }
 
-    BEGIN { fm = 0; fence = 0; comment = 0; para = 0; run = ""; parastart = 0; block = ""; blockline = 0 }
+    BEGIN { fm = 0; fence = 0; comment = 0; run = ""; block = ""; blockline = 0 }
 
     { raw = $0 }
 
     NR == 1 && raw ~ /^---[ \t]*$/ { fm = 1; next }
     fm { if (raw ~ /^---[ \t]*$/) fm = 0; next }
 
-    raw ~ /^[ \t]*(```|~~~)/ { flushpara(); checkblock(); fence = !fence; next }
+    raw ~ /^[ \t]*(```|~~~)/ { checkblock(); fence = !fence; next }
     fence { next }
 
     # Inline code spans go first: a backticked `<!--` read as a comment opener would mute the
@@ -143,10 +135,10 @@ prose_scan() {
       }
     }
 
-    raw ~ /^[ \t]*$/ { flushpara(); checkblock(); next }
-    raw ~ /^#{1,6} / { flushpara(); checkblock(); next }
-    raw ~ /^[ \t]*\|/ { flushpara(); checkblock(); next }
-    raw ~ /^[ \t]*(-{3,}|\*{3,}|_{3,})[ \t]*$/ { flushpara(); checkblock(); next }
+    raw ~ /^[ \t]*$/ { checkblock(); next }
+    raw ~ /^#{1,6} / { checkblock(); next }
+    raw ~ /^[ \t]*\|/ { checkblock(); next }
+    raw ~ /^[ \t]*(-{3,}|\*{3,}|_{3,})[ \t]*$/ { checkblock(); next }
 
     {
       body = raw
@@ -164,20 +156,15 @@ prose_scan() {
 
       text = clean(body)
 
-      # Paragraph runs count rendered lines, so a line left wordless by stripping still
-      # counts. Indented and lazy lines continue the paragraph or list item they follow.
-      inrun = (run == "para" || run == "quote")
-      inlist = (run == "item" || run == "qlist")
+      # Indented and lazy lines continue the paragraph or list item they follow.
       qlist = (type == "quote" && body ~ /^([-*+]|[0-9]+[.)])[ \t]/)
       if (qlist || type == "quote" && (body == "" || body ~ /^#{1,6} / || body ~ /^\|/)) {
-        flushpara(); checkblock()
+        checkblock()
         if (qlist) run = "qlist"
       } else if (type == "bullet") {
-        flushpara(); checkblock(); run = "item"
-      } else if (type == "cont" || type == "para" && (inrun || inlist) || type == "quote" && (run == "quote" || run == "qlist")) {
-        if (inrun) para++
-      } else {
-        flushpara(); checkblock(); run = type; parastart = NR; para = 1
+        checkblock(); run = "item"
+      } else if (type != "cont" && !(type == "para" && run != "") && !(type == "quote" && (run == "quote" || run == "qlist"))) {
+        checkblock(); run = type
       }
 
       if (text !~ /[A-Za-z]/) next
@@ -185,7 +172,7 @@ prose_scan() {
       block = (block == "") ? text : block " " text
     }
 
-    END { flushpara(); checkblock() }
+    END { checkblock() }
   ' < "$file"
 }
 
