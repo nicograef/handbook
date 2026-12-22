@@ -32,7 +32,8 @@ fe:            ## Start frontend dev server
 # `check` runs `check-<area>` for each area scripts/changed-areas.sh selects from scripts/areas.
 # `check-all` runs every area plus the audits. A stack block adds its area's target and audit.
 # The audits stay out of `check`: a new advisory must not turn a gate red without a code change.
-# The docs scan needs HANDBOOK, the path of a handbook clone, in the environment.
+# The docs scan runs a handbook clone's script; CI checks one out and passes its path.
+HANDBOOK ?= $(HOME)/r/handbook
 
 # The digest is the image index of the release; update it together with the version.
 ACTIONLINT_IMAGE := rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667
@@ -52,7 +53,7 @@ check-all:     ## Run the checks of every area; the gate for critical changes an
 	@areas="$$(scripts/changed-areas.sh --list)" || exit 1; \
 	$(MAKE) --no-print-directory $$(for a in $$areas; do printf 'check-%s ' "$$a"; done)
 
-check-docs:    ## Docs: prose caps and history words of every Markdown file (needs HANDBOOK)
+check-docs:    ## Docs: prose caps and history words of every Markdown file (needs a handbook clone)
 	@if [ -x "$(HANDBOOK)/plugin/scripts/check-docs.sh" ]; then \
 	  git ls-files -z '*.md' | xargs -0 -r "$(HANDBOOK)/plugin/scripts/check-docs.sh"; \
 	else echo "check-docs: no handbook clone at $(HANDBOOK); docs scan skipped"; fi
@@ -112,8 +113,9 @@ be-audit:      ## Backend: known vulnerabilities in uv.lock
 # 	cd $(BACKEND_DIR) && go build ./...
 # 	cd $(BACKEND_DIR) && go test -shuffle=on -race ./...
 #
+# # The scan runs on the Go release go.mod names: a newer local one hides its standard-library advisories.
 # be-audit:      ## Backend: vulnerabilities the module's code can reach
-# 	cd $(BACKEND_DIR) && go tool govulncheck ./...
+# 	cd $(BACKEND_DIR) && GOTOOLCHAIN="go$$(go list -m -f '{{.GoVersion}}')" go tool govulncheck ./...
 #
 # be-integration: ## Backend: Go integration tests against the running database (make up)
 # 	cd $(BACKEND_DIR) && go test -tags=integration -count=1 -shuffle=on -race ./...
