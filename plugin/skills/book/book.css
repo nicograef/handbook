@@ -17,12 +17,14 @@
   }
 }
 
-/* The layout options: a book's stylesheet sets these on :root, say 2 columns, ragged right or a page per chapter. */
+/* The options a book's stylesheet sets on :root: columns, alignment, a page per chapter, the colour of headings and of warnings. */
 :root {
   --book-columns: auto;
   --book-align: justify;
   --book-hyphens: auto;
   --book-chapter-break: auto;
+  --book-head: #111;
+  --book-warn: #7a4a00;
 }
 html {
   font: 10pt/1.35 "Source Serif 4", "Noto Serif", "DejaVu Serif", serif;
@@ -69,6 +71,7 @@ header#title-block-header {
   hyphens: manual;
 }
 header#title-block-header .title {
+  color: var(--book-head);
   font: 600 30pt/1.15 sans-serif;
   margin: 0 0 8mm;
 }
@@ -136,6 +139,7 @@ h1,
 h2,
 h3,
 h4 {
+  color: var(--book-head);
   break-after: avoid;
   text-align: start;
   hyphens: manual;
@@ -184,7 +188,7 @@ figcaption {
 }
 pre,
 code {
-  font: 8.5pt/1.35 "DejaVu Sans Mono", monospace;
+  font: 8.5pt/1.35 "DejaVu Sans Mono", "Liberation Mono", monospace;
   hyphens: none;
 }
 /* An identifier breaks only where it would leave the line; anywhere would break it inside to narrow a column.
@@ -203,6 +207,23 @@ pre {
   border-left: 1.5pt solid #999;
   padding-left: 3mm;
   margin: 3mm 0;
+}
+/* Code prints in the text's ink, over the colours pandoc's highlighting sets. */
+pre code span[class] {
+  color: inherit;
+  font-weight: inherit;
+  font-style: inherit;
+}
+/* A diagram in characters: at this leading its vertical lines join, and a wrapped line would break it. */
+pre.ascii,
+pre.ascii code {
+  line-height: 1.15;
+  white-space: pre;
+  overflow-wrap: normal;
+}
+pre.ascii {
+  border-left: none;
+  padding-left: 0;
 }
 table {
   border-collapse: collapse;
@@ -248,6 +269,13 @@ tbody tr:nth-last-child(-n + 2) {
   border-left: 2.5pt solid #555;
   padding: 0.5mm 0 0.5mm 3mm;
   margin: 3mm 0;
+}
+.warning,
+.caution {
+  border-left-color: var(--book-warn);
+}
+:is(.warning, .caution) .title {
+  color: var(--book-warn);
 }
 :is(.note, .important, .warning, .tip, .caution) > :last-child {
   margin-bottom: 0;
