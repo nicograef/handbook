@@ -9,14 +9,22 @@ set -euo pipefail
 CASE_GROUPS=(ubuntu github gitleaks scopes role debian nodesource)
 GROUP="${1:-}"
 
-# An interrupted run stops the groups it started.
-cleanup() { local pids; mapfile -t pids < <(jobs -rp); [[ "${#pids[@]}" -eq 0 ]] || kill "${pids[@]}"; }
+# An interrupted run stops each group's whole process group and waits for it:
+# a setup-dev-machine.sh that outlives its stubs would reach the host's real tools.
+cleanup() {
+  local pids
+  mapfile -t pids < <(jobs -rp)
+  [[ "${#pids[@]}" -eq 0 ]] || { kill -- "${pids[@]/#/-}"; wait "${pids[@]}" || true; }
+}
 
 # Without an argument every group runs in its own process and FIX, and its output prints whole.
 if [[ -z "$GROUP" ]]; then
   declare -A PIDS
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  set -m
   for g in "${CASE_GROUPS[@]}"; do
-    "$0" "$g" > "$FIX/$g.log" 2>&1 &
+    "$REPO_ROOT/scripts/test-setup-dev-machine.sh" "$g" < /dev/null > "$FIX/$g.log" 2>&1 &
     PIDS[$g]=$!
   done
   for g in "${CASE_GROUPS[@]}"; do
