@@ -2,6 +2,8 @@
 
 This file serves a single-plan run, a [programme](programme.md) and any other lead. The status file is the plan of a single-plan run, or `docs/plans/programme.md`.
 
+A project's own rules win over this file, the programme file and the parallel-sessions skill. That covers who lands, what may be bought, which gate runs and how many writers run.
+
 ## Upkeep
 
 - The harness reports finished agents and workflows. Wait for a detached unit with a background command that exits when the unit does; re-arm it on resume.
@@ -18,10 +20,10 @@ Record the harness message verbatim in the handoff. Match it by kind, not by wor
 
 ## Dispatch and review
 
-- In a plan run, cap writers at 4. A lane has one writer and one worktree, with its own install and fold; no sub-writers or scratch clones.
+- In a plan run, cap writers at 4. A lane has one writer and one worktree, with its own install and fold.
 - Writers whose files are disjoint may share one worktree. Then the lead gates and commits, and no writer runs the full gate. Read-only scouts and reviewers run at the runtime's cap.
-- Read-only fan-out is for large, independent pieces; a handful of reads stays with the lead. Writers stay capped.
-- Set a tier per phase before dispatch. Redoable work gets the gate plus one batched review. Paid or slow reruns get one probe first. A second agent challenges a paid run's preflight. Prototype or local-tool work skips review agents and security review. A look at the running result and any fast gate replace them.
+- Read-only fan-out is for large, independent pieces; a handful of reads stays with the lead.
+- Set a tier per phase before dispatch. Redoable work gets the gate plus one batched review. Paid or slow reruns get one probe first. Prototype or local-tool work skips review agents and security review. A look at the running result and any fast gate replace them.
 - Irreversible work follows the [global irreversible-work rule](../../../claude/global.md#models-and-subagents).
 - Per criterion, run the one targeted check the plan names. The full gate runs only after a critical change; other changes run the project's lint stage.
 - A critical path is one the project's instruction file names, else any executable code, build, CI or settings file.
@@ -47,14 +49,12 @@ One protocol for a run branch and a programme lane alike.
 
 ## Git hazards
 
-`git-guard.sh` and the deny rules in [claude/settings.json](../../../claude/settings.json) block destructive git calls; the message usually names the alternative. A commit goes in its own call, after the `git add`. For these forms, in any spelling:
+`git-guard.sh` and the deny rules in [claude/settings.json](../../../claude/settings.json) block destructive git calls; the message usually names the alternative. For these forms:
 
-| Denied | Use instead |
+| Do not run | Use instead |
 | --- | --- |
 | `gc --prune=now` | plain `gc` |
-| `update-ref refs/heads/<b>` | rebase and `merge --ff-only` |
 | `rebase --update-refs` | land one branch at a time |
-| `branch -D main` | `branch -d`; note the sha first |
 
 - Never clear another session's worktree or `index.lock`; staleness cannot be proven. Report and stop.
 - `git reflog show <branch>` is the undo ledger.
