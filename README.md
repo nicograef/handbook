@@ -113,7 +113,8 @@ A web app on a fresh server chains Fresh server, Deploy (which schedules the bac
 | [plugin/agents/web-researcher.md](plugin/agents/web-researcher.md)               | Web research agent, `nico:web-researcher`                                                                         |
 | [plugin/agents/verifier.md](plugin/agents/verifier.md)                            | Sonnet agent for verify, refute and mechanical work, `nico:verifier`                     |
 | [plugin/themes/catppuccin.json](plugin/themes/catppuccin.json)                   | Claude Code theme `custom:nico:catppuccin`: `dark-ansi` with a selection that keeps every palette colour readable |
-| [plugin/scripts/git-guard.sh](plugin/scripts/git-guard.sh)                       | PreToolUse hook that blocks force pushes, skipped hooks and commits gitleaks flags                                |
+| [plugin/scripts/git-guard.sh](plugin/scripts/git-guard.sh)                       | PreToolUse hook that blocks force pushes, skipped hooks, discarded work and commits without a gitleaks hook |
+| [plugin/git-template/hooks/pre-commit](plugin/git-template/hooks/pre-commit) | Git pre-commit hook that scans the staged diff with gitleaks; `install.sh` sets its folder as `init.templateDir` |
 | [plugin/scripts/py-check.sh](plugin/scripts/py-check.sh)                         | Hook that formats and checks Python with the project's ruff and ty after each Edit/Write, and checks dirty files when a turn ends |
 
 ## Handbook upkeep
@@ -129,7 +130,7 @@ A web app on a fresh server chains Fresh server, Deploy (which schedules the bac
 | [scripts/test-changed-areas.sh](scripts/test-changed-areas.sh) | Fixture test for `changed-areas.sh` and the `areas` template |
 | [scripts/test-check-docs.sh](scripts/test-check-docs.sh)                 | Fixture test for `check-docs.sh`                                                                                                   |
 | [scripts/test-check-plan.sh](scripts/test-check-plan.sh) | Fixture test for `check-plan.sh` |
-| [scripts/test-git-guard.sh](scripts/test-git-guard.sh)                   | Fixture test for `git-guard.sh`                                                                                                    |
+| [scripts/test-git-guard.sh](scripts/test-git-guard.sh)                   | Fixture test for `git-guard.sh` and the gitleaks pre-commit hook |
 | [scripts/test-pre-push.sh](scripts/test-pre-push.sh) | Fixture test for the `pre-push.sh` template and the Makefile's check stamp |
 | [scripts/test-py-check.sh](scripts/test-py-check.sh)                     | Fixture test for `py-check.sh`                                                                                                     |
 | [scripts/test-check-prose.sh](scripts/test-check-prose.sh)               | Fixture test for the book skill's `check-prose.sh` and `check-terms.sh` and the deutsch skill's `check-deutsch.sh`                                                       |

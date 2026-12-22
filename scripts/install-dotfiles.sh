@@ -14,7 +14,8 @@
 #   3. Selects the handbook palette in Ptyxis's default profile when Ptyxis is installed
 #   4. Installs the plugin in plugin/ (skills, agent, hooks) when claude is on PATH; a disabled one stays disabled
 #   5. Merges the /config prefs into ~/.claude.json
-#   6. Sets git config defaults (pull.rebase, fetch.prune, etc.)
+#   6. Sets git config defaults (pull.rebase, fetch.prune, etc.) and the git template, which gives
+#      every new or cloned repo the gitleaks pre-commit hook
 #   7. Sets up SSH commit signing when ~/.ssh/id_ed25519.pub exists
 #
 # Each step acts only when its item differs. --status runs the same probes: one MISSING or WRONG line
@@ -211,6 +212,7 @@ elif differs "$pref" "/config prefs in ~/.claude.json"; then
 fi
 
 git_set init.defaultBranch main
+git_set init.templateDir "$DOTFILES_DIR/plugin/git-template"
 git_set pull.rebase true
 git_set push.autoSetupRemote true
 git_set fetch.prune true

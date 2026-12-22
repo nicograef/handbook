@@ -291,7 +291,7 @@ fix_snaps() {
   done
 }
 
-# Debian trixie's apt gitleaks, 8.16.0, lacks the `gitleaks git` command plugin/scripts/git-guard.sh runs.
+# Debian trixie's apt gitleaks, 8.16.0, lacks the `gitleaks git` command the pre-commit hook in plugin/git-template runs.
 check_gitleaks() {
   local current
   if [[ ! -x "$GITLEAKS_BIN" ]]; then flag MISSING "$GITLEAKS_BIN"; return; fi

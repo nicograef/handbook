@@ -184,7 +184,7 @@ check_links() {
   done < <(content_md)
 }
 
-## lint: run shellcheck on every tracked shell script
+## lint: run shellcheck on every tracked shell script and git hook
 check_lint() {
   if ! command -v shellcheck >/dev/null 2>&1; then
     log "shellcheck not installed"
@@ -192,7 +192,7 @@ check_lint() {
   fi
   local out scripts=()
   mapfile -t scripts < <(content 'scripts/*.sh' 'install.sh' 'claude/*.sh' 'templates/*.sh' \
-                    'dotfiles/.bash_aliases' 'plugin/scripts/*.sh' 'plugin/skills/*/*.sh')
+                    'dotfiles/.bash_aliases' 'plugin/scripts/*.sh' 'plugin/skills/*/*.sh' 'plugin/git-template/hooks/*')
   if (( ${#scripts[@]} == 0 )); then
     log "no shell script found to lint"
     return
@@ -462,7 +462,7 @@ check_contracts() {
   (( got )) || log "no uses: line read in .github/ or templates/*.yml"
 
   # 12. A changed guard or hook file runs the hook tests; a clean tree leaves them to make test.
-  if [[ -n "$(git status --porcelain -- plugin/scripts plugin/hooks scripts/test-git-guard.sh scripts/test-py-check.sh)" ]]; then
+  if [[ -n "$(git status --porcelain -- plugin/scripts plugin/hooks plugin/git-template scripts/test-git-guard.sh scripts/test-py-check.sh)" ]]; then
     for file in scripts/test-git-guard.sh scripts/test-py-check.sh; do
       "$file" >/dev/null 2>&1 || log "$file fails; run it for the details"
     done

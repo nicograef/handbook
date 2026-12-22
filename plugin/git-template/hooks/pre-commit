@@ -1,0 +1,3 @@
+#!/bin/sh
+# pre-commit – scans the staged diff with gitleaks; a finding or an absent gitleaks stops the commit
+exec gitleaks git --pre-commit --staged --redact --no-banner --log-level error -v
