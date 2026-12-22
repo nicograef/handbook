@@ -17,7 +17,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 
 # ── Runtime ──
 # Alpine rather than distroless: its busybox wget probes the health endpoint, so the app needs no probe flag.
-FROM alpine:3.24
+FROM alpine:3.25
 RUN adduser -D -H -u 10001 app
 COPY --from=build /out/app /usr/local/bin/app
 USER app

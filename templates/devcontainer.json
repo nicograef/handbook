@@ -2,7 +2,7 @@
 {
   "name": "my-project-dev",
 
-  "image": "mcr.microsoft.com/devcontainers/base:ubuntu24.04",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu26.04",
 
   // ── Dev Container Features ────────────────────────────────────────────────
   // Uncomment the stacks you need. Full list: https://containers.dev/features
@@ -10,11 +10,11 @@
     // -- Go --
     // "ghcr.io/devcontainers/features/go:1": {},
     // -- Node --
-    // "ghcr.io/devcontainers/features/node:1": {
+    // "ghcr.io/devcontainers/features/node:2": {
     //   "version": "<node-major>"
     // },
     // -- Docker-in-Docker (for docker compose in dev) --
-    // "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+    // "ghcr.io/devcontainers/features/docker-in-docker:4": {}
   },
 
   // ── Post-create setup ─────────────────────────────────────────────────────

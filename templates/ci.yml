@@ -117,7 +117,7 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Install golangci-lint
-        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9.3.0
+        uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
         with:
           version: ${{ steps.lint-version.outputs.version }}
           install-only: true
@@ -143,7 +143,7 @@ jobs:
           package_json_file: frontend/package.json  # relative to the repo root
           run_install: false
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: frontend/.node-version  # relative to the repo root
           cache: "pnpm"
@@ -167,7 +167,7 @@ jobs:
 
       # setup-uv publishes no floating tag since v8, so an exact release or a SHA is the only pin.
       # required-version is a floor; `lowest` installs exactly it, so CI runs the oldest uv the project admits.
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version-file: backend/pyproject.toml  # relative to the repo root
           resolution-strategy: lowest
@@ -309,7 +309,7 @@ jobs:
           package_json_file: frontend/package.json
           run_install: false
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: frontend/.node-version
 
@@ -328,7 +328,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version-file: backend/pyproject.toml
           resolution-strategy: lowest  # the floor, as in backend-python-ci
@@ -389,7 +389,7 @@ jobs:
       # <<< stack: go
 
       # >>> stack: python
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version-file: backend/pyproject.toml
           resolution-strategy: lowest  # the floor, as in backend-python-ci
