@@ -82,6 +82,19 @@ jobs:
         with:
           persist-credentials: false
 
+      # test-git-guard runs the pre-commit hook's gitleaks, the release scripts/setup-dev-machine.sh pins.
+      - name: Install gitleaks
+        working-directory: ${{ runner.temp }}
+        env:
+          PINS: ${{ github.workspace }}/scripts/setup-dev-machine.sh
+        run: |
+          VERSION="$(sed -n 's/^GITLEAKS_VERSION=//p' "$PINS")"
+          SHA="$(sed -n 's/^GITLEAKS_SHA256_X64=//p' "$PINS")"
+          [ -n "$VERSION" ] && [ -n "$SHA" ] || { echo "No gitleaks pin in scripts/setup-dev-machine.sh."; exit 1; }
+          curl -fsSLo gitleaks.tar.gz "https://github.com/gitleaks/gitleaks/releases/download/v$VERSION/gitleaks_${VERSION}_linux_x64.tar.gz"
+          echo "$SHA  gitleaks.tar.gz" | sha256sum -c -
+          sudo tar -xzf gitleaks.tar.gz -C /usr/local/bin gitleaks
+
       - name: Fixture tests
         run: make -k check-tests
 
