@@ -124,6 +124,7 @@ A web app on a fresh server chains Fresh server, Deploy (which schedules the bac
 | [AGENTS.md](AGENTS.md)                                                   | Repo agent rules                                                                                                                   |
 | `.claude/rules/`                                                         | Per-directory conventions, loaded by path                                                                                          |
 | [scripts/check-repo.sh](scripts/check-repo.sh)                           | Repo self-check; `make check-repo`; `make check` adds the changed areas' fixture tests, `make check-all` every test but `test-dockerfiles` and `test-md-to-pdf`                |
+| [scripts/report-pins.sh](scripts/report-pins.sh) | Every pinned version against its latest release, action SHAs against their tags; `make pins` |
 | [scripts/areas](scripts/areas) | The handbook's path map: which fixture tests `make check` and CI run for a change |
 | [plugin/scripts/check-docs.sh](plugin/scripts/check-docs.sh)             | Sentence cap and history-word scan for Markdown paths; `check-repo.sh` calls it                                                      |
 | [plugin/scripts/check-plan.sh](plugin/scripts/check-plan.sh) | Plan skeleton check for `docs/plans` files; `check-repo.sh` calls it. `--ticks <base>` holds a programme lane's range to its own box ticks |

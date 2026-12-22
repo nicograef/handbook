@@ -7,7 +7,7 @@ CHANGED_AREAS := AREAS_FILE=scripts/areas templates/changed-areas.sh
 
 MAKEFLAGS += -j$(shell nproc) --output-sync=target
 
-.PHONY: check check-all check-repo check-tests check-setup test help $(STAGES)
+.PHONY: check check-all check-repo check-tests check-setup test pins help $(STAGES)
 
 # The selector runs in the recipe, not in $(shell): its failure then stops make.
 ## check: run every repo self-check stage, then the fixture tests of the areas changed against origin/main
@@ -39,6 +39,10 @@ test: $(TESTS)
 ## test-<name>: run scripts/test-<name>.sh alone; test-dockerfiles builds the Dockerfile templates (needs Docker and network); test-md-to-pdf prints a book (needs pandoc, Chromium and poppler-utils)
 test-%:
 	@scripts/$@.sh
+
+## pins: compare every pinned version with its latest release; needs gh and network, changes nothing
+pins:
+	@scripts/report-pins.sh
 
 ## help: list available targets
 help:

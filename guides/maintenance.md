@@ -58,6 +58,14 @@ The health-ping heartbeat alerts once `/var/run/reboot-required` is 14 days old;
 
    Expected: each drill step's own Expected. An actual disaster uses [Restore](backup-restore.md#restore) instead.
 
+6. **Check the handbook's version pins**, once per round, on the laptop:
+
+   ```bash
+   make -C ~/r/handbook pins
+   ```
+
+   Expected: `all pins current`. Otherwise bump each listed pin and run the handbook's `make check-all test-dockerfiles`.
+
 ## Verify
 
 Run the server block on the server, in `/opt/<project>`, and the laptop block in a handbook clone on your machine.
