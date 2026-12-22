@@ -35,7 +35,7 @@ INDEX_FOLDERS=(plugin/skills)
 
 # Tracked top-level folders the README does not index, as "<dir>|<reason>".
 INDEX_EXCLUDE=(
-  ".claude|the repo's own rules and Stop hook are harness config"
+  ".claude|the repo's own rules are harness config"
   "docs|PRDs and plans are work files"
   ".github|the handbook's own CI workflow, not a file a project copies"
 )
@@ -254,7 +254,7 @@ check_readme() {
 RAW_URL_RE='raw\.githubusercontent\.com/nicograef/handbook/[^/[:space:]]+/[^[:space:]"'\''`)<>|]+'
 
 # Files whose hook commands and Bash allow rules name scripts.
-HOOK_FILES=(claude/settings.json .claude/settings.json plugin/hooks/hooks.json)
+HOOK_FILES=(claude/settings.json plugin/hooks/hooks.json)
 
 PLUGIN_MANIFEST=plugin/.claude-plugin/plugin.json
 PLUGIN_MARKETPLACE=plugin/.claude-plugin/marketplace.json
@@ -558,8 +558,8 @@ check_compose() {
   done < <(tracked 'templates/docker-compose*.yml')
 }
 
-# actionlint_skip <stage> <reason>: a notice locally, where the Stop hook runs these stages and no daemon
-# or no image offline must not fail every turn; a failure in CI, so CI never skips actionlint.
+# actionlint_skip <stage> <reason>: a notice locally, where a missing daemon or image
+# must not block work offline; a failure in CI, so CI never skips actionlint.
 actionlint_skip() {
   if [[ -n "${CI:-}" ]]; then
     log "$1: $2; CI must run actionlint"

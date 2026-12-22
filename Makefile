@@ -5,6 +5,8 @@ TESTS := $(filter-out test-dockerfiles test-md-to-pdf,$(basename $(notdir $(wild
 # The areas live in scripts/areas; the selector is the template's, so the handbook runs the copy it ships.
 CHANGED_AREAS := AREAS_FILE=scripts/areas templates/changed-areas.sh
 
+MAKEFLAGS += -j$(shell nproc) --output-sync=target
+
 .PHONY: check check-all check-repo check-tests check-setup test help $(STAGES)
 
 # The selector runs in the recipe, not in $(shell): its failure then stops make.
@@ -15,10 +17,10 @@ check: check-repo
 	echo "check: $${targets:-no area changed}"; \
 	[ -z "$$areas" ] || $(MAKE) --no-print-directory $$targets
 
-## check-all: run every repo self-check stage and every fixture test; the gate for critical changes
+## check-all: run every repo self-check stage and every fixture test except test-dockerfiles and test-md-to-pdf; the gate for critical changes
 check-all: check-repo test
 
-## check-repo: run every repo self-check stage listed below; the Stop hook runs the same
+## check-repo: run every repo self-check stage listed below
 check-repo:
 	@scripts/check-repo.sh all
 
