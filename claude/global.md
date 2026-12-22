@@ -64,7 +64,7 @@ Lead with the answer or the problem. Plain sentences and short paragraphs. Files
 - A session running writer lanes, or a workflow that outlasts one turn, reads `lead.md` of `nico:implement-plan`.
 - A fan-out above 4 agents pilots one unit first. The workflow script derives a spend cap from that pilot.
   It stops dispatching once spend passes the cap and logs what it skipped.
-- Irreversible work (spend, publish, production migration) gets probes and my read. Spend needs no read where the project's instruction file approves it. A reviewer never re-checks a finding it was given. No session switches its own model.
+- Irreversible work (spend, publish, production migration) gets probes and my read. Spend needs no read where the project's instruction file approves it. A reviewer never re-checks a finding it was given; `nico:verifier` does. No session switches its own model.
 - A subagent prompt is self-contained: scope, pasted errors and paths, the rules that apply, the return format. File ownership is explicit, so no two agents write one file. Act on each result as it lands.
 - Multi-source research on companies, tools or markets goes through the `nico:web-researcher` agent.
 - Memory holds current state: an event is rewritten as its residue, in present tense.
