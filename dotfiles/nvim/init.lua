@@ -58,14 +58,12 @@ if vim.env.DISPLAY and vim.fn.executable('xclip') == 1 then
 end
 
 -- ── German keyboard (xkb de) ─────────────────────────────────────────────────
--- 'langmap' covers built-in commands and text objects (diö = di[); the keymaps cover
--- mapped commands such as [<Space>, hence remap = true. f, t, r and marks still take
--- the literal umlaut, and Insert mode is untouched. Key table: guides/neovim.md.
+-- 'langmap' covers commands, text objects (diö = di[) and mappings (ö<Space> = [<Space>); key table: guides/neovim.md.
+-- f, t, r and marks still take the literal umlaut, and Insert mode is untouched.
 local de = { ['ö'] = '[', ['ä'] = ']', ['Ö'] = '{', ['Ä'] = '}', ['ß'] = '/' }
 local from, to = '', ''
 for lhs, rhs in pairs(de) do
   from, to = from .. lhs, to .. rhs
-  vim.keymap.set({ 'n', 'x', 'o' }, lhs, rhs, { remap = true })
 end
 vim.o.langmap = from .. ';' .. to
 
@@ -74,11 +72,7 @@ local group = vim.api.nvim_create_augroup('config', {})
 local function autocmd(event, opts)
   vim.api.nvim_create_autocmd(event, vim.tbl_extend('force', { group = group }, opts))
 end
-autocmd('TextYankPost', { callback = function() vim.hl.on_yank() end })
--- 'autoread' reloads a file changed outside Neovim only when something runs :checktime.
-autocmd({ 'FocusGained', 'TermClose', 'TermLeave' }, {
-  callback = function() if vim.o.buftype ~= 'nofile' then vim.cmd.checktime() end end,
-})
+autocmd('TextYankPost', { callback = function() vim.hl.hl_op() end })
 autocmd('BufReadPost', {
   callback = function(ev)
     local mark = vim.api.nvim_buf_get_mark(ev.buf, '"')
