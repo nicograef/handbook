@@ -51,7 +51,7 @@ A web app on a fresh server chains Fresh server, Deploy (which schedules the bac
 | [templates/.editorconfig](templates/.editorconfig)               | EditorConfig for consistent formatting (Go tabs, JS/TS 2-space)                                         |
 | [templates/.gitignore](templates/.gitignore)                     | Universal .gitignore (OS, IDE, env, build artifacts, logs, Claude local settings)                       |
 | [templates/vscode-settings.json](templates/vscode-settings.json) | VS Code workspace settings for consistent formatting                                                    |
-| [templates/claude-settings.json](templates/claude-settings.json) | Claude Code project settings: a hook formats each edited Go or frontend file; `.claude/settings.json`   |
+| [templates/claude-settings.json](templates/claude-settings.json) | Claude Code project settings: no Claude attribution, and a hook formats each edited Go or frontend file; `.claude/settings.json`   |
 | [templates/docker-compose.yml](templates/docker-compose.yml)     | Compose starter (local dev, no TLS)                                                                     |
 | [templates/Dockerfile.python](templates/Dockerfile.python)       | Python (uv) backend image with a HEALTHCHECK; copied as `backend/Dockerfile`                            |
 | [templates/Dockerfile.go](templates/Dockerfile.go)               | Go backend image: static binary on Alpine with a HEALTHCHECK; copied as `backend/Dockerfile`            |
