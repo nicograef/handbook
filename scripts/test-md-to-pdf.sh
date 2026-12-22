@@ -16,7 +16,7 @@ printf 'title: Testbuch\nlang: de\npages: 4\n' >"$BOOK/meta.yml"
 # Chapter 1 quotes chapter 2's section title as a paragraph of its own, a page before that heading.
 {
   printf '# Kapitel Eins\n\nIm zweiten Kapitel folgt ein Abschnitt.\n\nDer Weg der Anfrage\n\n## Erster Teil\n\n'
-  for _ in {1..80}; do printf 'Der Dienst liest eine Zeile und schreibt sie in die Tabelle. '; done
+  for _ in {1..100}; do printf 'Der Dienst liest eine Zeile und schreibt sie in die Tabelle. '; done
   printf '\n'
 } >"$BOOK/01-eins.md"
 # Its last heading wraps, and Chromium's outline joins the two lines without a space.
