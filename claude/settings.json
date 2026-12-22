@@ -185,6 +185,7 @@
   },
   "outputStyle": "Proactive",
   "promptSuggestionEnabled": false,
+  "spinnerTipsEnabled": false,
   "awaySummaryEnabled": false,
   "tui": "fullscreen",
   "skipWorkflowUsageWarning": true,
