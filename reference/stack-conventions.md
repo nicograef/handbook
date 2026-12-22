@@ -21,8 +21,8 @@ A Vite app keeps create-vite's tsconfig files; a package Node runs directly star
 Node never type-checks. `tsc -b` does, as its own gate step; a file outside every tsconfig `include` is checked by nothing, so widen `include`.
 Plain `tsc` checks nothing under Vite's solution-style tsconfig.
 
-Pin TypeScript to `~7.0`, the Go-native compiler ([TypeScript 7.0](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/)).
-An Astro site stays on TypeScript 6: `astro check` needs the TS compiler API, which TS 7.0 lacks.
+Pin TypeScript to `~7.1`, the Go-native compiler ([TypeScript 7.1](https://devblogs.microsoft.com/typescript/announcing-typescript-7-1/)).
+An Astro site stays on TypeScript 6: `astro check` refuses TypeScript 7, and its replacement [`@astrojs/ts-content-mapper`](https://github.com/withastro/astro/tree/main/packages/language-tools/ts-content-mapper#usage) is experimental.
 
 Lint with oxlint from [templates/oxlintrc.json](../templates/oxlintrc.json); a project adds or tunes rules and never switches a category off.
 
@@ -38,7 +38,7 @@ Test with Vitest: it runs TypeScript without a build step.
 Every package carries these dev tools and scripts; the Makefile and CI call the scripts by name.
 
 ```bash
-pnpm add -D typescript@~7.0 oxlint oxlint-tsgolint prettier vitest knip     # writes pnpm-lock.yaml
+pnpm add -D typescript@~7.1 oxlint oxlint-tsgolint prettier vitest knip     # writes pnpm-lock.yaml
 npm pkg set scripts.format="prettier --write ." "scripts.format:check=prettier --check ." scripts.lint="oxlint --deny-warnings" scripts.typecheck="tsc -b" scripts.test="vitest run" scripts.knip="knip"
 ```
 
@@ -65,8 +65,10 @@ Use TanStack Query for server state.
 
 Components call their feature's API functions; no raw `fetch` in components or hooks.
 
-The scaffold has no component test. The first one adds `pnpm add -D jsdom @testing-library/react @testing-library/user-event` and sets `test.environment: 'jsdom'` in `vite.config.ts`.
+The scaffold has no component test. The first one adds `pnpm add -D jsdom @testing-library/react @testing-library/user-event` and sets `test: { environment: 'jsdom', globals: true }` in `vite.config.ts`.
 That file imports `defineConfig` from `vitest/config`, which types the `test` key for `tsc -b`.
+Without `globals`, Testing Library does not unmount between tests.
+
 Component tests query by role and accessible name, use a real TanStack Query client and fake only the API client.
 
 ## Python
@@ -77,6 +79,7 @@ Start every project with `uv init --package --python <version>`. It writes `pypr
 `.python-version` is the interpreter pin; uv reads it locally and in CI. `requires-python` is the floor.
 
 Set a uv floor with `[tool.uv] required-version = ">=<version>"` in `pyproject.toml`. uv refuses to run below it.
+Keep the floor at or below the uv [Dependabot bundles](https://github.com/dependabot/dependabot-core/blob/main/uv/helpers/requirements.txt); above it, every uv update PR fails.
 
 Commit `uv.lock`. CI and the image run `uv sync --locked`, which fails on a lock out of sync with `pyproject.toml`.
 

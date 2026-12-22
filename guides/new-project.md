@@ -14,9 +14,9 @@ Take an empty directory to a repository whose `make check` passes.
 | `<visibility>` | Repo visibility | `public` or `private` |
 | `<handbook>` | Path to your local handbook clone | `~/r/handbook` |
 | `<database-name>` | Postgres database name | `orders` |
-| `<project-go-version>` | Go release: the `go` directive of `go.mod`; its minor tags the `Dockerfile.go` base | `1.27.1` |
+| `<project-go-version>` | Newest Go patch release: the `go` directive of `go.mod`, which CI installs exactly; its minor tags the `Dockerfile.go` base | `1.27.5` |
 | `<project-python-version>` | Python minor: `uv init`, the `Dockerfile.python` base tag | `3.15` |
-| `<uv-version>` | uv floor: `pyproject.toml`, the `Dockerfile.python` base tag, `setup-dev-tools.sh` | `0.13.10` |
+| `<uv-version>` | uv floor, at most the uv [Dependabot bundles](../reference/stack-conventions.md#python): `pyproject.toml`, the `Dockerfile.python` base tag, `setup-dev-tools.sh` | `0.13.7` |
 | `<pytest-marker>` | Opt-in pytest marker for integration tests | `integration` |
 | `<node-major>` | Node major: `.node-version`, the `Dockerfile.edge` build-stage tag, the devcontainer Node feature | `26` |
 | `<domain>` | Production domain; the edge image bakes it into the Caddyfile | `orders.example.org` |

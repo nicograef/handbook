@@ -2,7 +2,7 @@
 # template-fill.sh – fill the new-project placeholders with stub values, as guides/new-project.md's Fill step does
 
 # The tested values of the version placeholders; the caller may set its own first.
-UV_VERSION="${UV_VERSION:-0.13.10}"
+UV_VERSION="${UV_VERSION:-0.13.7}"
 PYTHON_VERSION="${PYTHON_VERSION:-3.15}"
 GO_MINOR="${GO_MINOR:-1.27}"
 NODE_MAJOR="${NODE_MAJOR:-26}"
