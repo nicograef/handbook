@@ -2,7 +2,7 @@
 # py-check.sh – Edit/Write and Stop hook that formats Python files and checks them with the project's own ruff and ty.
 #
 # Usage:
-#   plugin/scripts/py-check.sh < payload.json   # a PostToolUse, Stop or SubagentStop hook; exit 2 feeds the findings back on stderr
+#   plugin/scripts/py-check.sh < payload.json   # a PostToolUse or Stop hook; exit 2 feeds the findings back on stderr
 #
 # What it does:
 #   1. Takes .tool_input.file_path from the payload. Without one it takes each .py file that

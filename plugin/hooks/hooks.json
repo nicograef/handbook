@@ -35,16 +35,6 @@
         ]
       }
     ],
-    "SubagentStop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/py-check.sh\""
-          }
-        ]
-      }
-    ],
     "PermissionDenied": [
       {
         "matcher": ".*",
