@@ -41,7 +41,7 @@ Steps: [provision-server.md](../guides/provision-server.md#provision-over-ssh), 
 | State is tracked for TCP only | UDP replies need their own rule, such as NTP replies from source port 123 |
 | The implicit rule flips | `ACCEPT_ALL` per direction until a custom rule exists there, then `DROP_ALL` |
 | netcup's fixed rules pass DNS | DNS to netcup's resolvers passes whatever the policies say |
-| Default policies on a new server | `netcup Mail block` drops SMTP (TCP 25, 465 and 587) in both directions, per netcup's firewall page; `netcup Ping allow` accepts inbound ICMP and ICMPv6 and outbound ICMP |
+| Default policies on a new server | `netcup Mail block` drops SMTP, per netcup's firewall page; `scripts/netcup.sh firewall-get <server>` lists its ports and directions; `netcup Ping allow` accepts inbound ICMP and ICMPv6 and outbound ICMP |
 | Restore Default Policies brings them back | API: `POST …/firewall:restore-copied-policies` |
 | 500 rules per server interface | Keep policies short; each server interface has its own budget |
 | The undo is the per-server Firewall active switch | API: `PUT …/firewall` with `active: false` |

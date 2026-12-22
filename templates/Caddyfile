@@ -3,7 +3,7 @@
 
 # ── Global options ──
 # {
-# 	# Enable to receive Let's Encrypt expiry notices for this account.
+# 	# ACME account contact. Let's Encrypt sends no expiry notices; the tls check in guides/monitoring.md watches the certificate.
 # 	email <you@example.com>
 # }
 
