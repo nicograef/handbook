@@ -72,7 +72,7 @@ Baseline, measured 2026-12-22 on the laptop (8 cores):
 - [ ] `time make check-tests` takes 20 s or less and prints "all checks passed" 9 times
 - [ ] In a scratch clone with only `claude/global.md` changed, `AREAS_FILE=scripts/areas templates/changed-areas.sh` prints nothing
 - [ ] In a scratch clone with `claude/statusline.sh` deleted, `scripts/check-repo.sh contracts` exits 1
-- [ ] `grep -n "test-md-to-pdf" AGENTS.md README.md` shows the exception in both files
+- [ ] `grep -nE "check-all.*test-md-to-pdf" AGENTS.md README.md` prints a line from each file
 
 ## Phase 2: The setup test runs its cases in parallel groups
 
@@ -94,8 +94,8 @@ Without an argument the script starts one background process per group, each wit
 | `debian` | 8, 9, 10 | fresh Debian |
 | `nodesource` | 11, 12 | fresh Debian |
 
-- "Fixed Ubuntu" is a function: `fresh_machine ubuntu`, then `run` with `--yes`. It fails the group when that run exits non-zero.
-- Case 1 needs `SETUP_ALLOW_NONROOT` unset, so only the `ubuntu` group exports it after case 1. Every other group exports it at its start.
+- "Fixed Ubuntu" is a function: `fresh_machine ubuntu`, then the `run` line of case 3 with its stdin, `'Fixture User\nfixture@example.com\n\n' --yes`. It fails the group when that run exits non-zero.
+- Case 1 needs `SETUP_ALLOW_NONROOT` and `SETUP_ASSUME_TTY` unset, so the `ubuntu` group exports both after case 1. Every other group exports both at its start.
 - The closing check on `claude-stdin` runs in every group that called `claude`.
 - Case bodies move unchanged.
 
@@ -121,10 +121,13 @@ Without an argument the script starts one background process per group, each wit
 
 ### Acceptance criteria
 
-- [ ] `claude mcp list` names no `claude.ai` server and still lists `notion`
-- [ ] `bash -ic 'claude-connect mcp list'` lists the `claude.ai` servers
-- [ ] The skill listing in the transcript of a fresh `claude -p "say ok"` run names none of the eight skills and still names `code-review` and `nico:plan`
-- [ ] The transcript of a `haiku` subagent, started from a fresh `claude -p` run, shows a `claude-haiku` model
+`~/.claude/settings.json` and `~/.bash_aliases` link into the main checkout, so before landing each command names the worktree's files.
+
+- [ ] `claude --settings "$PWD/claude/settings.json" mcp list` names no `claude.ai` server and still lists `notion`
+- [ ] `bash -ic '. dotfiles/.bash_aliases; ENABLE_CLAUDEAI_MCP_SERVERS=false claude-connect mcp list'` lists the `claude.ai` servers
+- [ ] The skill listing in the transcript of a fresh `claude --settings "$PWD/claude/settings.json" -p "say ok"` run names none of the eight skills and still names `code-review` and `nico:plan`
+- [ ] `claude --settings "$PWD/claude/settings.json" --model haiku -p "say ok" --output-format json` lists only a `claude-haiku` model under `modelUsage`
+- [ ] `grep -n "^omitClaudeMd: true$" plugin/agents/web-researcher.md` prints one line
 - [ ] `make check-repo` exits 0
 
 ## Phase 4: Subagents only where they pay
@@ -138,13 +141,15 @@ Without an argument the script starts one background process per group, each wit
 - `claude/global.md`, Working rules: "Before implementing, ask how it ships fast and lean" becomes "Take the leanest approach that fully solves the task". The sentence on batching checks stays.
 - `claude/global.md`, Models and subagents: a gate runs as a background command and its exit code decides. `haiku` at `low` effort condenses long gate output, nothing else. The `low` list gains that job.
 - `lead.md`: "Gate agents run at low effort" becomes the same gate rule, as a link to the global one. Diagnosing a failure stays with the lead or an `opus` agent.
-- `lead.md`: read-only fan-out is for large, independent pieces; a handful of reads stays with the lead. Writers stay capped.
-- `architecture/SKILL.md`: use workflows when the target splits into several independent areas; review a single area directly. The stage bullets apply to the workflow case.
+- `lead.md`: read-only fan-out is for large, independent pieces; a handful of reads stays with the lead. This replaces the "Read-only fan-out is welcome" bullet. The line above it, on scouts at the runtime's cap, stays: it bounds how many run, not when.
+- `architecture/SKILL.md`: "Use workflows." becomes "Use workflows when the target splits into several independent areas; review a single area directly." The stage bullets apply to the workflow case.
 
 ### Acceptance criteria
 
 - [ ] `grep -n "haiku" claude/global.md` shows the gate rule, and `grep -n "Gate agents run at low effort" -r plugin` prints nothing
-- [ ] `grep -nE "^- Use workflows\.$" plugin/skills/architecture/SKILL.md` prints nothing
+- [ ] `grep -rnE "Read-only fan-out is welcome|ask how it ships fast and lean" claude plugin` prints nothing
+- [ ] `grep -n "large, independent" plugin/skills/implement-plan/lead.md` and `grep -n "leanest approach" claude/global.md` each print one line
+- [ ] `grep -n "Use workflows when the target splits" plugin/skills/architecture/SKILL.md` prints one line
 - [ ] `make check-repo` exits 0
 
 ## Phase 5: machine.md holds only what changes behaviour
