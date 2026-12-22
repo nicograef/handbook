@@ -15,7 +15,7 @@
 #      hazard runs: the command word, a word before the subcommand other than a -C value, and a
 #      word of a hazard subcommand that can expand into an option (no literal prefix, or one
 #      starting with -). A commit under a non-literal -C still blocks for its unknown scan scope.
-#      Read-only subcommands take any argument. alias, eval, source, shopt, enable and trap block,
+#      Read-only subcommands take any argument. alias, eval, shopt, enable and trap block,
 #      and so do export, declare, local, readonly, typeset, unset or an assignment naming GIT_* or
 #      PATH. Message, file and exec values are data; quoted globs, braces and single-quoted $ are literal.
 #   4. Blocks pushes and send-packs with force, +refspec, --mirror, --no-verify, a forcing (+)
@@ -24,33 +24,34 @@
 #      cherry-pick and pull with --no-verify or that override.
 #   6. Blocks an alias from -c or GIT_CONFIG_*, and git config writes of core.hooksPath,
 #      alias.*, remote.*.push, remote.*.mirror, clean.requireForce, rebase.autoStash or merge.autoStash.
-#   7. Blocks mutating stash, --autostash or an autoStash key on pull, rebase or merge, reset --hard, checkout -f, switch -f
-#      or --discard-changes, clean -f or under -c/GIT_CONFIG_*, worktree remove --force, reset
-#      with a non-literal argument, rm -f of other than plain paths, checkout-index -f, read-tree -u with --reset or -m, and
-#      submodule deinit -f or update --force. A checkout or restore passes only when every path is a plain
-#      relative path strictly below its effective base, inside that repo and no repo root;
-#      restore --staged passes. Long options match by any unambiguous prefix.
-#   8. Places each commit-creating command (commit, commit-tree, merge or pull unless a final
-#      --ff-only, cherry-pick, revert, am, rebase, any --continue) by following literal cd words,
-#      subshells and child shells (sh -c, sh <<<). A cd after && holds only to the end of its
-#      and-or list, pipelines included. A cd after ||, inside an if, case, loop or brace body,
-#      behind a keyword, with a redirection or a non-literal argument, in a pipeline or
-#      background, cd -, pushd or popd leaves the repo unknown; so do GIT_DIR, GIT_WORK_TREE,
-#      GIT_INDEX_FILE and --git-dir. Unknown blocks it.
-#      A word before git that is no assignment (timeout, nice, sudo, nohup, flock, find -exec ...)
-#      blocks it, and a checkout, restore, switch, clean, reset, stash, rm, checkout-index or
-#      read-tree too.
+#   7. Blocks mutating stash, --autostash or an autoStash key on pull, rebase or merge, reset
+#      --hard, --merge or with a non-literal argument, checkout -f, switch -f or --discard-changes,
+#      clean -f or under -c/GIT_CONFIG_*, worktree remove --force, update-ref, a forced branch
+#      delete of main, rm -f of other than plain paths, checkout-index -f, read-tree -u with
+#      --reset or -m, and submodule deinit -f or update --force. A checkout or restore passes only
+#      when every path is a plain relative path strictly below its effective base, inside that repo
+#      and no repo root; restore --staged passes. Long options match by any unambiguous prefix.
+#   8. Places each command that commits staged content (commit, commit-tree, a continued merge,
+#      cherry-pick, revert, am or rebase) by following literal cd words, subshells and child shells
+#      (sh -c, sh <<<). A cd after && holds only to the end of its and-or list, pipelines included.
+#      A cd after ||, inside an if, case, loop or brace body, behind a keyword, with a redirection
+#      or a non-literal argument, in a pipeline or background, cd -, pushd, popd or a sourced file
+#      leaves the repo unknown; so do GIT_DIR, GIT_WORK_TREE, GIT_INDEX_FILE and --git-dir.
+#      Unknown blocks it. A word before git that is no assignment (timeout, nice, sudo, nohup,
+#      flock, find -exec ...) blocks it, and a checkout, restore, switch, clean, reset, stash, rm,
+#      checkout-index or read-tree too.
 #      The commands of rebase --exec and submodule foreach run through the whole guard again,
 #      and a commit-creating command inside them blocks.
-#   9. Runs gitleaks git on each allowed one, at the top level of its repo. It scans the staged
-#      diff. -a or paths add tracked changes; an earlier git add also untracked files, and an
-#      earlier git add -f the ignored files it names.
+#   9. Blocks one that follows a git add in the same call: the hook runs before the call, so the
+#      scan would miss what add stages. Runs gitleaks git on each other one, at the top level of
+#      its repo, over the staged diff; -a or paths add tracked changes. Not seen: an edit to a
+#      tracked file in the same call as commit -a, and commits a merge, pull or pick brings in.
 #  10. Blocks the commit when gitleaks is absent or fails, or its repo is not a git repo.
 #
 # Threat model: it stops accidental and casual spellings of a hazard and fails closed where an
 # expansion it cannot read could change which hazard runs; elsewhere a non-literal passes.
 # Deliberate shell obfuscation beyond that, aliases, scripts and interpreters stay outside it.
-# The backstop is push-time scanning: the secrets job in templates/ci.yml runs gitleaks on every push.
+# The backstop, in a repo that uses templates/ci.yml, is its secrets job: gitleaks on every push.
 
 set -euo pipefail
 
@@ -265,9 +266,6 @@ hooks_path="${cfg}core\\.hookspath([[:space:]=]|$q|\$)"
 push_cfg="${cfg}remote\\.[^[:space:]]+\\.(mirror|push$q?=$q?\\+)|(^|[[:space:]])(git_config_value_[0-9]+=$q?\\+|--config-env[[:space:]=]+remote\\.)"
 alias_cfg="${cfg}alias\\.[^[:space:]=]+$q?=|(^|[[:space:]])git_config_key_[0-9]+=$q?alias\\."
 
-tmp=""
-trap 'rm -rf "$tmp"' EXIT
-
 # Undoes the jq encoding of a quoted word.
 dec() { # dec <word>
   local s="$1"
@@ -346,31 +344,6 @@ commit_scope() { # commit_scope <base> <segment>
     esac
   done
   return 0
-}
-
-# Records the paths a git add -f stages in fdir and fpath; the scratch index replays them.
-forced_add() { # forced_add <base> <segment>
-  local w i force=false rest=false paths=()
-  gitcmd "$1" "$2"
-  for ((i = si + 1; si >= 0 && i < ${#words[@]}; i++)); do
-    w="${words[i]}"
-    if $rest; then paths+=("$(dec "$w")"); continue; fi
-    case "$w" in
-      --) rest=true ;;
-      --f*) force=true ;;
-      --pathspec-from-file=*) paths+=(":/") ;;
-      --*) ;;
-      -*f*) force=true ;;
-      -*) ;;
-      *) paths+=("$(dec "$w")") ;;
-    esac
-  done
-  $force || return 0
-  ((${#paths[@]})) || paths=(":/")
-  for w in "${paths[@]}"; do
-    fdir+=("$gdir")
-    fpath+=("$w")
-  done
 }
 
 # True when a git config call writes a key that disables hooks, defines an alias, forces a push,
@@ -470,8 +443,8 @@ hazard() { # hazard <base> <segment>
       fi
       ;;
     reset)
-      if has '^--h(a(rd?)?)?$' || has "$nonlit_re"; then
-        why='Blocked: git reset --hard or a non-literal reset argument discards work. Commit, then git revert.'
+      if has '^--(h(a(rd?)?)?|me(r(ge?)?)?)$' || has "$nonlit_re"; then
+        why='Blocked: git reset --hard, --merge or a non-literal reset argument discards work. Commit, then git revert.'
       fi
       ;;
     checkout | restore | clean | switch)
@@ -497,6 +470,13 @@ hazard() { # hazard <base> <segment>
         why='Blocked: a forced rm, checkout-index, read-tree -u or submodule deinit or update discards work. Commit, then git revert.'
       fi
       ;;
+    branch)
+      if has '^main$' && { has '^-[A-Za-z]*D[A-Za-z]*$' ||
+        { has "$force" && has '^(-[A-Za-z]*d[A-Za-z]*|--d(e(l(e(te?)?)?)?)?)$'; }; }; then
+        why='Blocked: a forced delete of main can lose commits. Use git branch -d.'
+      fi
+      ;;
+    update-ref) why='Blocked: git update-ref moves or deletes a ref unchecked. Rebase, then git merge --ff-only.' ;;
     worktree)
       [[ "${words[si + 1]:-}" != remove ]] || ! has "$force" ||
         why='Blocked: git worktree remove --force discards staged work. Use plain git worktree remove and read its refusal.'
@@ -520,21 +500,17 @@ notliteral() { # notliteral <subcommand> <cause>
   exit 2
 }
 
-# True when a git segment creates a commit: commit, commit-tree, merge or pull without --ff-only,
-# cherry-pick, revert, am, rebase, pull, or any --continue.
+# True when a git segment commits staged content: commit, commit-tree, or a merge, cherry-pick,
+# revert, am or rebase that continues. Git refuses to start one of those over a staged change.
 creates_commit() { # creates_commit <base> <segment>
-  local w
   gitcmd "$1" "$2"
   ((si >= 0)) || return 1
-  # The last of --ff-only, --ff and --no-ff wins; only a final --ff-only creates no commit.
-  if [[ "${words[si]}" == merge || "${words[si]}" == pull ]]; then
-    local ff=""
-    for w in "${words[@]:si+1}"; do
-      if abbr "$w" --ff-only 6; then ff=only; elif [[ "$w" == --ff || "$w" == --no-ff ]]; then ff="$w"; fi
-    done
-    [[ "$ff" != only ]] || return 1
-  fi
-  [[ "${words[si]}" =~ ^(commit|commit-tree|merge|cherry-pick|revert|am|rebase|pull)$ ]] || has '^--continue$'
+  case "${words[si]}" in
+    commit | commit-tree) return 0 ;;
+    am) has '^(--(con|res)[a-z]*|-r)$' ;;
+    merge | cherry-pick | revert | rebase) has '^--con[a-z]*$' ;;
+    *) return 1 ;;
+  esac
 }
 
 # Runs the whole guard on a command git runs itself; a commit inside it blocks there.
@@ -595,29 +571,15 @@ leaks() { # leaks <repo> [--staged]
   fi
 }
 
-# Scans what the commit can contain. Hook time precedes the whole Bash call, so an earlier
-# git add has not run yet: a scratch index with untracked files as intent-to-add covers it.
-scan() { # scan <repo> <wide> <added> <subcommand>
-  [[ "$1" != *[\$\`]* ]] || notliteral "$4" "path $1"
+# Scans what the commit can contain: the staged diff, plus tracked changes for -a or paths.
+scan() { # scan <repo> <wide> <subcommand>
+  [[ "$1" != *[\$\`]* ]] || notliteral "$3" "path $1"
   command -v "$GITLEAKS" >/dev/null 2>&1 || unscanned "gitleaks not found"
   local top
   # gitleaks git scans only the diff under the path it gets, so a subdirectory would hide the rest.
   top="$(git -C "$1" rev-parse --show-toplevel 2>/dev/null)" || unscanned "$1 is not a git repo"
   leaks "$top" --staged
-  if [[ "$3" == true ]]; then
-    local index k
-    tmp="$(mktemp -d)"
-    index="$(git -C "$top" rev-parse --path-format=absolute --git-path index 2>/dev/null)" || index=""
-    [[ -f "$index" ]] && cp "$index" "$tmp/index"
-    GIT_INDEX_FILE="$tmp/index" git -C "$top" add -N -A >/dev/null 2>&1 || true
-    for k in "${!fpath[@]}"; do
-      GIT_INDEX_FILE="$tmp/index" git -C "${fdir[k]}" add -N -f -- "${fpath[k]}" >/dev/null 2>&1 || true
-    done
-    GIT_INDEX_FILE="$tmp/index" leaks "$top"
-    rm -rf "$tmp"
-  elif [[ "$2" == true ]]; then
-    leaks "$top"
-  fi
+  [[ "$2" != true ]] || leaks "$top"
 }
 
 cwd="${lines[0]:-}"
@@ -639,18 +601,7 @@ for ((n = 1; n < ${#lines[@]}; n++)); do
     $'\x01'* | '%'[{}\<\>PAON]) continue ;;
   esac
   read -ra ws <<< "$line"
-  if ((${#ws[@]} == 0)); then
-    # A substitution in command position spells the command word.
-    if [[ "${lines[n + 1]:-}" == '%{' ]]; then
-      depth=0
-      for ((m = n + 1; m < ${#lines[@]}; m++)); do
-        case "${lines[m]}" in '%{') depth=$((depth + 1)) ;; '%}') depth=$((depth - 1)) ;; esac
-        ((depth)) || break
-      done
-      [[ ! "${lines[m + 1]:-}" =~ [^[:space:]] ]] || struct="${struct:-a command word from a substitution}"
-    fi
-    continue
-  fi
+  ((${#ws[@]})) || continue
   for ((i = 0; i < ${#ws[@]}; i++)); do
     [[ "${ws[i]}" =~ ^([A-Za-z_][A-Za-z0-9_]*)= ]] || break
     [[ "${BASH_REMATCH[1]}" != PATH ]] || struct="${struct:-an assignment of PATH}"
@@ -665,7 +616,7 @@ for ((n = 1; n < ${#lines[@]}; n++)); do
     if [[ "$cw" =~ \{[^{}]*,[^{}]*\} ]] || { [[ "$cw" != *[\$\`]* ]] && [[ git == $cw ]]; }; then gitcall=true; fi
   fi
   case "$cw" in
-    alias | eval | source | . | shopt | enable | trap) struct="${struct:-builtin $cw}" ;;
+    alias | eval | shopt | enable | trap) struct="${struct:-builtin $cw}" ;;
     export | declare | local | readonly | typeset | unset)
       for w in "${ws[@]:i+1}"; do
         [[ ! "$w" =~ (^|=)(GIT_[A-Z_]*|PATH)(=|$) && ! "$w" =~ $nonlit_re ]] || struct="${struct:-$cw $w}"
@@ -709,11 +660,9 @@ fi
 
 added=false
 env_cfg=""
-fdir=()
-fpath=()
 # dir follows the literal cd sequence; ? marks a directory the guard cannot follow: a cd behind a
 # keyword, after ||, inside an if, case, loop or brace body, with a redirection or a non-literal
-# argument, in a pipeline or background, cd -, pushd and popd. A substitution body starts in the cwd only while no cd came before.
+# argument, in a pipeline or background, cd -, pushd, popd and a sourced file. A substitution body starts in the cwd only while no cd came before.
 dir="$cwd"
 stack=()
 cdseen=false
@@ -768,7 +717,7 @@ for ((n = 1; n < ${#lines[@]}; n++)); do
       fi
       continue
       ;;
-    pushd | popd) cdseen=true; dir="?"; continue ;;
+    pushd | popd | source | .) cdseen=true; dir="?"; continue ;;
   esac
   low="${seg,,}"
   [[ "$low" =~ git_config_(parameters|count|key_[0-9]+|value_[0-9]+)= ]] && env_cfg+=" $low"
@@ -803,17 +752,20 @@ for ((n = 1; n < ${#lines[@]}; n++)); do
   nested
   if [[ "$seg" =~ ${g}(add|stage)([[:space:]]|$) ]]; then
     added=true
-    forced_add "$dir" "$seg"
   fi
-  creates_commit "$dir" "$seg" || continue
-  [[ -z "${GIT_GUARD_NESTED:-}" ]] || notliteral "${words[si]}" "a commit inside rebase --exec or submodule foreach"
-  [[ "$gdir" != \?* ]] || notliteral "${words[si]}" "a cd the guard cannot follow"
-  ! $envrepo || notliteral "${words[si]}" "GIT_DIR, GIT_WORK_TREE or GIT_INDEX_FILE"
-  ! $gd || notliteral "${words[si]}" "--git-dir or --work-tree"
-  if [[ "${words[si]}" =~ ^(merge|am|rebase|cherry-pick|pull)$ ]] && { has '^--no-veri(fy?)?$' || $hooks_off; }; then
+  if ((si >= 0)) && [[ "${words[si]}" =~ ^(merge|am|rebase|cherry-pick|pull)$ ]] && { has '^--no-veri(fy?)?$' || $hooks_off; }; then
     echo "Blocked: git ${words[si]} with --no-verify or core.hooksPath skips the commit hooks." >&2
     exit 2
   fi
+  creates_commit "$dir" "$seg" || continue
+  [[ -z "${GIT_GUARD_NESTED:-}" ]] || notliteral "${words[si]}" "a commit inside rebase --exec or submodule foreach"
+  if $added; then
+    echo 'Blocked: git add and the commit share one call, so the secret scan cannot see what add stages. Stage in one call, commit in the next.' >&2
+    exit 2
+  fi
+  [[ "$gdir" != \?* ]] || notliteral "${words[si]}" "a cd the guard cannot follow"
+  ! $envrepo || notliteral "${words[si]}" "GIT_DIR, GIT_WORK_TREE or GIT_INDEX_FILE"
+  ! $gd || notliteral "${words[si]}" "--git-dir or --work-tree"
   if [[ "${words[si]}" == commit ]]; then
     if [[ "$seg" =~ $commit_bad ]] || $hooks_off; then
       echo 'Blocked: git commit with -n, --no-verify or core.hooksPath is not allowed.' >&2
@@ -824,6 +776,6 @@ for ((n = 1; n < ${#lines[@]}; n++)); do
     cdir="$gdir"
     wide=false
   fi
-  scan "$cdir" "$wide" "$added" "${words[si]}"
+  scan "$cdir" "$wide" "${words[si]}"
 done
 exit 0

@@ -33,12 +33,7 @@ if [[ \${#a[@]} -ne 11 || "\${a[*]:0:10}" != "\$want" ]]; then
   echo "stub: unexpected argv: \$args" >&2
   exit 126
 fi
-src="\${a[10]}"
-if [[ -n "\${GIT_INDEX_FILE:-}" ]]; then
-  echo "index \$args| \$(git -C "\$src" diff --name-only | tr '\n' ' ')" >> "$CALLS"
-else
-  echo "\$args" >> "$CALLS"
-fi
+echo "\$args" >> "$CALLS"
 [[ -e "$BROKEN" ]] && { echo "FTL stub failure" >&2; exit 1; }
 [[ -e "$LEAK" ]] || exit 0
 echo "Finding:     aws_access_key_id = REDACTED"
@@ -143,6 +138,10 @@ expect 2 "stash" 'git stash'
 expect 2 "stash push behind -C" 'git -C x stash push'
 expect 2 "reset --hard after -q" 'git reset -q --hard'
 expect 2 "abbreviated --hard" 'git reset --har'
+expect 2 "reset --merge" 'git reset --merge HEAD'
+expect 2 "forced delete of main behind -C" 'git -C x branch -D main'
+expect 2 "branch --delete --force main" 'git branch --delete --force main'
+expect 2 "update-ref behind -C" 'git -C x update-ref -d refs/heads/x'
 expect 2 "pull --autostash" 'git pull --autostash'
 expect 2 "rebase.autoStash through -c" 'git -c rebase.autoStash=true rebase main'
 expect 2 "merge.autoStash through GIT_CONFIG_*" \
@@ -185,6 +184,9 @@ for cmd in 'git rm -f $f' 'git rm -rf .' 'git rm -f -- :/' 'git checkout-index -
   'git submodule deinit -f x' 'git submodule deinit --force --all' 'git submodule update --force' 'git submodule update -f'; do
   expect 2 "forced discard: $cmd" "$cmd"
 done
+expect 0 "reset --mixed" 'git reset --mixed HEAD'
+expect 0 "forced delete of a lane branch" 'git branch -D lane/x'
+expect 0 "plain delete of main" 'git branch -d main'
 expect 0 "plain rm" 'git rm a.txt'
 expect 0 "forced rm of plain paths" 'git rm -rf src'
 expect 0 "forced rm in a literal cd chain" "cd $WORK && git rm -qf docs/plans/plan-x.md && grep -rn x . | head"
@@ -266,24 +268,15 @@ for cmd in 'git commit -am x' 'git commit --all -m x' 'git commit -m "a b" track
   fi
 done
 
-# 6. A git add earlier in the call has not run at hook time: a scratch index shows
-#    the tracked edits and the untracked files it can stage, but no ignored file.
-for cmd in 'git add untracked.txt && git commit -m x' 'git add -A; git commit -m x'; do
-  run "$cmd"
-  if [[ "$(sed -n 2p "$CALLS")" == "index git --pre-commit $SCAN| tracked.txt untracked.txt " \
-    && "$(wc -l < "$CALLS")" -eq 2 ]]; then
-    log "$cmd -> staged and scratch-index scans"
-  else
-    fail "$cmd: unexpected scans: $(cat "$CALLS")"
-  fi
+# 6. A git add in the same call has not run at hook time, so the commit after it blocks unscanned.
+for cmd in 'git add untracked.txt && git commit -m x' 'git add -A; git commit -m x' 'git stage a.txt && git commit -m x' \
+  'echo t > n.txt && git add n.txt && git commit -m x' 'git add a.txt && git rebase --continue' \
+  'bash -c "git add -A; git commit -m x"'; do
+  expect 2 "add and commit in one call: $cmd" "$cmd"
+  if grep -q 'Stage in one call' "$ERR"; then log "$cmd -> says to split"; else fail "$cmd: no split hint: $(cat "$ERR")"; fi
 done
-# A forced add in the same call also stages an ignored file; the scratch index replays it.
-run 'git add -f ignored.txt && git commit -m x'
-if [[ "$(sed -n 2p "$CALLS")" == "index git --pre-commit $SCAN| ignored.txt tracked.txt untracked.txt " ]]; then
-  log "git add -f -> scratch index holds the ignored file"
-else
-  fail "git add -f: unexpected scans: $(cat "$CALLS")"
-fi
+expect 0 "git add alone" 'git add -A && git status --short'
+expect 0 "commit, then git add" 'git commit -m x && git add untracked.txt'
 
 # 7. The scan follows -C and cd to the repo the commit runs in, quoted or not.
 run 'git -C sub commit -m x'
@@ -320,7 +313,7 @@ for cmd in "git --git-dir $O/.git commit -m x" "git --work-tree $O commit -m x" 
 done
 # The message names the subcommand that hit the block.
 # shellcheck disable=SC2016 # the guard sees the unexpanded $L
-run 'git -C $L rebase origin/main'
+run 'git -C $L rebase --continue'
 if [[ "$rc" -eq 2 ]] && grep -qF 'Blocked: git rebase, repo not literal' "$ERR" && grep -qF 'git -C <path> rebase, or cd <path> && git rebase.' "$ERR"; then
   log "rebase under a variable -C -> names rebase"
 else
@@ -338,7 +331,7 @@ scans() { # scans <command> <repo>...: the scans cover exactly these repos
   local want got
   run "$1"
   want="$(printf '%s\n' "${@:2}" | sort -u)"
-  got="$(sed 's/.* -- //; s/| .*//' "$CALLS" | sort -u)"
+  got="$(sed 's/.* -- //' "$CALLS" | sort -u)"
   if [[ "$rc" -eq 0 && "$got" == "$want" ]]; then log "$1 -> scans ${*:2}"; else fail "$1: rc $rc, scans: $got"; fi
 }
 scans "(cd $O && git commit -m x)" "$O"
@@ -347,7 +340,6 @@ scans "x=\$(cd $O && pwd); git commit -m x" "$WORK"
 scans "x=\`cd $O\`; git commit -m x" "$WORK"
 scans "echo \"\$(cd $O)\"; git commit -m x" "$WORK"
 scans 'bash -c "git commit -m \"a -n b\""' "$WORK"
-scans 'bash -c "git add -A; git commit -m x"' "$WORK"
 scans "bash -c 'cd $O'; git commit -m x" "$WORK"
 scans "bash <<< \"cd $O && git commit -m x\"" "$O"
 scans "cd $O && git rebase --continue; cd $WORK; git merge --continue" "$O" "$WORK"
@@ -361,11 +353,6 @@ scans 'git commit -qm x && cd sub' "$WORK"
 # shellcheck disable=SC2016 # the guard sees the unexpanded $f
 scans 'for f in a b; do echo $f; done; git commit -qm x' "$WORK"
 scans 'bash -n x.sh && git commit -qm x' "$WORK"
-touch "$LEAK"
-expect 2 "merge --ff-only --no-ff with a staged secret" 'git merge --ff-only --no-ff x'
-expect 2 "merge --ff-only --ff with a staged secret" 'git merge --ff-only --ff x'
-expect 0 "merge --no-ff --ff-only creates no commit" 'git merge --no-ff --ff-only x'
-rm "$LEAK"
 expect 0 "merge --ff-only inside if" 'if git merge --ff-only lane/x; then echo ok; fi'
 # shellcheck disable=SC2016 # the guard sees the unexpanded $R
 notlit 'R=/tmp/x; cd $R && git commit -qm x'
@@ -389,7 +376,7 @@ expect 2 "find -execdir restore" 'find . -execdir git restore {} +'
 # A commit nested in rebase --exec or submodule foreach runs unscanned.
 for cmd in "git rebase -x 'git commit --amend -m x' main" 'git rebase --exec "git commit -am y" HEAD~2' \
   "git rebase --exe='git merge --continue' main" "git submodule foreach 'git commit -am x'" \
-  "git submodule foreach --recursive 'make && git pull'"; do
+  "git submodule foreach --recursive 'make && git commit -m x'"; do
   notlit "$cmd"
 done
 expect 0 "rebase --exec of a test command" "git rebase -x 'make test' main"
@@ -435,17 +422,23 @@ expect 0 "commit -F file" 'git commit -F msg.txt'
 expect 0 "make check, then commit" 'make check && git commit -m x'
 # shellcheck disable=SC2016 # the guard sees the unexpanded $HOME
 expect 0 "a variable outside git" 'echo "$HOME"; git status'
+expect 0 "a redirected subshell" '(git status) 2>&1 | tail -3'
+expect 0 "a sourced file before a read-only git call" 'source env.sh && git status'
+notlit 'source env.sh && git commit -m x'
 expect 0 "a glob outside git" 'ls *.md'
 
 # A GIT_DIR= text outside an assignment or export is no trigger.
 expect 0 "GIT_DIR= in an echo" 'echo "GIT_DIR=x"; git commit -m x'
 
-# 7c. Every commit-creating command is scanned, not only commit.
+# 7c. Every command that commits staged content is scanned, not only commit.
 touch "$LEAK"
 for cmd in 'git rebase --continue' 'git cherry-pick --continue' 'git merge --continue' 'git revert --continue' \
-  'git am --continue' 'git rebase --skip' 'git commit-tree HEAD^{tree} -m x' 'git merge feature' 'git pull' \
-  'git cherry-pick abc123' 'git revert HEAD' 'git am x.patch'; do
+  'git am --continue' 'git am --resolved' 'git am -r' 'git commit-tree HEAD^{tree} -m x'; do
   expect 2 "$cmd with a staged secret" "$cmd"
+done
+# git refuses to start one of these over a staged change, so the staged diff says nothing about it.
+for cmd in 'git merge feature' 'git merge --abort' 'git pull' 'git cherry-pick abc123' 'git rebase main'; do
+  expect 0 "$cmd -> no scan" "$cmd"
 done
 rm "$LEAK"
 
