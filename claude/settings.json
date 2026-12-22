@@ -6,7 +6,6 @@
   "env": {
     "CLAUDE_CODE_MAX_WEB_SEARCHES_PER_SESSION": "100000",
     "CLAUDE_CODE_SUBAGENT_MODEL": "opus",
-    "CLAUDE_CODE_WORKFLOW_SUBAGENT_MODEL": "opus",
     "PLAYWRIGHT_MCP_EXECUTABLE_PATH": "/snap/bin/chromium",
     "PLAYWRIGHT_MCP_ISOLATED": "true"
   },
@@ -129,21 +128,20 @@
       "Bash(git checkout -- .)",
       "Bash(git restore .)",
       "Bash(git clean -fd:*)",
-      "Bash(git branch -D main:*)",
       "Bash(git gc --prune=now:*)",
-      "Bash(git update-ref:*)",
       "Bash(git rebase --update-refs:*)",
       "Bash(git stash)",
       "Bash(git stash push:*)",
       "Bash(git stash pop:*)",
       "Bash(git stash drop:*)",
       "Bash(git stash clear:*)",
+      "Bash(docker compose config)",
       "Read(~/.ssh/id_*)",
       "Read(~/.claude/.credentials.json)",
       "Read(~/.config/gh/hosts.yml)",
-      "Read(**/.env)",
-      "Read(**/.env.local)",
-      "Read(**/.env.*.local)"
+      "Read(//**/.env)",
+      "Read(//**/.env.local)",
+      "Read(//**/.env.*.local)"
     ],
     "ask": [
       "Bash(gh api -X*)",
@@ -166,14 +164,8 @@
     "defaultMode": "auto"
   },
   "model": "opus",
-  "availableModels": [
-    "claude-opus-5-5",
-    "claude-sonnet-5-5",
-    "claude-fable-5-2"
-  ],
-  "enforceAvailableModels": true,
+  "availableModels": ["opus", "sonnet"],
   "enableArtifact": false,
-  "enableWorkflows": true,
   "statusLine": {
     "type": "command",
     "command": "bash \"$HOME/.claude/statusline.sh\"",
@@ -192,40 +184,30 @@
     }
   },
   "outputStyle": "Proactive",
-  "feedbackDrafts": "off",
-  "modelSettings": {
-    "claude-opus-5-5": {
-      "effortLevel": "medium"
-    },
-    "claude-fable-5-2": {
-      "effortLevel": "medium"
-    }
-  },
-  "ultracode": true,
   "promptSuggestionEnabled": false,
   "awaySummaryEnabled": false,
-  "autoUpdatesChannel": "latest",
   "tui": "fullscreen",
   "skipWorkflowUsageWarning": true,
   "theme": "custom:nico:catppuccin",
   "fileCheckpointingEnabled": false,
-  "showTurnDuration": true,
   "remoteControlAtStartup": false,
   "autoMode": {
+    "allow": [
+      "$defaults",
+      "A session reads its own transcript /home/nico/.claude/projects/<its project dir>/<its own session id>.jsonl, the files under /home/nico/.claude/projects/<its project dir>/<its own session id>/, and the /tmp/claude-1000 task links into them; reading another session's or project's files there is not routine. A session removes a worktree it created, or one its resumed run's lead scratchpad ../<repo>-wt/lead-<slug>.md names, with plain `git worktree remove`. It deletes that worktree's branch with `git branch -d`, or with `-D` only when `git cherry <base> <branch>` prints no `+` line, so the branch is fully landed. `rm -rf` of a worktree and touching a peer's worktree are not routine."
+    ],
     "environment": [
       "$defaults",
-      "A session reads its own transcript /home/nico/.claude/projects/<its project dir>/<its own session id>.jsonl, the files under /home/nico/.claude/projects/<its project dir>/<its own session id>/, and the /tmp/claude-1000 task links into them; reading another session's or project's files there is not routine. A session removes a worktree it created, or one its resumed run's lead scratchpad ../<repo>-wt/lead-<slug>.md names, with plain `git worktree remove`. It deletes that worktree's branch with `git branch -d`, or with `-D` only when `git cherry <base> <branch>` prints no `+` line, so the branch is fully landed. `rm -rf` of a worktree and touching a peer's worktree are not routine.",
       "Organization: Nico Gräf's machines; the machine's managed settings name his employer, its hosts and its served stacks. Claude Code runs on single-user Linux machines. Primary use: software development, plus personal projects.",
-      "Source control: GitHub. Personal org github.com/nicograef with SSH remotes git@github.com:nicograef/<repo>.git. The company's GitHub org and remotes: the machine's managed settings in /etc/claude-code/managed-settings.d/ name them.",
+      "Source control: GitHub. Personal org github.com/nicograef with SSH remotes git@github.com:nicograef/<repo>.git. Company org: github.com/GYVA-AI, same SSH form.",
       "Repository visibility: handbook is public. Treat every other repo, company or personal, as private.",
       "Trusted repo: every git repository under /home/nico/r, and every <repo>-wt/ directory beside one, which holds that repository's worktrees.",
-      "Cloud provider(s): the machine's managed settings in /etc/claude-code/managed-settings.d/ name them.",
       "Key internal services: the Docker Compose stacks each repo defines, and dev servers on localhost. Company services: the machine's managed settings in /etc/claude-code/managed-settings.d/ name them.",
-      "Internal package registry: the machine's managed settings in /etc/claude-code/managed-settings.d/ name it. The public npm registry, Go module proxy, PyPI and crates.io are the expected registries.",
+      "Package registries: the public npm registry, Go module proxy, PyPI and crates.io are the expected registries.",
       "Sensitive data locations & audiences: /home/nico/.claude holds session transcripts and credentials. Company source code and data are confidential. None of it leaves this machine except through the company's own git remotes, and none belongs in a PR body, paste, or third-party service.",
       "Sensitive remote targets: the machine's managed settings name them. An agent session deploys nothing.",
-      "Protected IaC scopes: the machine's managed settings in /etc/claude-code/managed-settings.d/ name them. An agent session never runs an infrastructure deploy or destroy command.",
-      "Additional context: single-user machines, no CI secrets held locally. Agent sessions work in git worktrees under ../<repo>-wt/. A session commits without asking; the session that owns a branch pushes it once the touched modules' gate is green. In Nico's repositories (github.com/nicograef and the GYVA-AI organisation) that includes main; elsewhere work lands as the repository's history and instructions show. A session never force-pushes."
+      "Protected IaC scopes: an agent session never runs an infrastructure deploy or destroy command.",
+      "Additional context: single-user machines, no CI secrets held locally. Agent sessions work in git worktrees under ../<repo>-wt/. A session commits without asking and pushes its own branch freely. In Nico's repositories (github.com/nicograef and the GYVA-AI organisation) it lands on main once the touched modules' gate is green; elsewhere work lands as the repository's history and instructions show. A session never force-pushes."
     ]
   },
   "includeGitInstructions": false

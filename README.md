@@ -108,13 +108,13 @@ A web app on a fresh server chains Fresh server, Deploy (which schedules the bac
 | [claude/statusline.sh](claude/statusline.sh)                                     | Status line script                                                                                                |
 | [plugin/.claude-plugin/plugin.json](plugin/.claude-plugin/plugin.json)           | Manifest of the `nico` plugin: skills, agent, hooks and theme                                                     |
 | [plugin/.claude-plugin/marketplace.json](plugin/.claude-plugin/marketplace.json) | Local marketplace listing the plugin, loaded in place                                                             |
-| [plugin/hooks/hooks.json](plugin/hooks/hooks.json)                               | Plugin hooks: git guard, Python check, denial log, peer list at session start                                     |
+| [plugin/hooks/hooks.json](plugin/hooks/hooks.json)                               | Plugin hooks: git guard, Python check, denial log                                     |
 | [plugin/skills/](plugin/skills/)                                                 | Shared skills, one folder each, described by its frontmatter                                                      |
 | [plugin/agents/web-researcher.md](plugin/agents/web-researcher.md)               | Web research agent, `nico:web-researcher`                                                                         |
-| [plugin/agents/verifier.md](plugin/agents/verifier.md)                            | Sonnet agent for verify, refute and mechanical work, `nico:verifier`; direct Agent calls only                     |
+| [plugin/agents/verifier.md](plugin/agents/verifier.md)                            | Sonnet agent for verify, refute and mechanical work, `nico:verifier`                     |
 | [plugin/themes/catppuccin.json](plugin/themes/catppuccin.json)                   | Claude Code theme `custom:nico:catppuccin`: `dark-ansi` with a selection that keeps every palette colour readable |
 | [plugin/scripts/git-guard.sh](plugin/scripts/git-guard.sh)                       | PreToolUse hook that blocks force pushes, skipped hooks and commits gitleaks flags                                |
-| [plugin/scripts/py-check.sh](plugin/scripts/py-check.sh)                         | Hook that formats and checks Python with the project's ruff and ty after each Edit/Write, and checks dirty files at every stop |
+| [plugin/scripts/py-check.sh](plugin/scripts/py-check.sh)                         | Hook that formats and checks Python with the project's ruff and ty after each Edit/Write, and checks dirty files when a turn ends |
 
 ## Handbook upkeep
 

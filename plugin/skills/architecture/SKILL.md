@@ -24,8 +24,7 @@ description: "Reviews and improves a codebase's architecture through parallel ex
   A project without them gets each missing gate as a finding, with the handbook template as its start.
   Reviewers report each violation as a finding.
 - Run one Opus reviewer per area as a workflow stage; each writes its findings to a file before it returns.
-- Run Sonnet verifiers and refuters on the findings as a batch of direct `nico:verifier` Agent calls, outside the workflow script.
-  A workflow stage runs on the [settings' workflow model](../../../claude/global.md#models-and-subagents), never on Sonnet.
+- Run Sonnet verifiers and refuters on the findings as batched `nico:verifier` workflow stages.
 - Run Opus fixers and implementers as workflow stages.
 - Keep the workflows lean and efficient.
   - Bundle reviews, tests and gates on the main branch or a common base branch.

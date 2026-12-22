@@ -34,6 +34,11 @@ alias gba='git branch -vva'
 alias glo="git log --pretty=format:'%C(yellow)%h%C(reset) %C(green)(%ar)%C(reset) %s'"
 alias glg="git log --graph --all --pretty=format:'%C(yellow)%h%C(reset) %C(auto)%d%C(reset) %s %C(green)(%ar)%C(reset)'"
 
+# Ultracode only at a terminal: scripts and eval seats that run claude -p must not start workflows.
+claude() {
+  if [ -t 0 ] && [ -t 1 ]; then command claude --settings '{"ultracode":true}' "$@"; else command claude "$@"; fi
+}
+
 alias p='pnpm'
 alias m='make'
 # pnpm's generated completer rejoins words bash split at ':', so `pnpm run test:u<Tab>` completes.

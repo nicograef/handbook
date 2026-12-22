@@ -58,8 +58,8 @@ Lead with the answer or the problem. Plain sentences and short paragraphs. Files
 
 ## Models and subagents
 
-- Subagents run on `opus`; `sonnet` takes mechanical, fully specified work (search, rename, format, doc sweep, checking a named finding). `fable` runs only where I or the plan names it.
-- A workflow runs every agent on the model `CLAUDE_CODE_WORKFLOW_SUBAGENT_MODEL` names in `claude/settings.json`. An agent type's own model applies only to a direct Agent call: `nico:verifier` runs on Sonnet.
+- Subagents run on `opus`; `sonnet` takes mechanical, fully specified work (search, rename, format, doc sweep, checking a named finding).
+- `nico:verifier` runs on Sonnet, as a direct Agent call and as a workflow stage. Keep `medium` effort for checking; `low` only for renames, formatting and searches.
 - A session running writer lanes, or a workflow that outlasts one turn, reads `lead.md` of `nico:implement-plan`.
 - A fan-out above 4 agents pilots one unit first. The workflow script derives a spend cap from that pilot.
   It stops dispatching once spend passes the cap and logs what it skipped.
