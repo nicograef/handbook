@@ -67,12 +67,12 @@ Baseline, measured 2026-12-22 on the laptop (8 cores):
 
 ### Acceptance criteria
 
-- [ ] `grep -rniE "stop hook" AGENTS.md README.md Makefile scripts .claude` prints nothing, and `.claude/settings.json` is gone
-- [ ] `make check-repo` exits 0
-- [ ] `time make check-tests` takes 20 s or less and prints "all checks passed" 9 times
-- [ ] In a scratch clone with only `claude/global.md` changed, `AREAS_FILE=scripts/areas templates/changed-areas.sh` prints nothing
-- [ ] In a scratch clone with `claude/statusline.sh` deleted, `scripts/check-repo.sh contracts` exits 1
-- [ ] `grep -nE "check-all.*test-md-to-pdf" AGENTS.md README.md` prints a line from each file
+- [x] `grep -rniE "stop hook" AGENTS.md README.md Makefile scripts .claude` prints nothing, and `.claude/settings.json` is gone
+- [x] `make check-repo` exits 0
+- [x] `time make check-tests` takes 20 s or less and prints "all checks passed" 9 times
+- [x] In a scratch clone with only `claude/global.md` changed, `AREAS_FILE=scripts/areas templates/changed-areas.sh` prints nothing
+- [x] In a scratch clone with `claude/statusline.sh` deleted, `scripts/check-repo.sh contracts` exits 1
+- [x] `grep -nE "check-all.*test-md-to-pdf" AGENTS.md README.md` prints a line from each file
 
 ## Phase 2: The setup test runs its cases in parallel groups
 
@@ -101,10 +101,10 @@ Without an argument the script starts one background process per group, each wit
 
 ### Acceptance criteria
 
-- [ ] `make check-setup` exits 0 in 45 s or less
-- [ ] The sorted unique `▸` lines equal those of the script at the base commit, compared with `diff`
-- [ ] With one expected string broken in a scratch copy, the script exits non-zero and names that case
-- [ ] `scripts/check-repo.sh lint` exits 0
+- [x] `make check-setup` exits 0 in 45 s or less
+- [x] The sorted unique `▸` lines equal those of the script at the base commit, compared with `diff`
+- [x] With one expected string broken in a scratch copy, the script exits non-zero and names that case
+- [x] `scripts/check-repo.sh lint` exits 0
 
 ## Phase 3: Smaller session start
 
@@ -123,12 +123,12 @@ Without an argument the script starts one background process per group, each wit
 
 `~/.claude/settings.json` and `~/.bash_aliases` link into the main checkout, so before landing each command names the worktree's files.
 
-- [ ] `claude --settings "$PWD/claude/settings.json" mcp list` names no `claude.ai` server and still lists `notion`
-- [ ] `bash -ic '. dotfiles/.bash_aliases; ENABLE_CLAUDEAI_MCP_SERVERS=false claude-connect mcp list'` lists the `claude.ai` servers
-- [ ] The skill listing in the transcript of a fresh `claude --settings "$PWD/claude/settings.json" -p "say ok"` run names none of the eight skills and still names `code-review` and `nico:plan`
-- [ ] `claude --settings "$PWD/claude/settings.json" --model haiku -p "say ok" --output-format json` lists only a `claude-haiku` model under `modelUsage`
-- [ ] `grep -n "^omitClaudeMd: true$" plugin/agents/web-researcher.md` prints one line
-- [ ] `make check-repo` exits 0
+- [x] `claude --settings "$PWD/claude/settings.json" mcp list` names no `claude.ai` server and still lists `notion`
+- [x] `bash -ic '. dotfiles/.bash_aliases; ENABLE_CLAUDEAI_MCP_SERVERS=false claude-connect mcp list'` lists the `claude.ai` servers
+- [x] The skill listing in the transcript of a fresh `claude --settings "$PWD/claude/settings.json" -p "say ok"` run names none of the eight skills and still names `code-review` and `nico:plan`
+- [x] `claude --settings "$PWD/claude/settings.json" --model haiku -p "say ok" --output-format json` lists only a `claude-haiku` model under `modelUsage`
+- [x] `grep -n "^omitClaudeMd: true$" plugin/agents/web-researcher.md` prints one line
+- [x] `make check-repo` exits 0
 
 ## Phase 4: Subagents only where they pay
 
@@ -146,11 +146,11 @@ Without an argument the script starts one background process per group, each wit
 
 ### Acceptance criteria
 
-- [ ] `grep -n "haiku" claude/global.md` shows the gate rule, and `grep -n "Gate agents run at low effort" -r plugin` prints nothing
-- [ ] `grep -rnE "Read-only fan-out is welcome|ask how it ships fast and lean" claude plugin` prints nothing
-- [ ] `grep -n "large, independent" plugin/skills/implement-plan/lead.md` and `grep -n "leanest approach" claude/global.md` each print one line
-- [ ] `grep -n "Use workflows when the target splits" plugin/skills/architecture/SKILL.md` prints one line
-- [ ] `make check-repo` exits 0
+- [x] `grep -n "haiku" claude/global.md` shows the gate rule, and `grep -n "Gate agents run at low effort" -r plugin` prints nothing
+- [x] `grep -rnE "Read-only fan-out is welcome|ask how it ships fast and lean" claude plugin` prints nothing
+- [x] `grep -n "large, independent" plugin/skills/implement-plan/lead.md` and `grep -n "leanest approach" claude/global.md` each print one line
+- [x] `grep -n "Use workflows when the target splits" plugin/skills/architecture/SKILL.md` prints one line
+- [x] `make check-repo` exits 0
 
 ## Phase 5: machine.md holds only what changes behaviour
 
@@ -173,5 +173,5 @@ Both files live in `~/.claude`, outside git, so the lead edits them and no commi
 
 ### Acceptance criteria
 
-- [ ] `wc -c ~/.claude/rules/machine.md` is 3000 or less
-- [ ] Every backticked token of the two copies occurs in one of the two new files, checked with a `grep -oE` loop that prints nothing
+- [x] `wc -c ~/.claude/rules/machine.md` is 3000 or less
+- [x] Every backticked token of the two copies occurs in one of the two new files, checked with a `grep -oE` loop that prints nothing
