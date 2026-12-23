@@ -76,6 +76,17 @@ else
   fail "check on a clean tree: no stamp for HEAD"
 fi
 
+# A dry run checks nothing, and a commit made while the checks run was not checked: neither gets a stamp.
+rm -f "$REPO/$stamp"
+make -n -C "$REPO" check >/dev/null || fail "make -n check: exited non-zero"
+make -n -C "$REPO" check-all >/dev/null || fail "make -n check-all: exited non-zero"
+[[ ! -e "$REPO/$stamp" ]] || fail "a dry run stamped HEAD"
+printf '#!/bin/sh\ngit commit -q --allow-empty -m "made during the checks"\n' > "$REPO/scripts/changed-areas.sh"
+git -C "$REPO" commit -q -am "a selector that moves HEAD"
+make -s -C "$REPO" check >/dev/null || fail "check with a moving HEAD: exited non-zero"
+[[ ! -e "$REPO/$stamp" ]] || fail "check stamped a commit made while it ran"
+log "check stamps neither a dry run nor a commit made while it ran"
+
 # A red area check fails `make check` and leaves no stamp.
 rm -f "$REPO/$stamp"
 printf '#!/bin/sh\necho missing\n' > "$REPO/scripts/changed-areas.sh"

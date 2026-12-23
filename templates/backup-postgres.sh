@@ -57,6 +57,8 @@ temp_file=""
 # shellcheck disable=SC2154 # the trap assigns rc itself
 trap 'rc=$?; rm -f "$temp_file"; (( rc == 0 )) || [[ -z "$BACKUP_PING_URL" ]] || curl -fsS --max-time 10 --data-raw "${FAILURE:-backup-postgres.sh failed with exit $rc}" "$BACKUP_PING_URL/fail" >/dev/null || true' EXIT
 
+# At 0 the prune would delete the dump this run writes.
+[[ "$RETENTION_DAYS" =~ ^[1-9][0-9]*$ ]] || error "RETENTION_DAYS must be a whole number of 1 or more: $RETENTION_DAYS"
 command -v docker >/dev/null 2>&1      || error "docker is not installed."
 docker compose version >/dev/null 2>&1 || error "docker compose plugin is not installed."
 
