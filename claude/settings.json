@@ -227,5 +227,10 @@
       "Additional context: single-user machines, no CI secrets held locally. Agent sessions work in git worktrees under ../<repo>-wt/. A session commits without asking and pushes its own branch freely. In Nico's repositories (github.com/nicograef and the GYVA-AI organisation) it lands on main once the touched modules' gate is green; elsewhere work lands as the repository's history and instructions show. A session never force-pushes."
     ]
   },
-  "includeGitInstructions": false
+  "includeGitInstructions": false,
+  "modelSettings": {
+    "claude-opus-5-6": {
+      "effortLevel": "high"
+    }
+  }
 }
