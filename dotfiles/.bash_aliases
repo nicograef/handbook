@@ -42,6 +42,15 @@ claude() {
 claude-connect() {
   command claude --settings '{"ultracode":true,"env":{"ENABLE_CLAUDEAI_MCP_SERVERS":"true"}}' "$@"
 }
+# claude-connect under the gyva login. Only the login and app state are separate; the rest links into ~/.claude.
+claude-gyva() {
+  local dir="$HOME/.claude-gyva" entry
+  [ -d "$dir" ] || mkdir -m 700 "$dir" || return
+  for entry in CLAUDE.md settings.json statusline.sh rules skills plugins projects; do
+    [ -L "$dir/$entry" ] || ln -s "$HOME/.claude/$entry" "$dir/$entry" || return
+  done
+  CLAUDE_CONFIG_DIR="$dir" claude-connect "$@"
+}
 
 alias p='pnpm'
 alias m='make'

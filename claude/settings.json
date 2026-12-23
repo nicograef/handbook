@@ -143,6 +143,7 @@
       "mcp__claude_ai_Microsoft_365__*send*",
       "Read(~/.ssh/id_*)",
       "Read(~/.claude/.credentials.json)",
+      "Read(~/.claude-gyva/.credentials.json)",
       "Read(~/.config/gh/hosts.yml)",
       "Read(//**/.env)",
       "Read(//**/.env.local)",
